@@ -108,6 +108,23 @@ class TesteNormalizacao(unittest.TestCase):
 
 
 class TestePersistencia(unittest.TestCase):
+    def test_reprocessamento_preserva_diagnostico_ao_detectar_bruto_alterado(self):
+        p1, p2 = amostra()
+        with TemporaryDirectory() as temp:
+            pasta = Path(temp)
+            publicado, _, _, _ = preparar_e_publicar(
+                pasta, 24340828, p1, p2, informar=lambda x: None)
+            bruto, _, diagnostico = pastas_brutas(pasta, 24340828)
+            publicado_antes = publicado.read_bytes()
+            diagnostico_antes = diagnostico.read_bytes()
+            bruto_alterado = bruto.read_bytes() + b'\n'
+            bruto.write_bytes(bruto_alterado)
+            with self.assertRaisesRegex(ErroAquisicao, r'Proveniência divergente para P1 bruto'):
+                reprocessar_brutos(24340828, pasta, informar=lambda x: None)
+            self.assertEqual(bruto.read_bytes(), bruto_alterado)
+            self.assertEqual(diagnostico.read_bytes(), diagnostico_antes)
+            self.assertEqual(publicado.read_bytes(), publicado_antes)
+
     def test_persiste_brutos_antes_da_validacao(self):
         p1, p2 = amostra()
         p1["features"][0]["geometry"] = deepcopy(LINHA)

@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 from datetime import datetime, timezone
-from hashlib import file_digest
+from hashlib import file_digest, sha256
 import json
 import os
 from pathlib import Path
@@ -471,8 +471,28 @@ def reprocessar_brutos(
             f'Brutos ausentes em {diag.parent}; é preciso completar a aquisição GEE.'
         )
     informar('[GEE] Reprocessando P1/P2 brutos em disco (sem requisições GEE).')
-    p1 = json.loads(p1_path.read_text(encoding='utf-8'))
-    p2 = json.loads(p2_path.read_text(encoding='utf-8'))
+    try:
+        anterior = json.loads(diag.read_text(encoding='utf-8'))
+    except FileNotFoundError:
+        anterior = {}
+    except (ValueError, OSError) as exc:
+        raise ErroAquisicao(f'Diagnóstico de proveniência ilegível: {diag}: {exc}') from exc
+    if not isinstance(anterior, dict):
+        raise ErroAquisicao(f'Diagnóstico de proveniência inválido: {diag}.')
+
+    assinaturas = anterior.get('geojsons_brutos', {})
+    assinado = 'versao_proveniencia' in anterior or 'geojsons_brutos' in anterior
+    produtos = []
+    for nome, caminho in (('P1', p1_path), ('P2', p2_path)):
+        try:
+            conteudo = caminho.read_bytes()
+            atual = {'arquivo': caminho.name, 'sha256': sha256(conteudo).hexdigest()}
+            if assinado and (not isinstance(assinaturas, dict) or assinaturas.get(nome) != atual):
+                raise ErroAquisicao(f'Proveniência divergente para {nome} bruto: {caminho}.')
+            produtos.append(json.loads(conteudo.decode('utf-8')))
+        except (ValueError, OSError) as exc:
+            raise ErroAquisicao(f'GeoJSON bruto ilegível: {caminho}: {exc}') from exc
+    p1, p2 = produtos
     destino1, destino2, resumo, auditoria = preparar_e_publicar(
         pasta, id_incendio, p1, p2, informar=informar
     )
