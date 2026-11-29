@@ -76,9 +76,44 @@ classificação e testes de regressão para os dois IDs de desenvolvimento.
 
 Não usa rede, GEE, nem os 30.795 polígonos privados do evento real.
 
-## Próximo passo ainda pendente
+## Evidência histórica do evento 24194371
 
-Executar o diagnóstico com os arquivos reais de 24194371 e registrar
-as medidas de 10/09/2020 rank 97, a data sucessora, os patches e
-a comparação com a auditoria espacial. Só então decidir a estratégia
-de correção e repetir as análises, preservando os produtos antigos.
+A execução histórica da etapa de linhagens em `f226caa` reproduziu a falha
+de 10/09/2020 rank 97 para 11/09/2020, com o P1 publicado de SHA-256
+`3e864ab33eb87eaa56a5c82aae2b39c85ae4c724db7a7af9fe48320e1a87c234`.
+
+| Medida em LAEA | m² |
+| --- | ---: |
+| Área do antecessor 97 | 855.479,909819 |
+| Soma das interseções com os sucessores 3 e 83 | 855.481,100055 |
+| União das duas interseções | 855.479,909819 |
+| Área contada duas vezes após a regularização legada | 1,190236667220 |
+| Interseção dos polígonos da exportação em WGS84, projetada após o cruzamento | 1,190236657347 |
+
+O rank 83 é geometricamente idêntico ao antecessor 97 em WGS84. A
+sobreposição intradata é entre os ranks 3 e 83 e está contida no
+antecessor. A normalização da GeometryCollection do rank 3 removeu
+duas LineStrings e preservou as coordenadas do Polygon. A geometria
+desse rank ficou inválida na projeção por cordas e foi reparada pelo
+fluxo legado. A diferença de aproximadamente 9,9 × 10⁻⁹ m² entre
+os dois cruzamentos é muito menor que a área repetida. O P1 exportado
+já registra a sobreposição e compreende operações de geração de
+componentes no GEE. A atribuição a uma operação remota específica
+continua em aberto. [Registro histórico e hashes](https://github.com/DomingosThiagoCode/BurnGeoFlow/blob/148471eaf913ede216e6c06d7dee4198398c1588/docs/ESTADO_EXECUCAO.md#diagnóstico-real-de-24194371-e-projeção-de-24340828)
+
+A mesma investigação registrou o bloqueio de 24194371 em 30/07/2020
+rank 7 na preparação P1 v2. O P1 anexado de 24340828 também bloqueou
+em 15/08/2020 rank 1, enquanto a referência do checkout tem geometrias
+e hash diferentes. A investigação encontrou autointerseções após
+ligar por cordas, em LAEA, vértices de feições válidas em WGS84.
+O ensaio de faces estuda duplicidade de cobertura em polígonos
+válidos. O tratamento das autointerseções depende de critérios
+para preservar contornos, conectividade e área sob reprojeção.
+[Ensaio D-013/D-014](https://github.com/DomingosThiagoCode/BurnGeoFlow/blob/7c65c5096f727e3fb00d1c53bf7de3044c88a3c5/docs/ENSAIO_PARTICAO_FACES_D013_D014.md)
+
+## Próxima verificação científica
+
+Fazer a comparação sobre recortes dos brutos históricos conferidos
+por hash. Aferir a estabilidade de área, dimensão das interseções,
+ranking e conectividade sob alternativas de reprojeção. A adoção de
+uma política de reparo e tolerâncias requer justificação D-013/D-014.
