@@ -78,8 +78,29 @@ não resolvida. A etapa #44 continua investigando causas, efeitos e correções.
 Os resultados experimentais são gravados em
 `execucoes/<ID>/dados/estudo_caso_<ID>/derivados_v2/<versao>/`,
 separados do legado. A auditoria de cobertura possui SHA-256 no manifesto e é verificada pelo painel.
-Um bloqueio por geometria inválida salva `diagnostico_bloqueio.json` e
-não cria manifesto de sucesso.
+O conjunto `p1-contato-v2_p2-retro-v2_grafo-v1` acrescenta
+`grafo_temporal_p1.json` com SHA-256 no manifesto. Os nós são os
+componentes da camada P1, identificados por data e rank. O grafo
+relaciona observações consecutivas, mesmo quando há dias intermediários
+sem observação. Cada transição separa as arestas de ancestralidade por
+interseção de área positiva em LAEA dos contatos sem área, cuja dimensão
+é 0 para vértice e 1 para borda. Os contatos sem área servem ao
+diagnóstico (D-007). O P2 registra `ranks_origem`, e o manifesto
+`encerramento_retro_p2` registra o motivo do encerramento retrospectivo.
+
+Na referência local de 24340828 do checkout (SHA-256 P1
+`7ae2d4baa3667a08a217983da08c44ddc94c97c21b5fa512cb2ca2db15296652`),
+a comparação com `bf1eba3` preservou as geometrias e os atributos de
+área, calendário e seleção de 369 feições P1 e 57 P2, em 57 datas. O
+grafo registrou 56 transições, 366 arestas e zero contatos sem área
+(SHA-256 `4e2830c7f94e9da9c40fd072d631493d063043b5b9ae868b4cb355b628a40487`).
+O ensaio corresponde à cópia do checkout. A diferença em relação ao
+P1 anexado e o bloqueio histórico do evento 24194371 estão descritos no
+[diagnóstico de linhagens](DIAGNOSTICO_TOPOLOGIA_LINHAGENS.md).
+
+Um bloqueio por geometria inválida salva `diagnostico_bloqueio.json`
+com a validade WGS84, o contexto da projeção LAEA e a identificação da
+feição. O manifesto de sucesso depende da conclusão da preparação.
 
 ## 3. O que precisa ser concluído antes do reprocessamento integral
 

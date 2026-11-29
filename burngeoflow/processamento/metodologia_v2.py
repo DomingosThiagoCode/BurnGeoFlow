@@ -19,7 +19,9 @@ from shapely.geometry import mapping, shape
 
 from burngeoflow.processamento.conectividade import grupos_conectados
 
-VERSAO = "p1-contato-v2_p2-retro-v2"
+VERSAO = "p1-contato-v2_p2-retro-v2_grafo-v1"
+
+
 class ErroMetodologia(ValueError):
     def __init__(self, mensagem: str, diagnostico: dict | None = None):
         super().__init__(mensagem)
@@ -102,7 +104,13 @@ def _preparar_componentes(originais: dict[str, list], transforms: dict,
                 raise ErroMetodologia(
                     f"{dia} rank {rank}: geometria inválida após projeção. "
                     "Revisar origem/reparo antes de reconstruir P1.",
-                    {"data": dia, "rank": rank, "motivo": shapely.is_valid_reason(geo)},
+                    {
+                        "data": dia, "rank": rank,
+                        "motivo": shapely.is_valid_reason(geo),
+                        "origem_valida_wgs84": geom.is_valid,
+                        "validade_origem_wgs84": shapely.is_valid_reason(geom),
+                        "crs_laea": transforms["crs_laea"],
+                    },
                 )
             patches.append((rank, geo))
         componentes = grupos_conectados([g for _, g in patches])
@@ -143,6 +151,35 @@ def _preparar_componentes(originais: dict[str, list], transforms: dict,
         ):
             informar(indice_data, total_datas, dia)
     return saida
+
+
+def _grafo_temporal(componentes: dict) -> list[dict]:
+    """Relaciona ranks do P1 em pares de observações consecutivas."""
+    datas = sorted(componentes)
+    transicoes = []
+    for dia_anterior, dia_atual in zip(datas, datas[1:]):
+        anteriores = componentes[dia_anterior]
+        atuais = [c["geometria"] for c in componentes[dia_atual]]
+        indice = shapely.STRtree(atuais)
+        arestas = []
+        contatos = []
+        for rank_anterior, componente in enumerate(anteriores, start=1):
+            geometria = componente["geometria"]
+            for i in sorted(indice.query(geometria, predicate="intersects")):
+                intersecao = geometria.intersection(atuais[i])
+                par = {"rank_anterior": rank_anterior, "rank_atual": int(i) + 1}
+                area = intersecao.area
+                if area > 0:
+                    arestas.append({**par, "intersecao_m2": area})
+                elif not intersecao.is_empty:
+                    contatos.append({**par, "dimensao": int(shapely.get_dimensions(intersecao))})
+        transicoes.append({
+            "data_anterior": dia_anterior,
+            "data_atual": dia_atual,
+            "arestas": arestas,
+            "contatos_sem_area": contatos,
+        })
+    return transicoes
 
 
 def _retroceder(
@@ -258,6 +295,7 @@ def reconstruir(p1_path: Path, pasta_saida: Path, *, id_esperado: int | None = N
             "datas_total":len(componentes),
         })
         p2, desempates = _retroceder(componentes)
+        transicoes_p1 = _grafo_temporal(componentes)
     except ErroMetodologia as exc:
         _salvar_json(pasta / "diagnostico_bloqueio.json", {
             "id_incendio": incendio, "versao": VERSAO,
@@ -332,6 +370,7 @@ def reconstruir(p1_path: Path, pasta_saida: Path, *, id_esperado: int | None = N
             "properties":{
                 "id_incendio": incendio, "data": dia, "rank": rank,
                 "rank_global": rank, "ordem_temporal": ordem,
+                "ranks_origem": c["ranks_origem"],
                 "area_km2": a, "numero_componentes":len(componentes[dia]),
                 "area_total_km2":total,
                 "delta_area_km2":0.0 if anterior is None else a-anterior[1],
@@ -343,6 +382,17 @@ def reconstruir(p1_path: Path, pasta_saida: Path, *, id_esperado: int | None = N
             },
         })
         anterior = (dia, a, total)
+    indice_primeira_p2 = len(componentes) - len(p2)
+    encerramento_retro = {
+        "motivo": "primeira_observacao_do_p1",
+    }
+    if indice_primeira_p2:
+        encerramento_retro = {
+            "motivo": "sem_ancestral_com_area_positiva",
+            "data_anterior": list(componentes)[indice_primeira_p2 - 1],
+            "data_atual": p2[0]["data"],
+            "rank_atual": p2[0]["rank"],
+        }
     manifesto = {
         "id_incendio": incendio, "metodologia": VERSAO,
         "estado":"preprocessado_nao_integrado",
@@ -353,6 +403,7 @@ def reconstruir(p1_path: Path, pasta_saida: Path, *, id_esperado: int | None = N
         "primeira_data_p2":p2[0]["data"],
         "ultima_data_p2":p2[-1]["data"],
         "desempates_p2": desempates,
+        "encerramento_retro_p2": encerramento_retro,
         "transicoes_balanco_d005": len(balancos),
         "politica_cobertura_intradata": "uniao_sem_duplicacao_com_ranks_origem",
         "componentes_com_residuo_positivo": len(auditoria_cobertura),
@@ -394,6 +445,14 @@ def reconstruir(p1_path: Path, pasta_saida: Path, *, id_esperado: int | None = N
         "transicoes": balancos,
     })
     manifesto["sha256_balanco_expansao_p2"] = _hash(balanco_path)
+    grafo_path = pasta / "grafo_temporal_p1.json"
+    _salvar_json(grafo_path, {
+        "id_incendio": incendio,
+        "metodologia": VERSAO,
+        "criterio_ancestralidade": "intersecao_laea_com_area_positiva",
+        "transicoes": transicoes_p1,
+    })
+    manifesto["sha256_grafo_temporal_p1"] = _hash(grafo_path)
     _salvar_json(pasta/"manifesto_metodologia.json",manifesto)
     _salvar_json(estado_path, {
         "id_incendio":incendio, "versao":VERSAO,
