@@ -44,15 +44,16 @@ def testar() -> None:
             assert page.locator("path.story-p1").count() == 0
             assert page.get_by_text("ÁREA P1", exact=True).count() == 0
             reproduzir = page.get_by_role("button", name="Reproduzir observações")
-            reproduzir.scroll_into_view_if_needed()
-            reproduzir.press("Enter")
+            reproduzir.evaluate("el => el.focus({preventScroll: true})")
+            page.keyboard.press("Enter")
             page.wait_for_function(
                 """() => {
                     const label = document.querySelector('.story-clock span').textContent;
                     return label.startsWith('OBSERVAÇÃO') && !label.includes('01 DE 57');
                 }"""
             )
-            page.get_by_role("button", name="Pausar reprodução temporal").press("Enter")
+            assert page.get_by_role("button", name="Pausar reprodução temporal").count() == 1
+            page.keyboard.press("Enter")
             quadro_pausado = page.locator(".story-clock span").inner_text()
             page.wait_for_timeout(250)
             assert page.locator(".story-clock span").inner_text() == quadro_pausado
