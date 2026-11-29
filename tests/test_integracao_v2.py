@@ -41,7 +41,7 @@ class IntegracaoV2(unittest.TestCase):
         self.assertGreater(primeira["area_total_p1_km2"], 0)
         for campo in ("rank_p2", "area_p2_km2", "representatividade_p2_pct"):
             self.assertIsNone(primeira[campo])
-        self.assertEqual(dados["observacoes"][-1]["representatividade_p2_pct"], 100)
+        self.assertAlmostEqual(dados["observacoes"][-1]["representatividade_p2_pct"], 100)
         transicao, = dados["transicoes_p2"]
         self.assertEqual((transicao["data_anterior"], transicao["data_atual"]),
                          ("2020-01-02", "2020-01-05"))
