@@ -1,9 +1,20 @@
 # Estado de execução e mapa anti-retrabalho — BurnGeoFlow
 
-> **Última reconciliação:** 2026-11-26, depois dos merges #53, #51, #49, #52 e #54; GitHub remoto verificado, sem acesso ao disco local.
+> **Última reconciliação:** 29/11/2026, GitHub e checkout local verificados em `bf1eba3`.
 > **Tipo:** fotografia operacional que DEVE ser reconciliada com issues, PRs, commits e arquivos a cada nova sessão.
 > **Regra:** `main` ≠ PR aberto ≠ experimento validado ≠ conclusão científica.
 > **Ponto de entrada para agentes:** [AGENTS.md](../AGENTS.md), [COORDENACAO_AGENTES.md](COORDENACAO_AGENTES.md), [METODOLOGIA.md](METODOLOGIA.md) e [ROTEIRO.md](ROTEIRO.md).
+
+## Auditoria de 29/11/2026
+
+- A referência canônica é `main` em `bf1eba3`. As PRs #49, #51, #52, #53, #54 e #55 estão mescladas em `af99a2e`, `2e5781c`, `327fee2`, `5fbc82f`, `07b701b` e `bf1eba3`, respectivamente. O patch cumulativo de cada branch coincide com o squash pelo `git patch-id --stable`. A [PR #55](https://github.com/DomingosThiagoCode/BurnGeoFlow/pull/55) disponibilizou o seletor global e preservou a aba ativa ao trocar de incêndio.
+- O GitHub tinha 48 branches antes dos envios e nenhuma PR aberta. As issues #40, #41, #42 e #43 seguem fechadas. Permanecem abertas #2, #3, #4, #31, #34, #44, #45, #46, #47, #48 e #50.
+- `agente/integracao-e2` em `148471e` diverge da main por 12 commits de um lado e 53 do outro. Já foram incorporados por squash diagnóstico, aquisição, preparação experimental, checkpoints e balanço D-005. O histórico ainda guarda medições e alternativas científicas. `investigacao/d013-d014-faces` em `7c65c50` estende essa branch em quatro commits de diagnóstico experimental. A política de atribuição de faces, o significado dos contornos reprojetados e as tolerâncias quantitativas seguem pendentes de aprovação.
+- `codex/issue-34-indice-vizinhanca` teve a otimização STRtree incorporada na #52. `fix/escalabilidade-cientifica` é ancestral da main via #35. As alternativas em `codex/issue-44-diagnostico-linhagens`, `fix/tr-igt-consolidacao-topologia-p2` e `feat/catalogo-paginacao-readme` foram avaliadas frente aos fluxos atuais, que já têm diagnóstico, integração legada e catálogo paginado. O antigo commit abreviado `947a82c` continua indisponível neste checkout.
+- Software frontend `0.1.0` coincide no pacote e no lockfile (formato 3), confirmado por `npm ci`. As dependências Python continuam definidas por faixas. Método, esquema de produto, parâmetros, código e hashes de entrada/saída são registrados nos respectivos contratos e manifestos. Uma mudança de produto experimental gera diretório versionado próprio.
+- O P1/P2 legado de **24340828** está disponível em duas cópias locais de conteúdo idêntico (978/57 feições, 57 datas). O bruto GEE dos dois eventos e o P1 de **24194371** estão ausentes do checkout atual. A [evidência histórica em `148471e`](https://github.com/DomingosThiagoCode/BurnGeoFlow/blob/148471e/docs/ESTADO_EXECUCAO.md) registra equivalência da revalidação offline dos GeoJSONs históricos e sobreposição de cerca de 1,190236657 m² nos sucessores 3 e 83 do rank 97. Ela já existia no P1 exportado, antes da regularização local. A origem dentro da cadeia remota continua indeterminada.
+- A regressão da base aprovou 195 testes do núcleo, 32 de backend, 8 de frontend, build, orçamento do bundle e smoke da landing. O Chromium 156 do sistema foi usado porque o download do navegador Playwright retornou HTTP 403. No smoke do Atlas, a barra lateral interceptou o botão de busca após clique no módulo, em `scripts/smoke_browser.py:220`. Com retirada explícita de foco em uma execução diagnóstica, o restante do smoke passou. A auditoria independente de #40/#43 também passou em desktop e mobile.
+- Os endpoints `/api/health`, `/`, `/apresentacao/` e os contratos de visão geral, série, análise, transições, estado, dados por data, geometria e CSV de 24340828 responderam HTTP 200. O catálogo passou 15 testes offline. O túnel HTTP retornou 403 antes de acessar a malha oficial IBGE, e a homologação autenticada GEE permanece pendente.
 
 ## Marco de interface P2 (26/11/2026): PR #54 integrada
 
