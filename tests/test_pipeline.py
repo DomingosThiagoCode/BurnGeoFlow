@@ -58,6 +58,7 @@ class TestePipeline(unittest.TestCase):
             self.assertIn("2020-09-02", log.read_text(encoding="utf-8"))
             manifesto = json.loads((raiz/"execucao.json").read_text())
             self.assertEqual(manifesto["etapas"]["tr_igt"]["status"], "falha")
+            self.assertGreaterEqual(manifesto["etapas"]["tr_igt"]["duracao_s"], 0.0)
 
     def test_artefatos_de_auditoria_sao_obrigatorios_para_reuso(self):
         with TemporaryDirectory() as d:
@@ -124,6 +125,7 @@ class TestePipeline(unittest.TestCase):
             self.assertEqual(
                 manifesto["etapas"]["auditar"]["codigo_sha256"], "v1"
             )
+            self.assertGreaterEqual(manifesto["etapas"]["auditar"]["duracao_s"], 0.0)
 
     def test_json_atomico(self):
         with TemporaryDirectory() as d:
