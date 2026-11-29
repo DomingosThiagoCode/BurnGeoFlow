@@ -216,8 +216,9 @@ def executar(id_: int, *, saida: Path, p1: Path | None = None, p2: Path | None =
         "em integração. Resultados deste fluxo não equivalem à v2.",
         flush=True,
     )
+    etapas = definir_etapas(id_, raiz, a, b)
     predecessora_reexecutada = False
-    for etapa in definir_etapas(id_, raiz, a, b):
+    for indice, etapa in enumerate(etapas):
         estado = manifesto["etapas"].get(etapa.nome, {})
         assinatura_atual = assinatura_codigo(etapa.nome)
         assinatura_anterior = estado.get("codigo_sha256")
@@ -235,8 +236,14 @@ def executar(id_: int, *, saida: Path, p1: Path | None = None, p2: Path | None =
         if pode_reutilizar:
             print(f"[REUSO] {etapa.nome}", flush=True)
             continue
+        if not predecessora_reexecutada:
+            # Grave a invalidação antes de modificar artefatos. Ela precisa
+            # sobreviver a uma interrupção entre dois estágios concluídos.
+            for dependente in etapas[indice:]:
+                manifesto["etapas"].pop(dependente.nome, None)
+            salvar_json(manifesto_path, manifesto)
+            predecessora_reexecutada = True
         print(f"[EXEC] {etapa.nome}", flush=True)
-        predecessora_reexecutada = True
         for arquivo in etapa.artefatos:
             arquivo.parent.mkdir(parents=True, exist_ok=True)
             if arquivo.is_file():
