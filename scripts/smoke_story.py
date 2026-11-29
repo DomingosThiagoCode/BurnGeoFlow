@@ -40,8 +40,25 @@ def testar() -> None:
             pasta = ROOT / "artifacts" / "story"
             pasta.mkdir(parents=True, exist_ok=True)
             page.screenshot(path=str(pasta / "01-hero-desktop.png"))
+            assert page.get_by_role("heading", level=1).count() == 1
+            assert page.locator("path.story-p1").count() == 0
+            assert page.get_by_text("ÁREA P1", exact=True).count() == 0
+            reproduzir = page.get_by_role("button", name="Reproduzir observações")
+            reproduzir.scroll_into_view_if_needed()
+            reproduzir.press("Enter")
+            page.wait_for_function(
+                """() => {
+                    const label = document.querySelector('.story-clock span').textContent;
+                    return label.startsWith('OBSERVAÇÃO') && !label.includes('01 DE 57');
+                }"""
+            )
+            page.get_by_role("button", name="Pausar reprodução temporal").press("Enter")
+            quadro_pausado = page.locator(".story-clock span").inner_text()
+            page.wait_for_timeout(250)
+            assert page.locator(".story-clock span").inner_text() == quadro_pausado
+            assert page.locator("path.story-p1").get_attribute("d")
             assert page.get_by_role("button", name="Cena anterior").is_disabled()
-            page.get_by_role("button", name="Próxima cena").click()
+            page.get_by_role("button", name="Próxima cena").press("Enter")
             page.wait_for_function(
                 "() => document.querySelector('.story-visual').classList.contains('scene-1')"
             )
@@ -49,6 +66,7 @@ def testar() -> None:
             page.wait_for_function(
                 "() => document.querySelector('.story-visual').classList.contains('scene-0')"
             )
+            assert page.locator("path.story-p1").count() == 0
             assert page.get_by_text("Versão dos quadros:", exact=False).count() >= 1
             page.evaluate("""() => {
               const el = document.querySelectorAll('.story-step')[2];
@@ -89,6 +107,25 @@ def testar() -> None:
                 return botao !== null && botao.disabled === true;
               }
             """, timeout=10000)
+            for tipo, largura, altura in (("desktop", 1440, 900), ("mobile", 390, 844)):
+                page.set_viewport_size({"width": largura, "height": altura})
+                for cena in range(8):
+                    passo = page.locator(".story-step").nth(cena)
+                    passo.evaluate("el => el.scrollIntoView({block: 'start'})")
+                    page.wait_for_function(
+                        "cena => document.querySelector('.story-visual').classList.contains('scene-' + cena)",
+                        arg=cena,
+                    )
+                    if tipo == "mobile":
+                        topo_texto = passo.get_by_role("heading").bounding_box()["y"]
+                        mapa = page.locator(".story-visual").bounding_box()
+                        assert mapa["y"] + mapa["height"] <= topo_texto < altura
+                    page.screenshot(path=str(pasta / f"cena-{cena + 1:02d}-{tipo}.png"))
+            page.evaluate("window.scrollTo(0, 0)")
+            page.get_by_role("button", name="Pular narrativa").press("Enter")
+            page.wait_for_function(
+                "() => document.querySelector('.story-visual').classList.contains('scene-7')"
+            )
             assert not errors, f"Erros JavaScript em modos responsivos: {errors}"
             browser.close()
     finally:

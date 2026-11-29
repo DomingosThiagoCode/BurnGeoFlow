@@ -111,7 +111,7 @@ export default function StoryPage() {
   const [erro, setErro] = useState(false);
   const [etapa, setEtapa] = useState(0);
   const [autoplay, setAutoplay] = useState(false);
-  const [quadroPlay, setQuadroPlay] = useState(0);
+  const [quadroPlay, setQuadroPlay] = useState<number | null>(null);
   const [reduzirMovimento, setReduzirMovimento] = useState(false);
 
   useEffect(() => {
@@ -137,20 +137,30 @@ export default function StoryPage() {
       raf = 0;
       const el = raiz.current;
       if (!el) return;
-      const passos = el.querySelector<HTMLElement>(".story-steps");
-      if (!passos) return;
-      const caixa = passos.getBoundingClientRect();
-      const comprimento = Math.max(1, passos.clientHeight / CENAS.length);
-      const deslocamento = window.matchMedia("(max-width: 720px)").matches ? window.innerHeight * 0.5 : 0;
-      const valor = limitar((deslocamento - caixa.top) / comprimento, 0, CENAS.length - 0.001);
+      const passos = el.querySelectorAll<HTMLElement>(".story-step");
+      const mapa = el.querySelector<HTMLElement>(".story-visual");
+      const pontoDeLeitura = window.matchMedia("(max-width: 720px)").matches
+        ? (mapa?.getBoundingClientRect().height ?? 0) + 1
+        : 1;
+      let valor = 0;
+      for (const [i, passo] of passos.entries()) {
+        const caixa = passo.getBoundingClientRect();
+        if (caixa.top > pontoDeLeitura) break;
+        valor = i + limitar((pontoDeLeitura - caixa.top) / caixa.height, 0, 0.999);
+      }
       setEtapa(v => Math.abs(v - valor) < 0.008 ? v : valor);
     };
     const aoScroll = () => { if (!raf) raf = requestAnimationFrame(medir); };
     medir();
-    window.addEventListener("scroll", aoScroll, { passive: true });
+    const retomarRolagem = () => {
+      setAutoplay(false);
+      setQuadroPlay(null);
+      aoScroll();
+    };
+    window.addEventListener("scroll", retomarRolagem, { passive: true });
     window.addEventListener("resize", aoScroll);
     return () => {
-      window.removeEventListener("scroll", aoScroll);
+      window.removeEventListener("scroll", retomarRolagem);
       window.removeEventListener("resize", aoScroll);
       if (raf) cancelAnimationFrame(raf);
     };
@@ -160,15 +170,17 @@ export default function StoryPage() {
     if (!autoplay || !estudo || reduzirMovimento) return;
     const timer = window.setInterval(() => {
       setQuadroPlay(v => {
-        if (v >= estudo.frames.length - 1) {
-          setAutoplay(false);
-          return v;
-        }
-        return v + 1;
+        return v === null ? null : Math.min(v + 1, estudo.frames.length - 1);
       });
     }, 190);
     return () => window.clearInterval(timer);
   }, [autoplay, estudo, reduzirMovimento]);
+
+  useEffect(() => {
+    if (reduzirMovimento || (quadroPlay !== null && quadroPlay === (estudo?.frames.length ?? 0) - 1)) {
+      setAutoplay(false);
+    }
+  }, [quadroPlay, estudo, reduzirMovimento]);
 
   const cena = limitar(Math.floor(etapa), 0, CENAS.length - 1);
   const fracao = etapa - Math.floor(etapa);
@@ -178,9 +190,9 @@ export default function StoryPage() {
     : cena === 4 ? Math.round((n - 1) * 0.82)
     : cena === 5 ? Math.round(fracao * (n - 1))
     : cena === 6 ? Math.round((n - 1) * (0.40 + 0.60 * fracao)) : n - 1;
-  const indice = limitar(autoplay ? quadroPlay : indiceScroll, 0, n - 1);
-  const atual = estudo?.frames[indice];
-  const mostrarPoligonos = cena >= 1 || autoplay;
+  const indice = limitar(quadroPlay ?? indiceScroll, 0, n - 1);
+  const preludio = cena === 0 && quadroPlay === null;
+  const atual = preludio ? undefined : estudo?.frames[indice];
   const destacarP2 = cena === 4 || cena === 5 || cena === 6;
   const mostrarTr = cena === 5;
   const mostrarIgt = cena === 6;
@@ -190,14 +202,11 @@ export default function StoryPage() {
     ? NOMES.map(item => ({ ...item, d: trilha(estudo.frames, indice, item.id), pos: atual?.tr[item.id] }))
     : [], [estudo, atual, indice, mostrarTr]);
 
-  const irCena = (indiceCena:number) => {
-    const alvo = raiz.current?.querySelectorAll<HTMLElement>(".story-step")[limitar(indiceCena,0,CENAS.length-1)];
-    alvo?.scrollIntoView({behavior:reduzirMovimento?"auto":"smooth",block:"start"});
+  const irCena = (indiceCena: number) => {
+    const alvo = raiz.current?.querySelectorAll<HTMLElement>(".story-step")[limitar(indiceCena, 0, CENAS.length - 1)];
+    alvo?.scrollIntoView({ behavior: reduzirMovimento ? "auto" : "smooth", block: "start" });
     setAutoplay(false);
-  };
-  const avancar = () => {
-    document.getElementById("story-final")?.scrollIntoView({ behavior: reduzirMovimento ? "auto" : "smooth" });
-    setAutoplay(false);
+    setQuadroPlay(null);
   };
   const reproduzir = () => {
     if (autoplay) setAutoplay(false);
@@ -230,7 +239,7 @@ export default function StoryPage() {
               <div className="story-numeral">{String(i + 1).padStart(2, "0")} <span>/ 08</span></div>
               <div className="story-overline">{item.label}</div>
               {i === 0 && <div className="story-kicker">UMA HISTÓRIA DESENHADA PELO TERRITÓRIO</div>}
-              <h1>{item.title}</h1>
+              {i === 0 ? <h1>{item.title}</h1> : <h2>{item.title}</h2>}
               <p>{item.text}</p>
               <div className="story-detail">{item.detail}</div>
               {i === 0 && <div className="story-scroll-hint"><ArrowDown size={19}/> Role para acompanhar a transformação</div>}
@@ -248,7 +257,9 @@ export default function StoryPage() {
             <span className="story-scene-status" aria-live="polite">{CENAS[cena].label} · GLOBFIRE V2</span>
           </div>
           <div className="story-map-plate">
-            <svg viewBox={viewBox} role="img" aria-label={"Geometrias cartográficas observadas em " + (atual?.date ?? "2020")}>
+            <svg viewBox={viewBox} role="img" aria-label={atual
+              ? "Geometrias cartográficas observadas em " + atual.date
+              : "Referência cartográfica do Pantanal"}>
               <defs>
                 <pattern id="story-grid" width="50" height="50" patternUnits="userSpaceOnUse">
                   <path d="M 50 0 L 0 0 0 50" fill="none" stroke="#e5eadc" strokeWidth=".55" opacity=".20" />
@@ -262,7 +273,7 @@ export default function StoryPage() {
               <rect width="1000" height="760" fill="url(#story-grid-major)"/>
               <path d="M50 50h42m-42 0v42 M950 50h-42m42 0v42 M50 710h42m-42 0v-42 M950 710h-42m42 0v-42"
                 fill="none" stroke="#b3c6b3" strokeWidth="1.5" opacity=".6"/>
-              {atual && mostrarPoligonos && <>
+              {atual && <>
                 <path className="story-p1" d={atual.p1} fillRule="evenodd"
                   fill="#bd6b52" fillOpacity={destacarP2 ? 0.20 : 0.67}
                   stroke="#d9987d" strokeWidth={destacarP2 ? 0.65 : 1.3} vectorEffect="non-scaling-stroke"/>
@@ -276,7 +287,7 @@ export default function StoryPage() {
                   {l.pos && <circle cx={l.pos[0]} cy={l.pos[1]} r="4" fill={l.color} stroke="#162e2a" strokeWidth="1.5"/>}
                 </g>)}
               </>}
-              {cena === 0 && !autoplay && <g className="story-prelude" fill="none" stroke="#a7bcae" opacity=".65">
+              {preludio && <g className="story-prelude" fill="none" stroke="#a7bcae" opacity=".65">
                 <circle cx="505" cy="378" r="105" strokeWidth="1"/>
                 <circle cx="505" cy="378" r="34" strokeWidth=".8"/>
                 <path d="M505 245v266 M373 378h264" strokeWidth=".85" strokeDasharray="4 9"/>
@@ -287,14 +298,16 @@ export default function StoryPage() {
           </div>
           <div className="story-map-bottom">
             <div className="story-map-readout">
-              <Relogio data={atual?.date ?? ""} indice={indice} total={n}/>
-              <div className="story-stats">
-                <div><span>ÁREA P1</span><strong>{atual ? numero(atual.area_km2) + " km²" : "..."}</strong></div>
-                <div><span>COMPONENTES</span><strong>{atual?.componentes ?? "..."}</strong></div>
-                {destacarP2 && <div><span>ÁREA P2</span><strong>{atual ? numero(atual.p2_km2) + " km²" : "..."}</strong></div>}
-              </div>
+              {preludio
+                ? <div className="story-clock"><span>ESTUDO DE CASO · 24340828</span><strong>Pantanal, 2020</strong></div>
+                : <Relogio data={atual?.date ?? ""} indice={indice} total={n}/>}
+              {atual && <div className="story-stats">
+                <div><span>ÁREA P1</span><strong>{numero(atual.area_km2)} km²</strong></div>
+                <div><span>COMPONENTES</span><strong>{atual.componentes}</strong></div>
+                {destacarP2 && <div><span>ÁREA P2</span><strong>{numero(atual.p2_km2)} km²</strong></div>}
+              </div>}
             </div>
-            <div className="story-timeline"><div style={{ width: ((indice + 1) / n * 100) + "%" }} /></div>
+            <div className="story-timeline"><div style={{ width: (atual ? (indice + 1) / n * 100 : 0) + "%" }} /></div>
             <div className="story-map-controls">
               <div className="story-legend">
                 {mostrarTr ? NOMES.map(item => <span key={item.id}><i style={{ background: item.color }}/>{item.label}</span>)
@@ -315,7 +328,7 @@ export default function StoryPage() {
                   aria-label={autoplay ? "Pausar reprodução temporal" : "Reproduzir observações"} title="Reproduzir ou pausar observações">
                   {autoplay ? <Pause size={16}/> : <Play size={16}/>}
                 </button>
-                <button type="button" onClick={avancar} title="Pular narrativa" aria-label="Pular narrativa"><SkipForward size={16}/></button>
+                <button type="button" onClick={() => irCena(CENAS.length - 1)} title="Pular narrativa" aria-label="Pular narrativa"><SkipForward size={16}/></button>
               </div>
             </div>
           </div>
