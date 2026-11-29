@@ -63,6 +63,31 @@ eventos e intervalos com fusão, perdas ou cobertura baixa. Guardar resultados
 negativos e indisponíveis com o motivo. A avaliação deve usar a geometria da
 área queimada acumulada. Deslocamentos e direções são descritores geométricos.
 
+### Conferência de fórmulas e unidades (D-009/D-010)
+
+Os indicadores de posição e forma das seções das pp. 58–63 incluem distância
+e azimute dos cinco descritores, avanços, extensões, alterações e razões de
+forma. O artigo usa o furacão Beryl como exemplo de aplicação. No BurnGeoFlow,
+a observação é a área queimada acumulada e D-008 preserva a geometria
+científica, inclusive na comparação com o método publicado.
+[Oliveira e Barbosa, 2025](https://periodicos.utfpr.edu.br/rbgeo/article/view/19241).
+
+| Indicador | Implementação e ponto de conferência |
+| --- | --- |
+| Distância e azimute entre extremos ou centroides | Inverso geodésico WGS84; km e graus a partir do norte, no sentido horário. A distância em km dividida por dias decorridos é a taxa de deslocamento do descritor. O azimute sem deslocamento é indefinido. |
+| Avanço e extensão em eixos | A rotina exporta as diferenças de extremos da geometria integral no plano LAEA (km) e, separadamente, diferenças projetadas dos vértices de WGS84 escolhidos pelas trajetórias. Uma diferença de sinal entre as convenções de sul/oeste altera a forma da equação de extensão: com avanços orientados para fora, a variação da amplitude é a soma dos dois avanços. |
+| Área, escala, mudança de forma e assimetria | Diferença de área em km² e diferença de índice de forma calculadas no comparador. Razão entre áreas, razão de fatores de forma e razões normalizadas pelos deslocamentos nos eixos ainda precisam de contratos explícitos de exportação e denominador. Quando a extensão de referência é nula, a razão fica indefinida. |
+| IGT, ganho e perda | Diferenças R1 ∖ R0 e R0 ∖ R1 em LAEA, com m² convertidos em km². A coluna legada `area_nova_km2` significa expansão geométrica bruta. A área recém-observada no P2 é uma medida distinta em D-005, calculada em relação à união de P1 anterior. |
+| Direção IGT de ganho e de perda | O vetor de ganho parte do centroide anterior em direção ao centroide da parte acrescida. A rotina de perdas usa o sentido inverso, da parte perdida para o centroide anterior. A concentração de ganho é o módulo do vetor resultante ponderado por área, dividido pela área bruta do ganho, e é adimensional. A ausência de ganho deixa a concentração indefinida. |
+
+As tolerâncias operacionais de coincidência de pontos e a concentração mínima
+de 1% para exibir um azimute de ganho no legado precisam de justificativa e
+análise de sensibilidade antes da adoção em v2. A referência de IGT tem autoria
+distinta da publicação de TR de 2025. Os anais identificam a publicação de 2022
+nas pp. 299–304. A confrontação integral de sua Seção 2 e Figura 3 com as
+extensões do código segue pendente.
+[Barbosa e Raquel A. A. C. Oliveira, 2022](https://urlib.net/ibi/8JMKD3MGPDW34P/487MBQ5).
+
 ### Segmentação temporal de referência (D-012)
 
 Usar área total acumulada de P1 e dias decorridos desde o primeiro registro.
@@ -71,6 +96,18 @@ usam as mesmas observações, escala e definição de verossimilhança. Incluir
 um modelo sem mudanças para cada família comparada. Comparar pelo menor
 BIC, `k ln(n) − 2 ln(L̂)`, reportando `n`, `k`, log-verossimilhança máxima,
 datas de quebra e restrições por candidato.
+[Schwarz, 1978](https://doi.org/10.1214/aos/1176344136).
+
+Para uma primeira comparação de candidatos gaussianos independentes com
+variância comum desconhecida e SSE positivo, `σ̂² = SSE/n` e
+`−2 ln(L̂) = n[ln(2π) + 1 + ln(SSE/n)]`. Com `m` pontos de mudança estimados,
+uma contagem candidata é `k = 3m + 3` para interceptos independentes e
+`k = 2m + 3` para linhas contínuas, incluindo o parâmetro de variância.
+No caso de quebras escolhidas antes do ajuste, reavaliar sua contribuição a
+`k`. Um piso numérico de SSE pode favorecer artificialmente modelos que
+saturam a amostra. Se houver SSE zero, registrar a degeneração e revisar a
+especificação da variância antes de usar o BIC gaussiano.
+[Fearnhead, Maidstone e Letchford, 2019](https://doi.org/10.1080/10618600.2018.1512868).
 
 - **Linhas por partes com interceptos independentes:** permite saltos na
   referência; verificar se representam a resolução temporal do produto ou
