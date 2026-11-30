@@ -401,22 +401,50 @@ def identificar_geojson(caminho: Path) -> dict[str, str]:
         return {"arquivo": caminho.name, "sha256": file_digest(arquivo, "sha256").hexdigest()}
 
 
+def _ler_bruto(caminho: Path) -> tuple[dict, dict[str, str]]:
+    try:
+        conteudo = caminho.read_bytes()
+        assinatura = {'arquivo': caminho.name, 'sha256': sha256(conteudo).hexdigest()}
+        return json.loads(conteudo.decode('utf-8')), assinatura
+    except (ValueError, OSError) as exc:
+        raise ErroAquisicao(f'GeoJSON bruto ilegível: {caminho}: {exc}') from exc
+
+
 def preparar_e_publicar(
     pasta: Path, id_incendio: int, bruto_p1: dict, bruto_p2: dict,
     informar: Callable[[str], None] = informar_terminal,
+    *, _assinaturas_brutos: dict[str, dict[str, str]] | None = None,
 ) -> tuple[Path, Path, dict, dict]:
     """Registra diagnóstico e só publica produtos validados, preservando brutos."""
     p1_bruto, p2_bruto, diagnostico_path = pastas_brutas(pasta, id_incendio)
-    if not p1_bruto.exists():
-        salvar_bruto(pasta, id_incendio, 'P1', bruto_p1)
-    if not p2_bruto.exists():
-        salvar_bruto(pasta, id_incendio, 'P2', bruto_p2)
+    caminhos_brutos = {'P1': p1_bruto, 'P2': p2_bruto}
+    if _assinaturas_brutos is None:
+        _assinaturas_brutos = {}
+        produtos_lidos = []
+        for nome, produto in (('P1', bruto_p1), ('P2', bruto_p2)):
+            caminho = caminhos_brutos[nome]
+            if not caminho.exists():
+                salvar_bruto(pasta, id_incendio, nome, produto)
+            lido, assinatura = _ler_bruto(caminho)
+            if lido != produto:
+                raise ErroAquisicao(f'Proveniência divergente para {nome} bruto: {caminho}.')
+            _assinaturas_brutos[nome] = assinatura
+            produtos_lidos.append(lido)
+        bruto_p1, bruto_p2 = produtos_lidos
+
+    def conferir_brutos():
+        for nome, caminho in caminhos_brutos.items():
+            try:
+                assinatura = identificar_geojson(caminho)
+            except OSError as exc:
+                raise ErroAquisicao(f'Bruto {nome} ficou inacessível: {caminho}.') from exc
+            if assinatura != _assinaturas_brutos[nome]:
+                raise ErroAquisicao(f'Bruto {nome} mudou durante a publicação: {caminho}.')
+
+    conferir_brutos()
     diagnostico = {
         'versao_proveniencia': 1,
-        'geojsons_brutos': {
-            'P1': identificar_geojson(p1_bruto),
-            'P2': identificar_geojson(p2_bruto),
-        },
+        'geojsons_brutos': _assinaturas_brutos,
         'P1': diagnosticar(bruto_p1, 'P1'),
         'P2': diagnosticar(bruto_p2, 'P2'),
         'status': 'em_analise',
@@ -441,7 +469,9 @@ def preparar_e_publicar(
         f'e {len(auditoria["sem_area_excluidos"])} feições sem área (ver diagnóstico).'
     )
     try:
-        caminho1, caminho2, resumo = publicar_geojsons(pasta, id_incendio, p1, p2)
+        caminho1, caminho2, resumo = publicar_geojsons(
+            pasta, id_incendio, p1, p2, conferir_entradas=conferir_brutos
+        )
     except (OSError, ValueError, ErroAquisicao) as exc:
         diagnostico['status'] = 'falha_validacao'
         diagnostico['erro'] = str(exc)
@@ -483,18 +513,17 @@ def reprocessar_brutos(
     assinaturas = anterior.get('geojsons_brutos', {})
     assinado = 'versao_proveniencia' in anterior or 'geojsons_brutos' in anterior
     produtos = []
+    assinaturas_lidas = {}
     for nome, caminho in (('P1', p1_path), ('P2', p2_path)):
-        try:
-            conteudo = caminho.read_bytes()
-            atual = {'arquivo': caminho.name, 'sha256': sha256(conteudo).hexdigest()}
-            if assinado and (not isinstance(assinaturas, dict) or assinaturas.get(nome) != atual):
-                raise ErroAquisicao(f'Proveniência divergente para {nome} bruto: {caminho}.')
-            produtos.append(json.loads(conteudo.decode('utf-8')))
-        except (ValueError, OSError) as exc:
-            raise ErroAquisicao(f'GeoJSON bruto ilegível: {caminho}: {exc}') from exc
+        produto, atual = _ler_bruto(caminho)
+        if assinado and (not isinstance(assinaturas, dict) or assinaturas.get(nome) != atual):
+            raise ErroAquisicao(f'Proveniência divergente para {nome} bruto: {caminho}.')
+        produtos.append(produto)
+        assinaturas_lidas[nome] = atual
     p1, p2 = produtos
     destino1, destino2, resumo, auditoria = preparar_e_publicar(
-        pasta, id_incendio, p1, p2, informar=informar
+        pasta, id_incendio, p1, p2, informar=informar,
+        _assinaturas_brutos=assinaturas_lidas,
     )
     return destino1, destino2, {
         'id_incendio': id_incendio,
@@ -612,6 +641,7 @@ def obter_geojson(
 
 def publicar_geojsons(
     pasta: Path, id_incendio: int, p1: dict, p2: dict,
+    *, conferir_entradas: Callable[[], None] | None = None,
 ) -> tuple[Path, Path, dict]:
     """Valida P1/P2 e publica sem deixar par incompleto na falha."""
     pasta.mkdir(parents=True, exist_ok=True)
@@ -634,6 +664,8 @@ def publicar_geojsons(
             ) from exc
         if resumo["id_incendio"] != id_incendio:
             raise ErroAquisicao("ID obtido diverge do solicitado.")
+        if conferir_entradas is not None:
+            conferir_entradas()
         backups = [Path(temp) / (d.name + ".backup") for d in destinos]
         existentes = [caminho.exists() for caminho in destinos]
         try:
@@ -642,7 +674,9 @@ def publicar_geojsons(
                     os.replace(destino, backup)
             for origem, destino in zip(temporarios, destinos):
                 os.replace(origem, destino)
-        except OSError:
+            if conferir_entradas is not None:
+                conferir_entradas()
+        except (OSError, ErroAquisicao):
             for destino, backup, tinha in zip(destinos, backups, existentes):
                 if tinha and backup.exists():
                     os.replace(backup, destino)
