@@ -232,25 +232,6 @@ export default function StoryPage() {
 
     <main id="conteudo">
       <section className="story-layout" ref={raiz} aria-label="Narrativa cartográfica interativa">
-        <div className="story-steps">
-          {CENAS.map((item, i) => <article key={item.label} className={"story-step" + (cena === i ? " is-current" : "")}
-            id={i === 7 ? "story-final" : undefined} aria-label={item.label}>
-            <div className="story-step-inner">
-              <div className="story-numeral">{String(i + 1).padStart(2, "0")} <span>/ 08</span></div>
-              <div className="story-overline">{item.label}</div>
-              {i === 0 && <div className="story-kicker">UMA HISTÓRIA DESENHADA PELO TERRITÓRIO</div>}
-              {i === 0 ? <h1>{item.title}</h1> : <h2>{item.title}</h2>}
-              <p>{item.text}</p>
-              <div className="story-detail">{item.detail}</div>
-              {i === 0 && <div className="story-scroll-hint"><ArrowDown size={19}/> Role para acompanhar a transformação</div>}
-              {i === 7 && <div className="story-cta-stack">
-                <a className="story-cta" href="/">Explorar o BurnGeoFlow <ArrowRight size={19}/></a>
-                <a className="story-source-inline" href="https://github.com/DomingosThiagoCode/BurnGeoFlow" target="_blank" rel="noreferrer">Ver código-fonte <ExternalLink size={14}/></a>
-              </div>}
-            </div>
-          </article>)}
-        </div>
-
         <aside className={"story-visual scene-" + cena} aria-label="Mapa temporal do estudo de caso">
           <div className="story-map-top">
             <div className="story-map-id"><span className="story-map-dot"/> PANTANAL / BRASIL</div>
@@ -336,6 +317,25 @@ export default function StoryPage() {
           {!estudo && !erro && <div className="story-map-loading" role="status">Preparando observações cartográficas...</div>}
           <p className="story-map-disclaimer">Áreas queimadas mapeadas. Não representa a frente ativa do fogo.</p>
         </aside>
+        <div className="story-steps">
+          {CENAS.map((item, i) => <article key={item.label} className={"story-step" + (cena === i ? " is-current" : "")}
+            id={i === 7 ? "story-final" : undefined} aria-label={item.label}>
+            <div className="story-step-inner">
+              <div className="story-numeral">{String(i + 1).padStart(2, "0")} <span>/ 08</span></div>
+              <div className="story-overline">{item.label}</div>
+              {i === 0 && <div className="story-kicker">UMA HISTÓRIA DESENHADA PELO TERRITÓRIO</div>}
+              {i === 0 ? <h1>{item.title}</h1> : <h2>{item.title}</h2>}
+              <p>{item.text}</p>
+              <div className="story-detail">{item.detail}</div>
+              {i === 0 && <div className="story-scroll-hint"><ArrowDown size={19}/> Role para acompanhar a transformação</div>}
+              {i === 7 && <div className="story-cta-stack">
+                <a className="story-cta" href="/">Explorar o BurnGeoFlow <ArrowRight size={19}/></a>
+                <a className="story-source-inline" href="https://github.com/DomingosThiagoCode/BurnGeoFlow" target="_blank" rel="noreferrer">Ver código-fonte <ExternalLink size={14}/></a>
+              </div>}
+            </div>
+          </article>)}
+        </div>
+
       </section>
 
       <section className="story-explainer" id="metodo">
