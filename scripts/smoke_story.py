@@ -133,19 +133,26 @@ def testar() -> None:
               }
             """, timeout=10000)
             for tipo, largura, altura in (("desktop", 1440, 900), ("mobile", 390, 844)):
-                page.set_viewport_size({"width": largura, "height": altura})
+                captura = browser.new_page(viewport={"width": largura, "height": altura},
+                                          reduced_motion="reduce")
+                captura.on("pageerror", lambda e: errors.append(str(e)))
+                captura.goto(f"http://127.0.0.1:{server.server_port}/apresentacao/",
+                             wait_until="networkidle")
+                captura.locator(".story-map-loading").wait_for(state="hidden")
+                captura.evaluate("document.fonts.ready")
                 for cena in range(8):
-                    passo = page.locator(".story-step").nth(cena)
+                    passo = captura.locator(".story-step").nth(cena)
                     passo.evaluate("el => el.scrollIntoView({block: 'start', behavior: 'instant'})")
-                    page.wait_for_function(
+                    captura.wait_for_function(
                         "cena => document.querySelector('.story-visual').classList.contains('scene-' + cena)",
                         arg=cena,
                     )
                     if tipo == "mobile":
                         topo_texto = passo.get_by_role("heading").bounding_box()["y"]
-                        mapa = page.locator(".story-visual").bounding_box()
+                        mapa = captura.locator(".story-visual").bounding_box()
                         assert mapa["y"] + mapa["height"] <= topo_texto < altura, (cena, mapa, topo_texto, altura)
-                    page.screenshot(path=str(pasta / f"cena-{cena + 1:02d}-{tipo}.png"))
+                    captura.screenshot(path=str(pasta / f"cena-{cena + 1:02d}-{tipo}.png"))
+                captura.close()
             page.evaluate("window.scrollTo(0, 0)")
             page.get_by_role("button", name="Pular narrativa").press("Enter")
             page.wait_for_function(
