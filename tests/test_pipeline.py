@@ -58,6 +58,7 @@ class TestePipeline(unittest.TestCase):
             self.assertIn("2020-09-02", log.read_text(encoding="utf-8"))
             manifesto = json.loads((raiz/"execucao.json").read_text())
             self.assertEqual(manifesto["etapas"]["tr_igt"]["status"], "falha")
+            self.assertGreaterEqual(manifesto["etapas"]["tr_igt"]["duracao_s"], 0.0)
 
     def test_artefatos_de_auditoria_sao_obrigatorios_para_reuso(self):
         with TemporaryDirectory() as d:
@@ -124,6 +125,7 @@ class TestePipeline(unittest.TestCase):
             self.assertEqual(
                 manifesto["etapas"]["auditar"]["codigo_sha256"], "v1"
             )
+            self.assertGreaterEqual(manifesto["etapas"]["auditar"]["duracao_s"], 0.0)
 
     def test_json_atomico(self):
         with TemporaryDirectory() as d:
@@ -131,6 +133,41 @@ class TestePipeline(unittest.TestCase):
             salvar_json(p, {"ok": True})
             self.assertTrue(json.loads(p.read_text())["ok"])
             self.assertFalse((Path(d) / "teste.json.tmp").exists())
+
+    def test_interrupcao_apos_reexecutar_predecessor_invalida_etapa_dependente(self):
+        with TemporaryDirectory() as d:
+            raiz = Path(d)
+            etapas = tuple(Etapa(nome, ["python", nome], (raiz / nome,))
+                           for nome in ("validar", "auditar"))
+            assinaturas = {"validar": "v1", "auditar": "v1"}
+            executadas = []
+
+            def simular(cmd, **kwargs):
+                nome = cmd[-1]
+                executadas.append(nome)
+                (raiz / nome).write_text("ok", encoding="utf-8")
+                return SimpleNamespace(returncode=0, stdout="", stderr="")
+
+            def salvar_e_interromper(path, manifesto):
+                salvar_json(path, manifesto)
+                if manifesto["etapas"].get("validar", {}).get("codigo_sha256") == "v2":
+                    raise KeyboardInterrupt
+
+            with patch("executar_pipeline.preparar_dados",
+                       return_value=(raiz / "p1.json", raiz / "p2.json",
+                                     {"p1": "a", "p2": "b"})), \
+                 patch("executar_pipeline.definir_etapas", return_value=etapas), \
+                 patch("executar_pipeline.assinatura_codigo", side_effect=assinaturas.__getitem__), \
+                 patch("executar_pipeline.subprocess.run", side_effect=simular):
+                executar(1, saida=raiz)
+                assinaturas["validar"] = "v2"
+                with patch("executar_pipeline.salvar_json", side_effect=salvar_e_interromper):
+                    with self.assertRaises(KeyboardInterrupt):
+                        executar(1, saida=raiz)
+                self.assertTrue((raiz / "auditar").is_file())
+                self.assertEqual(executadas, ["validar", "auditar", "validar"])
+                executar(1, saida=raiz)
+                self.assertEqual(executadas, ["validar", "auditar", "validar", "auditar"])
 
 
 if __name__ == "__main__":
