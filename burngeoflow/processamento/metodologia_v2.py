@@ -90,6 +90,35 @@ def _carregar(p1_path: Path) -> tuple[int, dict[str, list], dict]:
     }
 
 
+def _verificar_contatos_da_origem(dia: str, itens: list, patches: list, crs: str) -> None:
+    """Bloqueia quando a reprojeção elimina contato demonstrável na origem."""
+    validos = [
+        (rank, origem, projetada)
+        for (rank, origem), (_, projetada) in zip(itens, patches)
+        if origem.is_valid
+    ]
+    arvore = shapely.STRtree([origem for _, origem, _ in validos])
+    for i, (rank, origem, projetada) in enumerate(validos):
+        for j in sorted(arvore.query(origem, predicate="intersects")):
+            if j <= i:
+                continue
+            outro_rank, outra_origem, outra_projetada = validos[j]
+            if not projetada.intersects(outra_projetada):
+                ranks = sorted([rank, outro_rank])
+                raise ErroMetodologia(
+                    f"{dia}: projeção eliminou contato de origem entre ranks "
+                    f"{ranks[0]}/{ranks[1]}. Revisar a representação antes de agrupar P1.",
+                    {
+                        "data": dia, "ranks": ranks,
+                        "tipo": "contato_de_origem_perdido_na_projecao",
+                        "intersecao_origem_wgs84": origem.intersection(outra_origem).geom_type,
+                        "intersecao_laea_vazia": True,
+                        "distancia_laea_m": projetada.distance(outra_projetada),
+                        "crs_laea": crs,
+                    },
+                )
+
+
 def _preparar_componentes(originais: dict[str, list], transforms: dict,
                           informar=None, auditoria=None) -> dict:
     saida = {}
@@ -113,6 +142,7 @@ def _preparar_componentes(originais: dict[str, list], transforms: dict,
                     },
                 )
             patches.append((rank, geo))
+        _verificar_contatos_da_origem(dia, itens, patches, transforms["crs_laea"])
         componentes = grupos_conectados([g for _, g in patches])
         novos = []
         for grupo in componentes:
@@ -258,6 +288,31 @@ def _retroceder(
     return saida, desempates
 
 
+def _representar_em_wgs84(componentes: dict, transforms: dict) -> dict:
+    representacoes = {}
+    for dia, lista in componentes.items():
+        for rank, componente in enumerate(lista, start=1):
+            geo = shapely.transform(
+                componente["geometria"], transforms["to_wgs84"].transform, interleaved=False
+            )
+            if (geo.geom_type not in ("Polygon", "MultiPolygon") or geo.is_empty
+                    or not geo.is_valid or geo.area <= 0):
+                raise ErroMetodologia(
+                    f"{dia} rank {rank}: geometria P1/P2 inválida na exportação WGS84.",
+                    {
+                        "data": dia, "rank": rank,
+                        "ranks_origem": componente["ranks_origem"],
+                        "tipo": "geometria_exportada_invalida",
+                        "motivo": shapely.is_valid_reason(geo),
+                        "tipo_geometrico_wgs84": geo.geom_type,
+                        "crs_calculo": transforms["crs_laea"],
+                        "crs_exportacao": "EPSG:4326",
+                    },
+                )
+            representacoes[dia, rank] = mapping(geo)
+    return representacoes
+
+
 def reconstruir(p1_path: Path, pasta_saida: Path, *, id_esperado: int | None = None) -> dict:
     """Gera cópias experimentais versionadas; nunca sobrescreve o P1 antigo."""
     p1_path = Path(p1_path)
@@ -294,6 +349,7 @@ def reconstruir(p1_path: Path, pasta_saida: Path, *, id_esperado: int | None = N
             "etapa":"rastreamento_retro_p2", "datas_concluidas":len(componentes),
             "datas_total":len(componentes),
         })
+        representacoes = _representar_em_wgs84(componentes, transforms)
         p2, desempates = _retroceder(componentes)
         transicoes_p1 = _grafo_temporal(componentes)
     except ErroMetodologia as exc:
@@ -366,7 +422,7 @@ def reconstruir(p1_path: Path, pasta_saida: Path, *, id_esperado: int | None = N
         total = totais[dia]
         a = c["area_m2"]/1e6
         features_p2.append({
-            "type":"Feature", "geometry":mapping(geo),
+            "type":"Feature", "geometry":representacoes[dia, rank],
             "properties":{
                 "id_incendio": incendio, "data": dia, "rank": rank,
                 "rank_global": rank, "ordem_temporal": ordem,
