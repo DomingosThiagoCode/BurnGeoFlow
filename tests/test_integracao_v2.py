@@ -76,6 +76,47 @@ class IntegracaoV2(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "calendário de P2"):
             integrar(pasta)
 
+    def alterar_artefato(self, pasta, nome, campo_sha, alterar):
+        caminho = pasta / nome
+        dados = json.loads(caminho.read_bytes())
+        alterar(dados)
+        caminho.write_text(json.dumps(dados), encoding="utf-8")
+        manifesto = pasta / "manifesto_metodologia.json"
+        metadados = json.loads(manifesto.read_bytes())
+        metadados[campo_sha] = sha256(caminho.read_bytes()).hexdigest()
+        manifesto.write_text(json.dumps(metadados), encoding="utf-8")
+
+    def test_geometria_p2_disjunta_com_hash_atual_e_rejeitada(self):
+        pasta = self.preparar()
+        self.alterar_artefato(
+            pasta, "P2_regiao_movel_999.geojson", "sha256_p2_v2",
+            lambda dados: dados["features"][-1].update(geometry=mapping(box(12, 12, 13, 13))),
+        )
+        with self.assertRaisesRegex(ValueError, "Geometria P2 diverge"):
+            integrar(pasta)
+
+    def test_grafo_ausente_e_percurso_removido_sao_rejeitados(self):
+        pasta = self.preparar()
+        nome = "grafo_temporal_p1.json"
+        self.alterar_artefato(
+            pasta, nome, "sha256_grafo_temporal_p1",
+            lambda dados: dados["transicoes"][-1]["arestas"].clear(),
+        )
+        with self.assertRaisesRegex(ValueError, "Percurso P2 ausente"):
+            integrar(pasta)
+        (pasta / nome).unlink()
+        with self.assertRaises(FileNotFoundError):
+            integrar(pasta)
+
+    def test_balanco_com_hash_atual_e_particao_incoerente_e_rejeitado(self):
+        pasta = self.preparar()
+        self.alterar_artefato(
+            pasta, "balanco_expansao_p2.json", "sha256_balanco_expansao_p2",
+            lambda dados: dados["transicoes"][0].update(expansao_bruta_m2=0),
+        )
+        with self.assertRaisesRegex(ValueError, "Balanço de áreas não fecha"):
+            integrar(pasta)
+
     def test_manifesto_antigo_nao_encobre_falha_mais_recente(self):
         pasta = self.preparar()
         estado = pasta / "estado_preprocessamento.json"
