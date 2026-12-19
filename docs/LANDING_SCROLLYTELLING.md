@@ -75,6 +75,9 @@ A apresentação permite avançar/recuar entre as oito cenas por botões
 acessíveis por teclado, sem perder o scrollytelling bidirecional.
 A cena ativa aparece no visor cartográfico. O estado de movimento reduzido
 inibe a reprodução automática, mas preserva comandos deliberados.
+O prelúdio apresenta o caso Pantanal 2020. A data, a área e os componentes
+aparecem junto com o primeiro perímetro. Pausar mantém a observação exibida
+até retomar a reprodução, rolar a página ou selecionar outra cena.
 
 **Importante:** os 57 quadros do JSON `frontend/public/story/24340828.json`
 continuam baseados na versão histórica de P2 progressivo. A atualização
@@ -85,9 +88,10 @@ os polígonos com geração fictícia de fogo ativo.
 
 ### Homologação visual ainda necessária
 
-A CI em Chromium verifica cenas, navegação e responsividade, mas
-a avaliação humana de tipografia, ritmo narrativo, cenas num monitor real,
-FPS/memória no equipamento do operador e revisão dos dados P2 v2
-seguem pendentes na issue #50. Esta entrega não fecha a issue sozinha.
+`python scripts/smoke_story.py` gera capturas das oito cenas em
+`artifacts/story/` nos viewports 1440 × 900 e 390 × 844. O teste verifica
+se o título da cena fica visível abaixo do mapa no layout móvel.
+A aferição de FPS e memória no equipamento do operador, a revisão dos dados
+P2 v2 e a decisão sobre a rota da página inicial seguem pendentes na issue #50.
 
 

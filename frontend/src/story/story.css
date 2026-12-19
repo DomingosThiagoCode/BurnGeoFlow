@@ -53,7 +53,7 @@ html, body, #story-root { margin: 0; min-height: 100%; }
   font-size: 10px; font-weight: 800; letter-spacing: .17em; text-transform: uppercase; color: var(--story-red);
 }
 .story-kicker { color: #536b5b; margin-top: 18px; }
-.story-step h1 {
+.story-step :is(h1, h2) {
   font: 400 clamp(45px, 4.8vw, 88px)/.99 var(--story-serif);
   color: var(--story-green); letter-spacing: -.07em;
   margin-top: 28px; text-wrap: balance;
@@ -126,13 +126,13 @@ html, body, #story-root { margin: 0; min-height: 100%; }
 .story-footer-bottom a { display: inline-flex; align-items: center; gap: 6px; }
 
 @media (min-width: 1300px) {
- .story-step h1 { font-size: clamp(52px, 4.7vw, 88px); }
+ .story-step :is(h1, h2) { font-size: clamp(52px, 4.7vw, 88px); }
 }
 @media (max-width: 1050px) {
  .story-header-sub { display: none; }
  .story-layout { grid-template-columns: 44% 56%; }
  .story-step { padding-inline: 35px; }
- .story-step h1 { font-size: clamp(44px, 5vw, 64px); }
+ .story-step :is(h1, h2) { font-size: clamp(44px, 5vw, 64px); }
  .story-map-top { font-size: 8px; }
  .story-map-readout { flex-wrap: wrap; }
  .story-stats { text-align: left; }
@@ -148,10 +148,10 @@ html, body, #story-root { margin: 0; min-height: 100%; }
  .story-layout { display: flex; flex-direction: column; align-items: stretch; }
  .story-visual { order: -1; position: sticky; top: 0; height: 52svh; width: 100%; z-index: 3; }
  .story-steps { order: 1; position: relative; z-index: 1; width: 100%; }
- .story-step { min-height: 70svh; align-items: start; padding: 8svh 25px 45px; background: var(--story-paper); }
+ .story-step { min-height: 70svh; scroll-margin-top: 52svh; align-items: start; padding: 8svh 25px 45px; background: var(--story-paper); }
  .story-step-inner { max-width: 590px; margin: 0 auto; }
  .story-numeral { font-size: 38px; margin-bottom: 25px; }
- .story-step h1 { font-size: clamp(44px, 10.5vw, 65px); margin-top: 22px; }
+ .story-step :is(h1, h2) { font-size: clamp(44px, 10.5vw, 65px); margin-top: 22px; }
  .story-step p { font-size: 15px; line-height: 1.6; margin-top: 21px; }
  .story-detail { margin-top: 24px; }
  .story-scroll-hint { margin-top: 24px; }
