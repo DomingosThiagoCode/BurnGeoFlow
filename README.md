@@ -2,6 +2,8 @@
 
 **Aquisição automatizada e exploração espaço-temporal de áreas queimadas.**
 
+[English quick start](docs/QUICKSTART_EN.md)
+
 O BurnGeoFlow reúne três partes distintas:
 
 1. **Pipeline Python:** busca dados GlobFire v2 pelo Google Earth Engine
@@ -24,10 +26,12 @@ P1 conectado/P2 retrospectivo e o balanço D-005 existem em modo
 pendente. Consulte [METODOLOGIA.md](docs/METODOLOGIA.md),
 [ROTEIRO.md](docs/ROTEIRO.md) e [ESTADO_EXECUCAO.md](docs/ESTADO_EXECUCAO.md).
 
-## Instalação rápida no Windows
+## Instalação rápida
 
 Requisitos: **Python 3.11+**, **Node.js 24** para a compilação inicial e Git.
-Abra o PowerShell na pasta do repositório:
+### Windows (PowerShell)
+
+Na raiz do repositório, execute o bloco abaixo.
 
 ```powershell
 python -m venv .venv
@@ -40,12 +44,27 @@ cd ..
 python iniciar_burngeoflow.py
 ```
 
-O `requirements.txt` reúne todas as dependências Python; não é necessário instalar arquivos separados para API, GEE ou visualizador. Depois abra <http://127.0.0.1:8000>. Em uso cotidiano, após ativar
-o ambiente Python, basta:
+### Linux (Bash)
 
-```powershell
+Na raiz do repositório, execute o bloco abaixo. Se o sistema fornecer
+`venv` em pacote separado, instale o pacote correspondente ao Python 3.11+.
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+cd frontend
+npm ci
+npm run build
+cd ..
 python iniciar_burngeoflow.py
 ```
+
+Abra <http://127.0.0.1:8000>. O `requirements.txt` reúne as dependências
+da API, do GEE e do visualizador. Depois de atualizar o código, reaplique
+a instalação Python e reconstrua o frontend com `npm ci` e `npm run build`.
+Para reabrir o app no uso diário, ative o ambiente e execute
+`python iniciar_burngeoflow.py`.
 
 O React compilado é servido pelo próprio FastAPI. Não precisa deixar o
 Vite rodando em outro terminal. O app limita o serviço a
@@ -60,7 +79,11 @@ da frente ativa do fogo. O logotipo do atlas leva de volta à apresentação.
 
 A aplicação científica está em **`/`**, organizada por módulos:
 - **Visão geral** (`/#atlas`): mapa temporal sob demanda, áreas P1/P2, patches
-  e controles de evento, data, reprodução e camadas no cartão à direita;
+  e controles de evento, data, velocidade de reprodução e camadas no
+  cartão à direita. Quando ainda não há série científica, a interface
+  identifica as áreas e contagens preliminares disponíveis nos atributos
+  GeoJSON. Exporte a camada selecionada na data em GeoJSON e, quando
+  houver série científica, baixe o CSV pelo controle da análise;
 - **Paisagem, Expansão, Movimento, Direções e Forma** (`/#analise/<nome>`):
   gráficos e rosáceas. Os setores das rosáceas podem ser selecionados com
   mouse, toque ou teclado; o recorte temporal usa as datas **observadas**,
@@ -79,12 +102,15 @@ A aplicação científica está em **`/`**, organizada por módulos:
 
 O catálogo apresenta **cinco eventos por página**, com busca por ID,
 ordenação e navegação sem repetir consultas GEE apenas por trocar de
-página. Navegação entre módulos preserva seleção de evento e data,
-mantendo os jobs ativos no servidor.
+página. A navegação entre módulos preserva seleção de evento e data, mantendo
+os jobs ativos no servidor. Use o seletor **Incêndio ativo** nas telas de análise
+para alternar entre eventos disponíveis.
 
-O processamento remoto do GEE pode continuar depois de uma interrupção
-do worker local. A recuperação deve consultar logs e tarefas remotas antes
-de criar qualquer nova aquisição. Não repita o download dos IDs `24340828`
+Em Processamento, **Forçar interrupção** encerra o job local após
+confirmação. O servidor recupera a fila ao identificar um worker
+desaparecido. Antes de retomar, confira o histórico, os logs e as tarefas
+remotas, pois o processamento do GEE pode continuar após a interrupção
+local. Não repita o download dos IDs `24340828`
 e `24194371` se já houver dados brutos locais íntegros.
 
 ## Primeiro evento e Google Earth Engine
@@ -100,6 +126,9 @@ Copy-Item .env.example .env
 # Configure EE_PROJECT_ID em .env
 earthengine authenticate
 ```
+
+No Linux, use `cp .env.example .env`, edite o mesmo campo e execute
+`earthengine authenticate` no ambiente Python ativo.
 
 Na interface, abra **Processar e acompanhar eventos**, informe o ID,
 escolha origem `Automática` ou `Earth Engine`, e, se souber,
@@ -208,6 +237,7 @@ fallback durante a homologação, sem apagar funcionalidades nem histórico.
 
 - [Decisões científicas D-001 a D-016](docs/METODOLOGIA.md)
 - [Roteiro de pesquisa e dependências](docs/ROTEIRO.md)
+- [Protocolo proposto para validação em novos eventos](docs/PROTOCOLO_VALIDACAO_E5.md)
 - [Estado operacional, merges e pendências](docs/ESTADO_EXECUCAO.md)
 - [Landing e proveniência dos 57 quadros](docs/LANDING_SCROLLYTELLING.md)
 - [Reprocessamento v2 com checkpoints](docs/PLANO_REPROCESSAMENTO_V2.md)
