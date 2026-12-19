@@ -17,6 +17,7 @@ import sys
 
 
 VERSAO_EXPERIMENTAL = "p1-contato-v2_p2-retro-v2"
+VERSOES_EXPERIMENTAIS = (VERSAO_EXPERIMENTAL, f"{VERSAO_EXPERIMENTAL}_grafo-v1")
 
 
 def exigir(condicao: bool, mensagem: str) -> None:
@@ -45,13 +46,17 @@ def proximo(a: float, b: float) -> bool:
 def carregar(caminho: Path, obrigatorios: set[str]) -> list[dict]:
     with caminho.open(encoding="utf-8") as arquivo:
         dados = json.load(arquivo)
-    exigir(dados.get("type") == "FeatureCollection",
+    return conferir_colecao(dados, caminho, obrigatorios)
+
+
+def conferir_colecao(dados: object, caminho: Path, obrigatorios: set[str]) -> list[dict]:
+    exigir(isinstance(dados, dict) and dados.get("type") == "FeatureCollection",
            f"{caminho}: GeoJSON não é FeatureCollection")
     feicoes = dados.get("features")
     exigir(isinstance(feicoes, list) and feicoes,
            f"{caminho}: coleção vazia ou sem lista de feições")
     for indice, feicao in enumerate(feicoes):
-        exigir(feicao.get("type") == "Feature",
+        exigir(isinstance(feicao, dict) and feicao.get("type") == "Feature",
                f"{caminho}: registro {indice} não é Feature")
         propriedades = feicao.get("properties")
         exigir(isinstance(propriedades, dict),
@@ -73,18 +78,29 @@ def carregar(caminho: Path, obrigatorios: set[str]) -> list[dict]:
 
 
 def verificar(p1_path: Path, p2_path: Path, *, metodologia_v2: bool = False) -> dict:
+    comuns, campos_p2 = campos_produtos(metodologia_v2)
+    p1 = carregar(p1_path, comuns)
+    p2 = carregar(p2_path, campos_p2)
+    return verificar_feicoes(p1, p2, metodologia_v2=metodologia_v2)
+
+
+def campos_produtos(metodologia_v2: bool) -> tuple[set[str], set[str]]:
     comuns = {"data", "id_incendio", "rank", "area_km2",
               "numero_componentes", "area_total_km2"}
     campos_p2 = {"rank_global", "delta_area_km2", "delta_area_total_km2"}
     if metodologia_v2:
         comuns |= {"metodologia", "area_atributo_fonte"}
         campos_p2 |= {"ordem_temporal", "representatividade_pct"}
-    p1 = carregar(p1_path, comuns)
-    p2 = carregar(p2_path, comuns | campos_p2)
+    return comuns, comuns | campos_p2
+
+
+def verificar_feicoes(p1: list[dict], p2: list[dict], *, metodologia_v2: bool) -> dict:
     if metodologia_v2:
+        versao = p1[0]["properties"]["metodologia"]
+        exigir(versao in VERSOES_EXPERIMENTAIS, "Versão de metodologia v2 incompatível")
         for produto, feicoes in (("P1", p1), ("P2", p2)):
             exigir(all(
-                f["properties"]["metodologia"] == VERSAO_EXPERIMENTAL
+                f["properties"]["metodologia"] == versao
                 and f["properties"]["area_atributo_fonte"] == "LAEA_local"
                 for f in feicoes
             ), f"{produto}: versão de metodologia ou fonte de área v2 incompatível")
@@ -205,7 +221,7 @@ def verificar(p1_path: Path, p2_path: Path, *, metodologia_v2: bool = False) -> 
     }
     if metodologia_v2:
         resultado.update({
-            "metodologia": VERSAO_EXPERIMENTAL,
+            "metodologia": versao,
             "datas_p1": len(dias_p1),
             "datas_p2": len(dias_p2),
             "inicio_p2": dias_p2[0],
