@@ -33,6 +33,10 @@ caminho do diagnóstico. Em uma publicação ou revalidação local, o
 `brutos_gee/diagnostico_geometrias.json` registra o SHA-256 de cada
 GeoJSON bruto e, após a validação, dos produtos publicados. Esses hashes
 permitem verificar os arquivos usados e comparar os produtos entre execuções.
+Ao revalidar com `--origem brutos`, o pipeline verifica as assinaturas já
+registradas antes de publicar produtos. Uma divergência preserva os arquivos
+e o diagnóstico anterior para investigação. Uma cópia legada sem diagnóstico
+assinado recebe seu primeiro registro de integridade na revalidação local.
 
 Na aquisição GEE, o cache paginado registra a assinatura da consulta e o
 token de entrada de cada página. Uma página só é gravada após a validação
