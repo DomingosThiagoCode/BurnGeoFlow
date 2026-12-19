@@ -81,6 +81,8 @@ class TestEstadoPipeline(unittest.TestCase):
             (pasta/"balanco_expansao_p2.json").write_text(
                 '{"transicoes":[]}', "utf-8"
             )
+            grafo = pasta / "grafo_temporal_p1.json"
+            grafo.write_text('{"transicoes":[]}', "utf-8")
             codigo=(Path(__file__).resolve().parents[2] /
                     "burngeoflow"/"processamento"/"metodologia_v2.py")
             md={"metodologia":VERSAO,"sha256_p1_origem":digest(p1),
@@ -93,6 +95,7 @@ class TestEstadoPipeline(unittest.TestCase):
                 "sha256_balanco_expansao_p2":digest(
                     pasta/"balanco_expansao_p2.json"
                 ),
+                "sha256_grafo_temporal_p1":digest(grafo),
                 "datas_p1":57,"datas_p2":37,
                 "primeira_data_p2":"2020-08-27"}
             manifesto = pasta / "manifesto_metodologia.json"
@@ -111,7 +114,8 @@ class TestEstadoPipeline(unittest.TestCase):
                 "sha256_p1_origem", "codigo_sha256",
                 "sha256_p1_v2", "sha256_p2_v2",
                 "sha256_auditoria_cobertura_p1",
-                "sha256_balanco_expansao_p2"
+                "sha256_balanco_expansao_p2",
+                "sha256_grafo_temporal_p1",
             ):
                 with self.subTest(chave=chave):
                     manifesto.write_text(json.dumps({**md, chave: None}), "utf-8")
@@ -130,6 +134,11 @@ class TestEstadoPipeline(unittest.TestCase):
                        side_effect=digest_com_artefato_desaparecido):
                 out = inspecionar_pipeline(24340828, base)
                 self.assertEqual(out["preprocessamento_v2"]["estado"], "artefato_modificado")
+
+            grafo.write_text('{"transicoes":["alterado"]}', "utf-8")
+            out = inspecionar_pipeline(24340828, base)
+            self.assertEqual(out["preprocessamento_v2"]["estado"], "artefato_modificado")
+            grafo.write_text('{"transicoes":[]}', "utf-8")
 
             (pasta/"auditoria_cobertura_p1.json").unlink()
             out=inspecionar_pipeline(24340828,base)

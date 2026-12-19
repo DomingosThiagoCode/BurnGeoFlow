@@ -108,6 +108,82 @@ class TesteNormalizacao(unittest.TestCase):
 
 
 class TestePersistencia(unittest.TestCase):
+    def test_reprocessamento_preserva_diagnostico_ao_detectar_bruto_alterado(self):
+        p1, p2 = amostra()
+        with TemporaryDirectory() as temp:
+            pasta = Path(temp)
+            publicado, _, _, _ = preparar_e_publicar(
+                pasta, 24340828, p1, p2, informar=lambda x: None)
+            bruto, _, diagnostico = pastas_brutas(pasta, 24340828)
+            publicado_antes = publicado.read_bytes()
+            diagnostico_antes = diagnostico.read_bytes()
+            bruto_alterado = bruto.read_bytes() + b'\n'
+            bruto.write_bytes(bruto_alterado)
+            with self.assertRaisesRegex(ErroAquisicao, r'Proveniência divergente para P1 bruto'):
+                reprocessar_brutos(24340828, pasta, informar=lambda x: None)
+            self.assertEqual(bruto.read_bytes(), bruto_alterado)
+            self.assertEqual(diagnostico.read_bytes(), diagnostico_antes)
+            self.assertEqual(publicado.read_bytes(), publicado_antes)
+
+    def test_mudanca_durante_validacao_nao_publica_nem_reassina(self):
+        from burngeoflow.aquisicao import earth_engine
+
+        p1, p2 = amostra()
+        with TemporaryDirectory() as temp:
+            pasta = Path(temp)
+            publicado1, publicado2, _, _ = preparar_e_publicar(
+                pasta, 24340828, p1, p2, informar=lambda _: None
+            )
+            bruto, _, diagnostico = pastas_brutas(pasta, 24340828)
+            assinatura = sha256(bruto.read_bytes()).hexdigest()
+            originais = [p.read_bytes() for p in (publicado1, publicado2)]
+            alterado = bruto.read_bytes() + b"\n"
+            verificar_original = earth_engine.verificar
+
+            def verificar_e_alterar(*caminhos):
+                resumo = verificar_original(*caminhos)
+                bruto.write_bytes(alterado)
+                return resumo
+
+            with patch.object(earth_engine, "verificar", side_effect=verificar_e_alterar):
+                with self.assertRaisesRegex(ErroAquisicao, "Bruto P1 mudou durante"):
+                    reprocessar_brutos(24340828, pasta, informar=lambda _: None)
+
+            self.assertEqual(bruto.read_bytes(), alterado)
+            self.assertEqual([p.read_bytes() for p in (publicado1, publicado2)], originais)
+            relatorio = json.loads(diagnostico.read_text(encoding="utf-8"))
+            self.assertEqual(relatorio["status"], "falha_validacao")
+            self.assertEqual(relatorio["geojsons_brutos"]["P1"]["sha256"], assinatura)
+            self.assertNotIn("geojsons_publicados", relatorio)
+
+    def test_mudanca_durante_troca_restaura_o_par_publicado(self):
+        from burngeoflow.aquisicao import earth_engine
+
+        with TemporaryDirectory() as temp:
+            pasta = Path(temp)
+            p1, p2 = amostra()
+            publicado1, publicado2, _, _ = preparar_e_publicar(
+                pasta, 24340828, p1, p2, informar=lambda _: None
+            )
+            originais = [p.read_bytes() + b"\n" for p in (publicado1, publicado2)]
+            for caminho, original in zip((publicado1, publicado2), originais):
+                caminho.write_bytes(original)
+            bruto, _, _ = pastas_brutas(pasta, 24340828)
+            alterado = bruto.read_bytes() + b"\n"
+            replace_original = earth_engine.os.replace
+
+            def trocar_e_alterar(origem, destino):
+                replace_original(origem, destino)
+                if destino == publicado2 and origem.name == publicado2.name:
+                    bruto.write_bytes(alterado)
+
+            with patch.object(earth_engine.os, "replace", side_effect=trocar_e_alterar):
+                with self.assertRaisesRegex(ErroAquisicao, "Bruto P1 mudou durante"):
+                    reprocessar_brutos(24340828, pasta, informar=lambda _: None)
+
+            self.assertEqual(bruto.read_bytes(), alterado)
+            self.assertEqual([p.read_bytes() for p in (publicado1, publicado2)], originais)
+
     def test_persiste_brutos_antes_da_validacao(self):
         p1, p2 = amostra()
         p1["features"][0]["geometry"] = deepcopy(LINHA)

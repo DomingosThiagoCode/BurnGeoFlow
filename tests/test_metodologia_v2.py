@@ -10,7 +10,7 @@ import unittest
 from shapely.geometry import Polygon, box, mapping
 
 from burngeoflow.processamento.metodologia_v2 import (
-    ErroMetodologia, VERSAO, reconstruir,
+    ErroMetodologia, VERSAO, _grafo_temporal, reconstruir,
 )
 
 
@@ -50,6 +50,7 @@ class TestMetodologiaV2(unittest.TestCase):
             pasta = derivados / VERSAO
             diagnostico = json.loads((pasta / "diagnostico_bloqueio.json").read_text())
             self.assertEqual(diagnostico["detalhes"]["rank"], 1)
+            self.assertTrue(diagnostico["detalhes"]["origem_valida_wgs84"])
             self.assertFalse((pasta / "manifesto_metodologia.json").exists())
             self.assertEqual(origem.read_bytes(), entrada)
 
@@ -90,6 +91,16 @@ class TestMetodologiaV2(unittest.TestCase):
             self.assertEqual(len(d1),2)  # contato somente por vértice agrupa
             self.assertIn([1,3],[e["properties"]["ranks_origem"] for e in d1])
             self.assertEqual(p2["features"][0]["properties"]["rank"],2)
+            self.assertEqual(p2["features"][0]["properties"]["ranks_origem"], [1, 3])
+            grafo_path = folder / "grafo_temporal_p1.json"
+            self.assertEqual(
+                result["sha256_grafo_temporal_p1"], hashlib.sha256(grafo_path.read_bytes()).hexdigest()
+            )
+            grafo = json.loads(grafo_path.read_text())
+            fusao = grafo["transicoes"][-1]["arestas"]
+            self.assertEqual(
+                [(a["rank_anterior"], a["rank_atual"]) for a in fusao], [(1, 1), (2, 1)]
+            )
             self.assertEqual(p2["features"][-1]["properties"]["rank"],1)
 
     def test_p2_sem_ancestral_nao_inventa_mais_datas(self):
@@ -105,6 +116,12 @@ class TestMetodologiaV2(unittest.TestCase):
             self.assertEqual(r["datas_p2"],1)
             self.assertEqual(r["primeira_data_p2"],"2020-01-02")
             self.assertEqual(r["transicoes_balanco_d005"],0)
+            self.assertEqual(r["encerramento_retro_p2"], {
+                "motivo": "sem_ancestral_com_area_positiva",
+                "data_anterior": "2020-01-01",
+                "data_atual": "2020-01-02",
+                "rank_atual": 1,
+            })
             balanco=json.loads(
                 (root/"derivados"/VERSAO/"balanco_expansao_p2.json").read_text()
             )
@@ -140,6 +157,26 @@ class TestMetodologiaV2(unittest.TestCase):
             )
             self.assertEqual(origem.read_bytes(),original)
             self.assertFalse((pasta/"diagnostico_bloqueio.json").exists())
+
+    def test_grafo_temporal_distingue_area_borda_e_vertice(self):
+        componentes = {
+            "2020-01-01": [{"geometria": box(0, 0, 2, 2)}],
+            "2020-01-03": [
+                {"geometria": box(1, 1, 2, 2)},
+                {"geometria": box(2, 0, 3, 1)},
+                {"geometria": box(-1, -1, 0, 0)},
+                {"geometria": box(5, 5, 6, 6)},
+            ],
+        }
+        self.assertEqual(_grafo_temporal(componentes), [{
+            "data_anterior": "2020-01-01",
+            "data_atual": "2020-01-03",
+            "arestas": [{"rank_anterior": 1, "rank_atual": 1, "intersecao_m2": 1.0}],
+            "contatos_sem_area": [
+                {"rank_anterior": 1, "rank_atual": 2, "dimensao": 1},
+                {"rank_anterior": 1, "rank_atual": 3, "dimensao": 0},
+            ],
+        }])
 
     def test_cobertura_de_disjuntos_nao_inventa_sobreposicao(self):
         with TemporaryDirectory() as tmp:

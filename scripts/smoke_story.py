@@ -8,7 +8,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "frontend" / "dist"
@@ -40,8 +40,50 @@ def testar() -> None:
             pasta = ROOT / "artifacts" / "story"
             pasta.mkdir(parents=True, exist_ok=True)
             page.screenshot(path=str(pasta / "01-hero-desktop.png"))
+            assert page.get_by_role("heading", level=1).count() == 1
+            assert page.locator("path.story-p1").count() == 0
+            assert page.get_by_text("ÁREA P1", exact=True).count() == 0
+            reproduzir = page.get_by_role("button", name="Reproduzir observações")
+            for largura, altura in ((1440, 900), (390, 844)):
+                teclado = browser.new_page(viewport={"width": largura, "height": altura})
+                teclado.emulate_media(reduced_motion="reduce")
+                teclado.goto(f"http://127.0.0.1:{server.server_port}/apresentacao/",
+                             wait_until="networkidle")
+                for link in (teclado.locator(".story-skip"), teclado.locator(".story-logo"),
+                             teclado.get_by_role("link", name="Método", exact=True),
+                             teclado.get_by_role("link", name="Dados e limites", exact=True),
+                             teclado.get_by_role("link", name="Abrir atlas", exact=True)):
+                    if link.is_visible():
+                        teclado.keyboard.press("Tab")
+                        expect(link).to_be_focused()
+                teclado.keyboard.press("Tab")
+                primeiro_controle = teclado.get_by_role("button", name="Próxima cena")
+                expect(primeiro_controle).to_be_focused()
+                expect(teclado.locator(".story-visual")).to_have_class("story-visual scene-0")
+                teclado.keyboard.press("Shift+Tab")
+                expect(teclado.get_by_role("link", name="Abrir atlas", exact=True)).to_be_focused()
+                teclado.keyboard.press("Tab")
+                teclado.keyboard.press("Enter")
+                teclado.wait_for_function(
+                    "() => document.querySelector('.story-visual').classList.contains('scene-1')"
+                )
+                teclado.close()
+            reproduzir.evaluate("el => el.focus({preventScroll: true})")
+            page.keyboard.press("Enter")
+            page.wait_for_function(
+                """() => {
+                    const label = document.querySelector('.story-clock span').textContent;
+                    return label.startsWith('OBSERVAÇÃO') && !label.includes('01 DE 57');
+                }"""
+            )
+            assert page.get_by_role("button", name="Pausar reprodução temporal").count() == 1
+            page.keyboard.press("Enter")
+            quadro_pausado = page.locator(".story-clock span").inner_text()
+            page.wait_for_timeout(250)
+            assert page.locator(".story-clock span").inner_text() == quadro_pausado
+            assert page.locator("path.story-p1").get_attribute("d")
             assert page.get_by_role("button", name="Cena anterior").is_disabled()
-            page.get_by_role("button", name="Próxima cena").click()
+            page.get_by_role("button", name="Próxima cena").press("Enter")
             page.wait_for_function(
                 "() => document.querySelector('.story-visual').classList.contains('scene-1')"
             )
@@ -49,6 +91,7 @@ def testar() -> None:
             page.wait_for_function(
                 "() => document.querySelector('.story-visual').classList.contains('scene-0')"
             )
+            assert page.locator("path.story-p1").count() == 0
             assert page.get_by_text("Versão dos quadros:", exact=False).count() >= 1
             page.evaluate("""() => {
               const el = document.querySelectorAll('.story-step')[2];
@@ -89,6 +132,32 @@ def testar() -> None:
                 return botao !== null && botao.disabled === true;
               }
             """, timeout=10000)
+            for tipo, largura, altura in (("desktop", 1440, 900), ("mobile", 390, 844)):
+                captura = browser.new_page(viewport={"width": largura, "height": altura},
+                                          reduced_motion="reduce")
+                captura.on("pageerror", lambda e: errors.append(str(e)))
+                captura.goto(f"http://127.0.0.1:{server.server_port}/apresentacao/",
+                             wait_until="networkidle")
+                captura.locator(".story-map-loading").wait_for(state="hidden")
+                captura.evaluate("document.fonts.ready")
+                for cena in range(8):
+                    passo = captura.locator(".story-step").nth(cena)
+                    passo.evaluate("el => el.scrollIntoView({block: 'start', behavior: 'instant'})")
+                    captura.wait_for_function(
+                        "cena => document.querySelector('.story-visual').classList.contains('scene-' + cena)",
+                        arg=cena,
+                    )
+                    if tipo == "mobile":
+                        topo_texto = passo.get_by_role("heading").bounding_box()["y"]
+                        mapa = captura.locator(".story-visual").bounding_box()
+                        assert mapa["y"] + mapa["height"] <= topo_texto < altura, (cena, mapa, topo_texto, altura)
+                    captura.screenshot(path=str(pasta / f"cena-{cena + 1:02d}-{tipo}.png"))
+                captura.close()
+            page.evaluate("window.scrollTo(0, 0)")
+            page.get_by_role("button", name="Pular narrativa").press("Enter")
+            page.wait_for_function(
+                "() => document.querySelector('.story-visual').classList.contains('scene-7')"
+            )
             assert not errors, f"Erros JavaScript em modos responsivos: {errors}"
             browser.close()
     finally:
