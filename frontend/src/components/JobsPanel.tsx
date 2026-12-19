@@ -8,6 +8,7 @@ import {
 import {
   criarJob, listarJobs, logsJob, interromperJob, type ExecucaoJob, type OrigemJob,
 } from "../services/jobs";
+import { BASE_API } from "../services/api";
 import { PipelineStatusPanel } from "./PipelineStatusPanel";
 
 type Props = {
@@ -30,6 +31,7 @@ const ESTADOS_ATIVOS = new Set(["queued", "running"]);
 export function JobsPanel({ eventoId, onConcluiu, abertoInicial = false, onStatusAtivo }: Props) {
   const [expanded, setExpanded] = useState(abertoInicial);
   const [idDigitado, setIdDigitado] = useState("");
+  const [patches, setPatches] = useState(true);
   const [origem, setOrigem] = useState<OrigemJob>("auto");
   const [ano, setAno] = useState("");
   const [jobs, setJobs] = useState<ExecucaoJob[]>([]);
@@ -58,8 +60,9 @@ export function JobsPanel({ eventoId, onConcluiu, abertoInicial = false, onStatu
         anterior && ESTADOS_ATIVOS.has(anterior)
         && job.status === "completed"
       ) {
-        callback.current(job.incendio);
+        if (!job.zip_disponivel) callback.current(job.incendio);
         setAviso(
+          job.zip_disponivel ? "Patches prontos. Baixe o ZIP no histórico da tarefa." :
           "Pipeline do incêndio " + job.incendio
           + " concluído. Resultados atualizados.",
         );
@@ -157,7 +160,7 @@ export function JobsPanel({ eventoId, onConcluiu, abertoInicial = false, onStatu
     setCriando(true);
     try {
       const req = {
-        id_incendio: id, origem,
+        id_incendio: id, origem, patches,
         ano: ano.trim() && (origem === "auto" || origem === "gee")
           ? Number(ano) : null,
       };
@@ -195,6 +198,10 @@ export function JobsPanel({ eventoId, onConcluiu, abertoInicial = false, onStatu
         <ChevronDown size={19} className={expanded ? "jobs-open-arrow" : ""}/>
       </button>
       {expanded && <div className="jobs-body" id="jobs-body">
+        <label className="jobs-warning">
+          <input type="checkbox" checked={patches} onChange={e => setPatches(e.target.checked)}/>
+          Exportar patches para QGIS (P1 conectado e P2 retrospectivo)
+        </label>
         <form onSubmit={iniciar} className="jobs-form">
           <div className="jobs-form-field">
             <label htmlFor="job-fire-id">ID GlobFire</label>
@@ -234,12 +241,13 @@ export function JobsPanel({ eventoId, onConcluiu, abertoInicial = false, onStatu
         {jobAtivo && <button type="button" className="secondary-button" style={{color:"#a53827",borderColor:"#a53827",marginTop:12}} disabled={interrompendo} onClick={()=>void interromper()}><Square size={15}/> {interrompendo?"Interrompendo…":"Forçar interrupção"}</button>}
         <p className="jobs-warning">
           <AlertCircle size={15}/>
+          {patches ? <span>O ZIP inclui dois GeoJSONs e a série de áreas. Esta exportação preserva as análises anteriores do Atlas.</span> :
           <span><strong>Atenção: o botão Executar ainda utiliza o pipeline científico legado</strong>
           (P1 sem conectividade por vértice e P2 progressivo). Não equivale à
           metodologia nova. Use Inspecionar arquivos antes de reprocessar.
           Reexecutar etapas legadas pode substituir resultados derivados antigos.
           Uma execução ativa por vez; o GEE exige autenticação e não fornece
-          percentual confiável das tarefas remotas.</span>
+          percentual confiável das tarefas remotas.</span>}
         </p>
         {erro && <div className="job-error" role="alert">{erro}</div>}
         {aviso && <div className="job-success" role="status">{aviso}</div>}
@@ -274,6 +282,9 @@ export function JobsPanel({ eventoId, onConcluiu, abertoInicial = false, onStatu
             <div><Terminal size={16}/><strong>Log da tarefa {atual.id.slice(0,8)}</strong></div>
             <span className="job-exit">Código: {atual.exit_code ?? "em andamento"}</span>
           </div>
+          {atual.zip_disponivel && <a className="job-start"
+            href={BASE_API + "/api/jobs/" + encodeURIComponent(atual.id) + "/patches.zip"}
+            download>Baixar patches · {atual.incendio} (.zip)</a>}
           <pre aria-label="Mensagens da execução" className="job-logs">
             {truncado && "... parte inicial omitida ...\n"}
             {linhas.length ? linhas.join("\n") : "Aguardando mensagens do processo..."}

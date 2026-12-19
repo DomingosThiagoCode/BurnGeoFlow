@@ -4,6 +4,7 @@ export type OrigemJob = "auto" | "local" | "gee" | "brutos";
 export type EstadoJob = "queued" | "running" | "completed" | "failed" | "interrupted";
 
 export interface ExecucaoJob {
+  zip_disponivel?: boolean;
   id: string;
   incendio: number;
   origem: OrigemJob;
@@ -19,6 +20,7 @@ export interface ExecucaoJob {
 }
 
 export interface PedidoJob {
+  patches?: boolean;
   id_incendio: number;
   origem: OrigemJob;
   ano: number | null;

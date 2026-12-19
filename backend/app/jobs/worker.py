@@ -17,7 +17,7 @@ from backend.app.core.config import ROOT
 from backend.app.repositories.jobs import JobStore
 
 
-def trabalhar(database: Path, base: Path, job_id: str) -> int:
+def trabalhar(database: Path, base: Path, job_id: str, patches: bool = False) -> int:
     store = JobStore(database)
     job = store.obter(job_id)
     store.iniciar(job_id, os.getpid())
@@ -31,6 +31,8 @@ def trabalhar(database: Path, base: Path, job_id: str) -> int:
         "--origem", job["origem"],
         "--saida", str(base / str(job["incendio"])),
     ]
+    if patches:
+        comando.append("--patches")
     if job["ano"] is not None:
         comando.extend(["--ano", str(job["ano"])])
     parar = Event()
@@ -78,9 +80,10 @@ def main() -> int:
     ap.add_argument("--database", type=Path, required=True)
     ap.add_argument("--base", type=Path, required=True)
     ap.add_argument("--id", type=str, required=True)
+    ap.add_argument("--patches", action="store_true")
     args = ap.parse_args()
     try:
-        return trabalhar(args.database, args.base, args.id)
+        return trabalhar(args.database, args.base, args.id, args.patches)
     except Exception as exc:
         # Worker não expõe os detalhes da exceção na API pública.
         print(f"[JOB] Falha crítica: {type(exc).__name__}: {exc}", file=sys.stderr)

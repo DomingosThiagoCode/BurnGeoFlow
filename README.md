@@ -17,10 +17,12 @@ O BurnGeoFlow reúne três partes distintas:
    modular usa uma barra de ícones compacta com expansão por hover/foco
    no desktop e menu acessível no celular.
 
+**[Baixar patches para QGIS](LEIA_PATCHES.md)** — abra BAIXAR_PATCHES.cmd no Windows ou use a opção de exportação do painel. P1 conectado e P2 retrospectivo são publicados no ZIP da tarefa.
+
 **Estado científico:** os resultados calculados são análises geométricas
 descritivas. Uma execução computacional bem-sucedida **não** significa
 validação independente de imagens, nem comprovação de propagação física do
-fogo. O botão **Executar** ainda usa a cadeia científica legada; a preparação
+fogo. Com a exportação desmarcada, **Executar** usa a cadeia científica legada; a preparação
 P1 conectado/P2 retrospectivo e o balanço D-005 existem em modo
 **experimental versionado**. A integração completa às análises permanece
 pendente. Consulte [METODOLOGIA.md](docs/METODOLOGIA.md),

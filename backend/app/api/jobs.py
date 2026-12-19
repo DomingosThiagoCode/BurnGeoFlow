@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+from fastapi.responses import FileResponse
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 
@@ -35,13 +36,30 @@ def verificacao_mutacao(request: Request):
 
 @router.get("", response_model=list[Execucao])
 def listar(serv: JobService = Depends(servico)):
-    return serv.listar()
+    return [dict(j, zip_disponivel=j["status"] == "completed" and
+                 _pacote(serv,j).is_file()) for j in serv.listar()]
+
+
+def _pacote(serv, job):
+    numero = str(job["incendio"])
+    return serv.base / numero / "patches" / job["id"] / f"BurnGeoFlow_{numero}.zip"
+
+
+@router.get("/{job_id}/patches.zip")
+def baixar_patches(job_id: str, serv: JobService = Depends(servico)):
+    job = status(job_id, serv)
+    pacote = _pacote(serv, job)
+    if job["status"] != "completed" or not pacote.is_file():
+        raise HTTPException(status_code=404, detail="ZIP indisponível para esta tarefa")
+    return FileResponse(pacote, media_type="application/zip", filename=pacote.name)
 
 
 @router.post("", response_model=Execucao, status_code=202,
              dependencies=[Depends(verificacao_mutacao)])
 def iniciar(req: NovaExecucao, serv: JobService = Depends(servico)):
     try:
+        if req.patches:
+            return serv.criar(req.id_incendio, req.origem, req.ano, patches=True)
         return serv.criar(req.id_incendio, req.origem, req.ano)
     except JobConflito as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc

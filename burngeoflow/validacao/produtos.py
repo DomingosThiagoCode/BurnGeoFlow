@@ -97,11 +97,12 @@ def campos_produtos(metodologia_v2: bool) -> tuple[set[str], set[str]]:
 def verificar_feicoes(p1: list[dict], p2: list[dict], *, metodologia_v2: bool) -> dict:
     if metodologia_v2:
         versao = p1[0]["properties"]["metodologia"]
-        exigir(versao in VERSOES_EXPERIMENTAIS, "Versão de metodologia v2 incompatível")
+        fonte_area = "WGS84_integral" if versao == "patches-retro-1" else "LAEA_local"
+        exigir(versao in (*VERSOES_EXPERIMENTAIS, "patches-retro-1"), "Versão de metodologia v2 incompatível")
         for produto, feicoes in (("P1", p1), ("P2", p2)):
             exigir(all(
                 f["properties"]["metodologia"] == versao
-                and f["properties"]["area_atributo_fonte"] == "LAEA_local"
+                and f["properties"]["area_atributo_fonte"] == fonte_area
                 for f in feicoes
             ), f"{produto}: versão de metodologia ou fonte de área v2 incompatível")
 

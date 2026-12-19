@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field, model_validator
 
 
 class NovaExecucao(BaseModel):
+    patches: bool = False
     id_incendio: int = Field(gt=0, le=2147483647)
     origem: Literal["auto", "local", "gee", "brutos"] = "auto"
     ano: int | None = Field(default=None, ge=2001, le=2020)
@@ -24,6 +25,7 @@ class Execucao(BaseModel):
     origem: str
     ano: int | None
     status: Literal["queued", "running", "completed", "failed", "interrupted"]
+    zip_disponivel: bool = False
     pid: int | None
     created_at: str
     started_at: str | None

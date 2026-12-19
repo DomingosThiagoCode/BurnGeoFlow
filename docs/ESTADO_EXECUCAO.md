@@ -1,5 +1,11 @@
 # Estado de execução e mapa anti-retrabalho — BurnGeoFlow
 
+## 19/12/2026 · exportação de patches
+
+PR #58 integrada em 30e5d86 (grafo e calendários experimentais). A opção padrão do painel na #61 chama --patches. Para Windows, abra BAIXAR_PATCHES.cmd. O ZIP usa geometria de origem e áreas por integral WGS84. O validador preserva as versões LAEA anteriores. As duas rotinas têm proveniências distintas. A análise completa do Atlas ainda é legada.
+
+Dados locais de desenvolvimento (P1 componentes-data / datas P2): 24340828 = 314 / 57, 24194371 = 7.569 / 125. Download testado via API no primeiro caso. Pendências: conferir aquisição GEE autenticada e homologar Windows. Ver LEIA_PATCHES.md. Histórico anterior abaixo.
+
 > **Última reconciliação:** 29/11/2026, GitHub e checkout local verificados em `bf1eba3`.
 > **Tipo:** fotografia operacional que DEVE ser reconciliada com issues, PRs, commits e arquivos a cada nova sessão.
 > **Regra:** `main` ≠ PR aberto ≠ experimento validado ≠ conclusão científica.
