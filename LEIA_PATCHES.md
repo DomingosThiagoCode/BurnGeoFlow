@@ -1,0 +1,25 @@
+# BurnGeoFlow | Patches para QGIS
+
+No Windows, extraia a pasta inteira e abra BAIXAR_PATCHES.cmd. Use Python 3.11 ou mais recente (preferência 3.12 x64). O atalho cria um ambiente isolado e instala as dependências. O primeiro uso requer internet. Não precisa de Node, PostgreSQL ou QGIS para baixar.
+
+1. Informe o ID numérico GlobFire. Se já tem P1, cole o caminho do GeoJSON acumulado do BurnGeoFlow ou arraste o arquivo para a janela. Para buscar automaticamente, aperte Enter.
+2. Sem arquivo local ou cache, informe o ano da coleção (2001–2020), ou Enter para buscar. Informe o ID do projeto Google Cloud habilitado para Earth Engine se EE_PROJECT_ID ainda não estiver configurado. Autorize a conta Google no navegador quando solicitado. Não cole tokens em arquivos. Para eventos grandes o modo lote do GEE precisa de permissão para criar assets temporários no projeto.
+3. Aguarde a mensagem Arquivo pronto. O atalho copia o ZIP para Downloads dentro da pasta do programa. Digite outro ID ou Enter para sair. No QGIS extraia o ZIP e adicione os dois GeoJSONs como camadas vetoriais. Use data como instante temporal. O rank vale só dentro da data.
+
+Linux e macOS com Python 3.11+ em ambiente virtual:
+
+    python -m pip install -r requirements-patches.txt
+    python baixar_patches.py
+
+Na instalação completa, depois de recompilar o frontend com npm ci e npm run build, reinicie o servidor. Em Processamento deixe Exportar patches marcado, escolha a origem e execute. O download aparece no histórico da tarefa. O processo web é não interativo. Antes de usar GEE nele, configure EE_PROJECT_ID no .env e autentique localmente com earthengine authenticate. Desmarcar a opção mantém o fluxo legado das análises do Atlas.
+
+CLI para uso em lote controlado, um ID por chamada:
+
+    python executar_pipeline.py --id 12345 --ano 2020 --patches --origem auto
+    python executar_pipeline.py --id 12345 --patches --p1 caminho/P1_componentes_12345.geojson
+
+O ID 12345 é ilustrativo. A opção auto procura P1 primeiro no cache da exportação, depois nos dados da execução e nos dados do repositório. Consulta o GEE somente se faltar. O modo gee utiliza a aquisição paginada existente, que ainda materializa o par legado como intermediário. A seleção retrospectiva lê exclusivamente P1. O modo brutos reutiliza a pasta brutos_gee. Não confunda o P2 intermediário com o P2 do ZIP.
+
+Os resultados ficam em execucoes/ID/patches/CHAVE. Cada exportação gera um diretório novo. P1 agrega contatos por vértice ou borda após separar multipartes. P2 é o maior final rastreado para trás por interseção positiva, com desempates D-004. Sem ancestral termina a linhagem. Empate integral requer revisão. As datas sem P2 permanecem sem valor na série. Áreas calculadas na superfície WGS84 por integração nas arestas lineares em longitude e latitude. O manifesto registra hashes e calendário. A coluna incorporada_km2 mede área já presente fora da região na data anterior. A coluna nova_p2_km2 mede o acréscimo fora de toda a cobertura anterior. Um resíduo de balanço acima de 1 m² interrompe a exportação. Esse limite contábil não conecta polígonos nem exclui vínculos. Geometria inválida de entrada bloqueia a operação.
+
+O ZIP é independente dos produtos históricos. Não substitui as etapas TR/IGT do Atlas. O pacote compacto contém só o necessário para exportar pelo atalho ou por --patches. Para usar o painel instale a branch completa. Dados grandes precisam de memória e espaço para a entrada, os dois vetores, os temporários e o ZIP.

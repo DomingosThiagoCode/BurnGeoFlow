@@ -22,13 +22,15 @@ class JobService:
         self.work = self.base / ".burngeoflow"
         self.store = JobStore(self.work / "jobs.sqlite3")
 
-    def criar(self, incendio: int, origem: str, ano: int | None) -> dict:
+    def criar(self, incendio: int, origem: str, ano: int | None, *, patches: bool = False) -> dict:
         job = self.store.criar(incendio, origem, ano)
         comando = [
             sys.executable, "-m", "backend.app.jobs.worker",
             "--database", str(self.store.db), "--id", job["id"],
             "--base", str(self.base),
         ]
+        if patches:
+            comando.append("--patches")
         try:
             subprocess.Popen(
                 comando, cwd=ROOT, stdin=subprocess.DEVNULL,

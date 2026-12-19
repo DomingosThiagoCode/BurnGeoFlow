@@ -146,7 +146,7 @@ def _preparar_componentes(originais: dict[str, list], transforms: dict,
 
 
 def _retroceder(
-    componentes: dict, desempate_critico: bool = True
+    componentes: dict, desempate_critico: bool = True, *, medir=None, centro=None
 ) -> tuple[list[dict], list[dict]]:
     datas = sorted(componentes)
     atual = componentes[datas[-1]][0]
@@ -155,14 +155,14 @@ def _retroceder(
     for dia, data_posterior in zip(reversed(datas[:-1]), reversed(datas[1:])):
         candidatos = []
         for rank, candidato in enumerate(componentes[dia]):
-            inter = candidato["geometria"].intersection(atual["geometria"]).area
+            geom = candidato["geometria"].intersection(atual["geometria"])
+            inter = (medir(geom) if medir and geom.area > 0 else geom.area)
             if inter > 0:
                 candidatos.append({
                     "rank": rank, "item": candidato, "intersecao_m2": inter,
                     "area_m2": candidato["area_m2"],
-                    "distancia_centroides_m": candidato["geometria"].centroid.distance(
-                        atual["geometria"].centroid
-                    ),
+                    "distancia_centroides_m": (centro(candidato).distance(centro(atual)) if centro else
+                        candidato["geometria"].centroid.distance(atual["geometria"].centroid)),
                 })
         if not candidatos:
             # D-003: encerrar no primeiro ponto sem ancestral espacial.

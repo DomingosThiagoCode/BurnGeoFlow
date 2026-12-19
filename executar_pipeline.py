@@ -348,12 +348,19 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--preparar-metodologia-v2", action="store_true",
                     help="Gerar P1 conectado/P2 retrospectivo em pasta versionada, "
                          "sem GEE e sem executar etapas dependentes ainda legadas")
+    ap.add_argument("--patches", action="store_true", help="Exportar P1 conectado e P2 retrospectivo em ZIP")
     args = ap.parse_args(argv)
     raiz = (args.saida or ROOT / "execucoes" / str(args.id)).resolve()
 
     try:
         if args.id <= 0:
             raise ErroPipeline("ID GlobFire deve ser positivo.")
+        if args.patches and (args.preparar_metodologia_v2 or args.somente_aquisicao or args.baixar_exemplo):
+            raise ErroPipeline("Use --patches separadamente das outras opções de exportação.")
+        if args.patches and args.p1 and args.origem in ("auto","local") and not args.p2:
+            from burngeoflow.processamento.patches import exportar
+            exportar(args.p1, raiz, args.id)
+            return 0
         if args.preparar_metodologia_v2:
             if args.origem not in ("auto", "local") or args.baixar_exemplo or args.somente_aquisicao:
                 raise ErroPipeline(
@@ -399,6 +406,15 @@ def main(argv: list[str] | None = None) -> int:
             b = pasta / f"P2_regiao_movel_{args.id}.geojson"
             return (a, b) if a.is_file() and b.is_file() else None
 
+        # Produtos auxiliares GEE não sobrescrevem os GeoJSONs lidos pelo Atlas.
+        pasta_patches = raiz / "patches" / "aquisicao"
+        if args.patches and args.origem in ("auto","local") and not args.p1:
+            for base in (pasta_patches, cache_execucao, cache_referencia):
+                fonte = base / f"P1_componentes_{args.id}.geojson"
+                if fonte.is_file():
+                    from burngeoflow.processamento.patches import exportar
+                    exportar(fonte, raiz, args.id)
+                    return 0
         entrada_p1, entrada_p2 = args.p1, args.p2
         dados_locais = bool(args.baixar_exemplo or args.p1)
         if not dados_locais:
@@ -413,6 +429,12 @@ def main(argv: list[str] | None = None) -> int:
         if modo == "local":
             if args.somente_aquisicao:
                 raise ErroPipeline("--somente-aquisicao exige aquisição GEE.")
+            if args.patches:
+                from burngeoflow.processamento.patches import exportar
+                if entrada_p1 is None:
+                    raise ErroPipeline("P1 ausente. Escolha Automática para baixar pelo GEE.")
+                exportar(entrada_p1, raiz, args.id)
+                return 0
             executar(
                 args.id, saida=raiz, p1=entrada_p1, p2=entrada_p2,
                 baixar_exemplo=args.baixar_exemplo, refazer=args.refazer,
@@ -421,19 +443,27 @@ def main(argv: list[str] | None = None) -> int:
 
         from burngeoflow.aquisicao.earth_engine import adquirir, reprocessar_brutos
         if modo == "brutos":
+            if args.patches:
+                bruto = pasta_patches / "brutos_gee"
+                if not bruto.exists() and (cache_execucao / "brutos_gee").is_dir():
+                    shutil.copytree(cache_execucao / "brutos_gee", bruto)
             p1, p2, metadata = reprocessar_brutos(
-                args.id, raiz / "dados" / f"estudo_caso_{args.id}",
+                args.id, pasta_patches if args.patches else cache_execucao,
             )
         else:
             p1, p2, metadata = adquirir(
                 args.id,
-                raiz / "dados" / f"estudo_caso_{args.id}",
+                pasta_patches if args.patches else cache_execucao,
                 ano=args.ano,
                 projeto=args.projeto,
                 autenticar=args.autenticar,
                 pagina=args.pagina_gee,
                 modo_gee=args.modo_gee,
             )
+        if args.patches:
+            from burngeoflow.processamento.patches import exportar
+            exportar(p1, raiz, args.id)
+            return 0
         if args.somente_aquisicao:
             print(json.dumps(metadata, indent=2, ensure_ascii=False))
             return 0

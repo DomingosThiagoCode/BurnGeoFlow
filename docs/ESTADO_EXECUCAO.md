@@ -1,5 +1,9 @@
 # Estado de execução e mapa anti-retrabalho — BurnGeoFlow
 
+## Exportação isolada de patches · codex/exportar-patches-retro
+
+Base bf1eba3. A opção padrão do painel nesta branch chama --patches, separada do pipeline completo legado. Atalho Windows e instruções em LEIA_PATCHES.md. A API gravou e entregou o ZIP do 24340828 em teste local com o worker real. Não houve homologação GEE autenticada nem migração do Atlas. Verificar CI do PR e repetir com novo ID em projeto GEE habilitado. Não fechar #2, #3, #44 ou #45 apenas por esta entrega. Histórico anterior abaixo.
+
 > **Última reconciliação:** 2026-11-26, depois dos merges #53, #51, #49, #52 e #54; GitHub remoto verificado, sem acesso ao disco local.
 > **Tipo:** fotografia operacional que DEVE ser reconciliada com issues, PRs, commits e arquivos a cada nova sessão.
 > **Regra:** `main` ≠ PR aberto ≠ experimento validado ≠ conclusão científica.

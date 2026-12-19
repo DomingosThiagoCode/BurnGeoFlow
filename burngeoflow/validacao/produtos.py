@@ -73,6 +73,7 @@ def carregar(caminho: Path, obrigatorios: set[str]) -> list[dict]:
 
 
 def verificar(p1_path: Path, p2_path: Path, *, metodologia_v2: bool = False) -> dict:
+    versao = VERSAO_EXPERIMENTAL
     comuns = {"data", "id_incendio", "rank", "area_km2",
               "numero_componentes", "area_total_km2"}
     campos_p2 = {"rank_global", "delta_area_km2", "delta_area_total_km2"}
@@ -82,10 +83,13 @@ def verificar(p1_path: Path, p2_path: Path, *, metodologia_v2: bool = False) -> 
     p1 = carregar(p1_path, comuns)
     p2 = carregar(p2_path, comuns | campos_p2)
     if metodologia_v2:
+        fonte_area = "LAEA_local"
+        if p1[0]["properties"]["metodologia"] == "patches-retro-1":
+            versao, fonte_area = "patches-retro-1", "WGS84_integral"
         for produto, feicoes in (("P1", p1), ("P2", p2)):
             exigir(all(
-                f["properties"]["metodologia"] == VERSAO_EXPERIMENTAL
-                and f["properties"]["area_atributo_fonte"] == "LAEA_local"
+                f["properties"]["metodologia"] == versao
+                and f["properties"]["area_atributo_fonte"] == fonte_area
                 for f in feicoes
             ), f"{produto}: versão de metodologia ou fonte de área v2 incompatível")
 
@@ -205,7 +209,7 @@ def verificar(p1_path: Path, p2_path: Path, *, metodologia_v2: bool = False) -> 
     }
     if metodologia_v2:
         resultado.update({
-            "metodologia": VERSAO_EXPERIMENTAL,
+            "metodologia": versao,
             "datas_p1": len(dias_p1),
             "datas_p2": len(dias_p2),
             "inicio_p2": dias_p2[0],
