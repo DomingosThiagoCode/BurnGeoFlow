@@ -137,7 +137,13 @@ def consultar(req: Consulta, request: Request):
             raise ValueError("Selecione uma região ou importe um GeoJSON.")
         doc = catalogo(repo.base / "catalogo_globfire", **pedido)
         for e in doc["eventos"]:
-            e["local"] = repo.estado_local(e["id"])
+            estado = repo.estado_local(e["id"])
+            # Campos opcionais só são publicados quando presentes, como já
+            # ocorria com patches. Preserva o contrato dos eventos novos.
+            e["local"] = {k: estado[k] for k in ("p1", "p2", "serie")}
+            for k in ("patches", "processado"):
+                if estado[k]:
+                    e["local"][k] = True
         return doc
     except HTTPException:
         raise
