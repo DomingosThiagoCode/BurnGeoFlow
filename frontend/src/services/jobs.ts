@@ -5,6 +5,7 @@ export type EstadoJob = "queued" | "running" | "completed" | "failed" | "interru
 
 export interface ExecucaoJob {
   zip_disponivel?: boolean;
+  patches?: boolean | null;
   id: string;
   incendio: number;
   origem: OrigemJob;

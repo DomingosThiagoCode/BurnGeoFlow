@@ -24,6 +24,7 @@ DIST = ROOT / "frontend" / "dist"
 EVENTO = 24340828
 OUTRO_EVENTO = 24194371
 DATAS = ["2020-09-10", "2020-09-11", "2020-09-12"]
+JOBS = []
 
 
 def resumo(evento=EVENTO):
@@ -95,16 +96,22 @@ def responder_api(route):
     elif caminho == "/api/jobs":
         if route.request.method == "POST":
             pedido = route.request.post_data_json
-            assert pedido == {
-                "id_incendio": EVENTO, "origem": "auto", "ano": 2020,
-            }, pedido
-            dados = {"id": "a"*32,"incendio":EVENTO,"origem":"auto",
-                     "ano":2020,"status":"queued","pid":None,
+            assert pedido["id_incendio"] in (EVENTO, OUTRO_EVENTO), pedido
+            assert pedido["origem"] == "auto" and pedido["patches"] is True, pedido
+            dados = {"id": str(len(JOBS)+1)*32,"incendio":pedido["id_incendio"],"origem":"auto",
+                     "ano":pedido["ano"],"patches":True,
+                     "status":"queued" if JOBS else "running","pid":None,
                      "created_at":"2020-12-31T00:00:00Z","started_at":None,
                      "finished_at":None,"heartbeat_at":None,
                      "exit_code":None,"error":None}
+            JOBS.append(dados)
         else:
-            dados = []
+            dados = JOBS
+    elif caminho.startswith("/api/jobs/") and caminho.endswith("/logs"):
+        dados = {"job_id":caminho.split("/")[3],"lines":[],"truncated":False}
+    elif caminho.startswith("/api/jobs/") and caminho.endswith("/interromper"):
+        dados = next(j for j in JOBS if j["id"] == caminho.split("/")[3])
+        dados["status"] = "interrupted"
     elif caminho.endswith("/overview"):
         dados = resumo(evento)
     elif caminho.endswith("/series"):
@@ -240,6 +247,12 @@ def testar() -> None:
             barra.get_by_role("button", name="Processamento").click()
             page.get_by_role("heading", name="Processamento de eventos").wait_for()
             page.get_by_label("ID GlobFire").wait_for()
+            page.get_by_label("ID GlobFire").fill(str(OUTRO_EVENTO))
+            page.get_by_role("button", name="Adicionar à fila").click()
+            page.get_by_text("1º na fila", exact=True).wait_for()
+            page.once("dialog", lambda dialog: dialog.accept())
+            page.get_by_role("button", name="Retirar da fila").click()
+            page.get_by_text("Tarefa retirada da fila.", exact=True).wait_for()
             assert not errors, f"Falhas JavaScript no catálogo/jobs: {errors}"
             barra.get_by_role("button", name="Visão geral").click()
             page.get_by_role("heading", name="Explorador de incêndios").wait_for()

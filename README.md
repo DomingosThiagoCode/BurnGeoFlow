@@ -108,6 +108,15 @@ página. A navegação entre módulos preserva seleção de evento e data, mante
 os jobs ativos no servidor. Use o seletor **Incêndio ativo** nas telas de análise
 para alternar entre eventos disponíveis.
 
+No catálogo, **Processar ID** solicita a exportação de patches para QGIS.
+No painel Processamento, use **Adicionar à fila** enquanto outro ID estiver
+rodando. A fila FIFO é persistida em SQLite, com uma única execução pesada
+local por vez; exibe a posição e permite retirar tarefas pendentes.
+O próximo ID inicia automaticamente após sucesso, falha ou interrupção do
+anterior. Fechar o navegador não interrompe o processamento; mantenha o
+servidor Python ligado. Se fechar o servidor, os pendentes são retomados
+quando ele iniciar novamente. IDs já ativos não são cadastrados duas vezes.
+
 Em Processamento, **Forçar interrupção** encerra o job local após
 confirmação. O servidor recupera a fila ao identificar um worker
 desaparecido. Antes de retomar, confira o histórico, os logs e as tarefas

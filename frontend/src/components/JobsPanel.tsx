@@ -70,7 +70,7 @@ export function JobsPanel({ eventoId, onConcluiu, abertoInicial = false, onStatu
       ultimoEstado.current.set(job.id, job.status);
     }
     setJobs(resposta);
-    setSelecionado((prev) => prev ?? resposta[0]?.id ?? null);
+    setSelecionado((prev) => resposta.some(j => j.id === prev) ? prev : resposta[0]?.id ?? null);
   }, []);
 
   useEffect(() => {
@@ -89,7 +89,6 @@ export function JobsPanel({ eventoId, onConcluiu, abertoInicial = false, onStatu
   }, [atualizar]);
 
   useEffect(() => {
-    if (!expanded) return;
     const ctrl = new AbortController();
     const polling = () => {
       atualizar(ctrl.signal).catch(() => undefined);
@@ -100,10 +99,12 @@ export function JobsPanel({ eventoId, onConcluiu, abertoInicial = false, onStatu
       ctrl.abort();
       window.clearInterval(intervalo);
     };
-  }, [expanded, atualizar]);
+  }, [atualizar]);
 
   useEffect(() => {
     if (!expanded || !selecionado) return;
+    setLinhas([]);
+    setTruncado(false);
     const ctrl = new AbortController();
     const polling = async () => {
       try {
@@ -126,15 +127,20 @@ export function JobsPanel({ eventoId, onConcluiu, abertoInicial = false, onStatu
   }, [expanded, selecionado]);
 
   const atual = jobs.find(j => j.id === selecionado) ?? null;
-  const jobAtivo = jobs.find(j => ESTADOS_ATIVOS.has(j.status));
-  const emExecucao = Boolean(jobAtivo);
+  const jobAtivo = jobs.find(j => j.status === "running");
+  const pendentes = jobs.filter(j => j.status === "queued");
+  const historico = jobs.filter(j => !ESTADOS_ATIVOS.has(j.status));
+  const emExecucao = Boolean(jobAtivo) || pendentes.length > 0;
   useEffect(() => { onStatusAtivo?.(emExecucao); }, [emExecucao, onStatusAtivo]);
-  async function interromper() {
-    if (!jobAtivo || !window.confirm('Forçar interrupção do ID '+jobAtivo.incendio+'? Dados já gravados serão mantidos. Tarefas remotas do GEE podem continuar.')) return;
+  async function interromper(job: ExecucaoJob) {
+    const mensagem = job.status === "queued"
+      ? "Retirar o ID " + job.incendio + " da fila? Se já tiver iniciado, será interrompido. Tarefas remotas do GEE podem continuar."
+      : "Forçar interrupção do ID " + job.incendio + "? Dados já gravados serão mantidos. Tarefas remotas do GEE podem continuar.";
+    if (!window.confirm(mensagem)) return;
     setInterrompendo(true); setErro(null); setAviso(null);
     try {
-      const resultado = await interromperJob(jobAtivo.id);
-      setAviso(resultado.status === 'interrupted' ? 'Processamento local interrompido.' : 'A execução já mudou de estado: '+NOMES[resultado.status]);
+      const resultado = await interromperJob(job.id);
+      setAviso(resultado.status === 'interrupted' ? (job.status === "queued" ? "Tarefa retirada da fila." : "Processamento local interrompido.") : 'A execução já mudou de estado: '+NOMES[resultado.status]);
       await atualizar();
     } catch(e) { setErro(e instanceof Error ? e.message : String(e)); }
     finally { setInterrompendo(false); }
@@ -168,7 +174,11 @@ export function JobsPanel({ eventoId, onConcluiu, abertoInicial = false, onStatu
       ultimoEstado.current.set(novo.id, novo.status);
       setSelecionado(novo.id);
       setExpanded(true);
-      setAviso("Tarefa criada. Acompanhe o estado e os logs abaixo.");
+      setAviso(novo.status === "queued"
+        ? "ID " + novo.incendio + " adicionado à fila. Começará automaticamente quando chegar sua vez."
+        : novo.status === "failed"
+          ? "Falha ao iniciar o ID " + novo.incendio + ". Confira o histórico."
+          : "Tarefa criada. Acompanhe o estado e os logs abaixo.");
       await atualizar();
     } catch (err) {
       setErro(err instanceof Error ? err.message : "Falha ao criar execução");
@@ -193,7 +203,7 @@ export function JobsPanel({ eventoId, onConcluiu, abertoInicial = false, onStatu
           </small>
         </span>
         {emExecucao && <span className="jobs-active-badge">
-          <Activity size={13}/> Execução em andamento
+          <Activity size={13}/> {jobAtivo ? "1 executando" : "Aguardando"} · {pendentes.length} na fila
         </span>}
         <ChevronDown size={19} className={expanded ? "jobs-open-arrow" : ""}/>
       </button>
@@ -227,10 +237,10 @@ export function JobsPanel({ eventoId, onConcluiu, abertoInicial = false, onStatu
               disabled={origem === "local" || origem === "brutos"}/>
           </div>
           <button type="submit" className="job-start"
-            disabled={criando || emExecucao}>
+            disabled={criando}>
             {criando ? <LoaderCircle className="spin" size={16}/> :
               <Play size={15}/>}
-            {criando ? "Iniciando" : "Executar"}
+            {criando ? "Adicionando…" : emExecucao ? "Adicionar à fila" : "Executar"}
           </button>
         </form>
 
@@ -238,7 +248,7 @@ export function JobsPanel({ eventoId, onConcluiu, abertoInicial = false, onStatu
           Number.isSafeInteger(Number(idDigitado)) && Number(idDigitado)>0
             ? Number(idDigitado) : null
         }/>
-        {jobAtivo && <button type="button" className="secondary-button" style={{color:"#a53827",borderColor:"#a53827",marginTop:12}} disabled={interrompendo} onClick={()=>void interromper()}><Square size={15}/> {interrompendo?"Interrompendo…":"Forçar interrupção"}</button>}
+        <p className="jobs-warning"><Clock3 size={15}/> Um ID por vez. Os próximos iniciam automaticamente, na ordem de chegada, mesmo com o navegador fechado. Mantenha o servidor Python ligado.</p>
         <p className="jobs-warning">
           <AlertCircle size={15}/>
           {patches ? <span>O ZIP inclui dois GeoJSONs e a série de áreas. Esta exportação preserva as análises anteriores do Atlas.</span> :
@@ -246,13 +256,13 @@ export function JobsPanel({ eventoId, onConcluiu, abertoInicial = false, onStatu
           (P1 sem conectividade por vértice e P2 progressivo). Não equivale à
           metodologia nova. Use Inspecionar arquivos antes de reprocessar.
           Reexecutar etapas legadas pode substituir resultados derivados antigos.
-          Uma execução ativa por vez; o GEE exige autenticação e não fornece
+          O GEE exige autenticação e não fornece
           percentual confiável das tarefas remotas.</span>}
         </p>
         {erro && <div className="job-error" role="alert">{erro}</div>}
         {aviso && <div className="job-success" role="status">{aviso}</div>}
         <div className="jobs-history-head">
-          <div><Clock3 size={16}/><strong>Histórico operacional</strong></div>
+          <div><Clock3 size={16}/><strong>Tarefas</strong></div>
           <button type="button" className="jobs-refresh" disabled={carregando}
             onClick={() => atualizar().catch(err=>setErro(String(err)))}>
             <RefreshCw size={15}/> Atualizar
@@ -261,17 +271,35 @@ export function JobsPanel({ eventoId, onConcluiu, abertoInicial = false, onStatu
         {!jobs.length && <p className="jobs-empty">
           Nenhuma execução cadastrada. A CLI continua disponível para uso manual.
         </p>}
-        {jobs.length > 0 && (
+        {(jobAtivo || pendentes.length > 0) && (
           <div className="jobs-history">
-            {jobs.slice(0,8).map(j => <button
+            <div className="jobs-history-head">
+              <div><Activity size={16}/><strong>Fila de processamento ({pendentes.length} aguardando)</strong></div>
+            </div>
+            {[...(jobAtivo ? [jobAtivo] : []), ...pendentes].map(j => <button
               key={j.id} type="button"
               className={"job-history-item " + (selecionado === j.id ? "job-selected" : "")}
               onClick={() => setSelecionado(j.id)}
             >
-              <span>ID {j.incendio} · {j.origem}</span>
+              <span>ID {j.incendio} · {j.origem}{j.patches === true ? " · Patches" : j.patches === false ? " · Análises" : ""}</span>
+              <strong className={"job-status job-status-" + j.status}>
+                {j.status === "running" ? <><LoaderCircle className="spin" size={13}/> Executando</> :
+                  <><Clock3 size={13}/> {pendentes.findIndex(p => p.id === j.id) + 1}º na fila</>}
+              </strong>
+            </button>)}
+          </div>
+        )}
+        {historico.length > 0 && (
+          <div className="jobs-history">
+            <div className="jobs-history-head"><div><Clock3 size={16}/><strong>Histórico operacional</strong></div></div>
+            {historico.map(j => <button
+              key={j.id} type="button"
+              className={"job-history-item " + (selecionado === j.id ? "job-selected" : "")}
+              onClick={() => setSelecionado(j.id)}
+            >
+              <span>ID {j.incendio} · {j.origem}{j.patches === true ? " · Patches" : j.patches === false ? " · Análises" : ""}</span>
               <strong className={"job-status job-status-" + j.status}>
                 {j.status === "completed" && <CheckCircle2 size={13}/>}
-                {j.status === "running" && <LoaderCircle className="spin" size={13}/>}
                 {NOMES[j.status]}
               </strong>
             </button>)}
@@ -280,14 +308,19 @@ export function JobsPanel({ eventoId, onConcluiu, abertoInicial = false, onStatu
         {atual && <div className="job-log-area">
           <div className="jobs-history-head">
             <div><Terminal size={16}/><strong>Log da tarefa {atual.id.slice(0,8)}</strong></div>
-            <span className="job-exit">Código: {atual.exit_code ?? "em andamento"}</span>
+            <span className="job-exit">Código: {atual.exit_code ?? (atual.status === "queued" ? "aguardando" : atual.status === "running" ? "em andamento" : "—")}</span>
           </div>
+          {ESTADOS_ATIVOS.has(atual.status) && <button type="button" className="secondary-button"
+            style={{color:"#a53827",borderColor:"#a53827"}} disabled={interrompendo}
+            onClick={() => void interromper(atual)}><Square size={15}/>
+            {interrompendo ? "Interrompendo…" : atual.status === "queued" ? "Retirar da fila" : "Forçar interrupção"}
+          </button>}
           {atual.zip_disponivel && <a className="job-start"
             href={BASE_API + "/api/jobs/" + encodeURIComponent(atual.id) + "/patches.zip"}
             download>Baixar patches · {atual.incendio} (.zip)</a>}
           <pre aria-label="Mensagens da execução" className="job-logs">
             {truncado && "... parte inicial omitida ...\n"}
-            {linhas.length ? linhas.join("\n") : "Aguardando mensagens do processo..."}
+            {atual.status === "queued" ? "Aguardando sua vez na fila…" : linhas.length ? linhas.join("\n") : "Aguardando mensagens do processo..."}
           </pre>
           {atual.error && <div className="job-error">{atual.error}</div>}
         </div>}

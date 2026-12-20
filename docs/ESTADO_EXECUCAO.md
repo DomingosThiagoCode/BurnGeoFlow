@@ -1,5 +1,17 @@
 # Estado de execução e mapa anti-retrabalho — BurnGeoFlow
 
+## 20/12/2026 · fila FIFO operacional
+
+A fila de execução local usa SQLite v2 com backup automático v1, modo patches
+persistido, prevenção de duplicatas ativas e reserva transacional de um worker.
+O despachante avança sem navegador enquanto o servidor estiver ligado. O
+catálogo solicita exportação de patches; o painel mostra posições e remoção.
+Quatro testes locais direcionados passaram (incluindo 30 pedidos, 16 despachos
+concorrentes, subprocessos reais com CLI sintética e falha, migração/reabertura).
+Testes da API e smoke Chromium foram ampliados para CI. A aquisição GEE
+autenticada e homologação no Windows permanecem pendentes; nenhuma alteração
+à metodologia científica.
+
 ## 19/12/2026 · exportação de patches
 
 PR #58 integrada em 30e5d86 (grafo e calendários experimentais). A opção padrão do painel na #61 chama --patches. Para Windows, abra BAIXAR_PATCHES.cmd. O ZIP usa geometria de origem e áreas por integral WGS84. O validador preserva as versões LAEA anteriores. As duas rotinas têm proveniências distintas. A análise completa do Atlas ainda é legada.

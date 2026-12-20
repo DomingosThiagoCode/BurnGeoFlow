@@ -97,9 +97,9 @@ export function CatalogoPanel({ abertoInicial = false }: { abertoInicial?: boole
     }catch(err){setMsg(String(err));}finally{setBusy(false);}
   }
   async function processar(e:Evento){
-    if(!window.confirm("Processar ID "+e.id+" ("+e.ano+")? Eventos grandes podem exigir processamento pesado."))return;
+    if(!window.confirm("Exportar patches P1/P2 do ID "+e.id+" ("+e.ano+")? O pedido será colocado na fila e executado automaticamente."))return;
     setBusy(true);setMsg("");
-    try{await criarJob({id_incendio:e.id,ano:e.ano,origem:"auto"});setMsg("Execução criada. Acompanhe no painel de processamento.");}
+    try{const job=await criarJob({id_incendio:e.id,ano:e.ano,origem:"auto",patches:true});setMsg(job.status==="queued"?"ID adicionado à fila. Acompanhe no painel de processamento.":job.status==="failed"?"Falha ao iniciar. Confira o painel de processamento.":"Execução criada. Acompanhe no painel de processamento.");}
     catch(err){setMsg(String(err));}finally{setBusy(false);}
   }
   const linhas=(resultado?.eventos??[]).filter(e=>String(e.id).includes(busca)).sort((a,b)=>ordem==="id"?a.id-b.id:ordem==="datas_distintas"?b.datas_distintas-a.datas_distintas:b.registros_na_aoi-a.registros_na_aoi);

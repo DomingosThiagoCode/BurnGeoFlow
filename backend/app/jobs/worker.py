@@ -19,10 +19,9 @@ from backend.app.repositories.jobs import JobStore
 
 def trabalhar(database: Path, base: Path, job_id: str, patches: bool = False) -> int:
     store = JobStore(database)
-    job = store.obter(job_id)
     store.iniciar(job_id, os.getpid())
+    job = store.obter(job_id)
     logs = base / ".burngeoflow" / "logs"
-    logs.mkdir(parents=True, exist_ok=True)
     log_path = logs / (job_id + ".log")
 
     comando = [
@@ -31,7 +30,7 @@ def trabalhar(database: Path, base: Path, job_id: str, patches: bool = False) ->
         "--origem", job["origem"],
         "--saida", str(base / str(job["incendio"])),
     ]
-    if patches:
+    if patches or job["patches"]:
         comando.append("--patches")
     if job["ano"] is not None:
         comando.extend(["--ano", str(job["ano"])])
@@ -50,6 +49,7 @@ def trabalhar(database: Path, base: Path, job_id: str, patches: bool = False) ->
     codigo = 1
     erro = None
     try:
+        logs.mkdir(parents=True, exist_ok=True)
         with log_path.open("a", encoding="utf-8", buffering=1) as log:
             log.write(
                 "[JOB] " + job_id + " | ID " + str(job["incendio"]) +
@@ -66,8 +66,11 @@ def trabalhar(database: Path, base: Path, job_id: str, patches: bool = False) ->
             log.write("\n[JOB] Encerrado: código " + str(codigo) + "\n")
     except (OSError, ValueError) as exc:
         erro = f"{type(exc).__name__}: {exc}"
-        with log_path.open("a", encoding="utf-8") as log:
-            log.write("[JOB] ERRO: " + erro + "\n")
+        try:
+            with log_path.open("a", encoding="utf-8") as log:
+                log.write("[JOB] ERRO: " + erro + "\n")
+        except OSError:
+            pass
     finally:
         parar.set()
         thread.join(timeout=2)

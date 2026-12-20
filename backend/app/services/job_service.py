@@ -1,12 +1,13 @@
 """Casos de uso para execução local segura do CLI existente."""
 from __future__ import annotations
 
+import logging
 import os
 from pathlib import Path
 import re
 import subprocess
 import sys
-from threading import Lock
+from threading import Event, Lock, Thread
 import psutil
 
 from backend.app.core.config import ROOT
@@ -14,6 +15,7 @@ from backend.app.repositories.jobs import JobStore, JobConflito, parse_utc
 from datetime import datetime, timezone
 
 _CANCEL_LOCK = Lock()
+logger = logging.getLogger("burngeoflow.jobs")
 
 
 class JobService:
@@ -23,31 +25,43 @@ class JobService:
         self.store = JobStore(self.work / "jobs.sqlite3")
 
     def criar(self, incendio: int, origem: str, ano: int | None, *, patches: bool = False) -> dict:
-        job = self.store.criar(incendio, origem, ano)
+        job = self.store.criar(incendio, origem, ano, patches=patches)
+        self.despachar()
+        return self.store.obter(job["id"])
+
+    def _lancar_worker(self, job: dict) -> int:
         comando = [
             sys.executable, "-m", "backend.app.jobs.worker",
             "--database", str(self.store.db), "--id", job["id"],
             "--base", str(self.base),
         ]
-        if patches:
+        if job["patches"]:
             comando.append("--patches")
-        try:
-            subprocess.Popen(
-                comando, cwd=ROOT, stdin=subprocess.DEVNULL,
-                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                close_fds=True, env={**os.environ, "PYTHONUNBUFFERED": "1"},
-                start_new_session=(os.name != "nt"),
-                creationflags=(
-                    subprocess.CREATE_NEW_PROCESS_GROUP
-                    if os.name == "nt" else 0
-                ),
-            )
-        except (OSError, ValueError) as exc:
-            self.store.finalizar(
-                job["id"], 1, f"Não foi possível iniciar worker: {type(exc).__name__}"
-            )
-            raise RuntimeError("Erro ao iniciar execução local") from exc
-        return self.store.obter(job["id"])
+        processo = subprocess.Popen(
+            comando, cwd=ROOT, stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            close_fds=True, env={**os.environ, "PYTHONUNBUFFERED": "1"},
+            start_new_session=(os.name != "nt"),
+            creationflags=(subprocess.CREATE_NEW_PROCESS_GROUP if os.name == "nt" else 0),
+        )
+        # Recolhe o subprocesso sem bloquear a fila nem matar workers no shutdown.
+        Thread(target=processo.wait, daemon=True).start()
+        return processo.pid
+
+    def despachar(self) -> None:
+        ativo = self.store.rodando()
+        if ativo is not None:
+            self._reconciliar(ativo)
+        self.store.despachar(self._lancar_worker)
+
+    def executar_fila(self, parar: Event, intervalo: float = 1.0) -> None:
+        """Avança e recupera a fila mesmo sem navegador conectado."""
+        while not parar.is_set():
+            try:
+                self.despachar()
+            except Exception:
+                logger.exception("Falha temporária no despachante da fila")
+            parar.wait(intervalo)
 
     def _orfaos(self, job: dict) -> list:
         """Descendentes sem worker: só processos do mesmo evento e checkout."""

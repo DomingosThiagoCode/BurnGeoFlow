@@ -120,20 +120,27 @@ Endpoints:
 - `POST /api/jobs` com corpo JSON
   `{"id_incendio":24340828,"origem":"auto","ano":2020}`.
   A origem aceita auto, local, gee ou brutos; ano é opcional quando aplicável.
-- `GET /api/jobs` lista as execuções recentes.
+- `GET /api/jobs` lista a execução corrente, toda a fila em ordem FIFO e até 20 tarefas finalizadas.
 - `GET /api/jobs/{id}` mostra estado queued/running/completed/failed/interrupted.
 - `GET /api/jobs/{id}/logs` retorna até 100 últimas linhas,
   com limite de leitura por solicitação.
 
 O banco de estado é `execucoes/.burngeoflow/jobs.sqlite3`
-(SQLite padrão, schema versão 1). Logs ficam em
+(SQLite padrão, schema versão 2). Logs ficam em
 `execucoes/.burngeoflow/logs/<id>.log`. Esses arquivos são
 ignorados pelo Git. **A implementação não migra nem edita P1/P2/GeoJSONs**.
 O CLI grava resultados onde sempre gravou: `execucoes/<ID>`.
 Não há backup dos dados geoespaciais porque nenhuma migração deles é feita.
 
-Uma tarefa ativa por vez evita duas operações pesadas concorrentes,
-inclusive se duas requisições chegarem ao mesmo tempo. Somente a própria
+O POST aceita vários IDs distintos durante uma execução e persiste
+`patches`, origem e ano. Um índice único impede dois workers running; outro
+impede repetir um ID ativo (409). O despachante do servidor reserva o
+primeiro queued em transação SQLite, sem depender de chamadas GET nem do
+navegador, e continua após falha/interrupção. O POST de interrupção também
+retira tarefas queued. Se o servidor fechar, a fila permanece e é retomada
+na abertura seguinte. A migração v1 → v2 faz backup consistente do SQLite
+e preserva o histórico; um raro queued legado é marcado interrompido pois
+não tinha modo persistido. Somente a própria
 CLI decide se pode reutilizar resultados existentes; o servidor não marca
 etapas como científicamente validadas.
 

@@ -23,8 +23,11 @@ class TestJobsStore(unittest.TestCase):
             s = JobStore(banco)
             j = s.criar(24340828, "local", 2020)
             self.assertEqual(j["status"], "queued")
+            proximo = s.criar(24340829, "gee", 2020, patches=True)
             with self.assertRaises(JobConflito):
-                s.criar(24340829, "gee", None)
+                s.criar(24340828, "gee", None)
+            with self.assertRaises(JobConflito):
+                s.iniciar(proximo["id"], 12346)
             s.iniciar(j["id"], 12345)
             self.assertEqual(s.obter(j["id"])["status"], "running")
             s.heartbeat(j["id"])
@@ -33,15 +36,17 @@ class TestJobsStore(unittest.TestCase):
             self.assertEqual(s.obter(j["id"])["status"], "completed")
             with self.assertRaises(JobConflito):
                 s.finalizar(j["id"], 0)
-            self.assertEqual(len(JobStore(banco).listar()), 1)
-            self.assertEqual(s.criar(24340829, "gee", 2020)["status"], "queued")
+            s = JobStore(banco)
+            self.assertEqual(s.obter(proximo["id"])["patches"], 1)
+            s.iniciar(proximo["id"], 12346)
+            self.assertEqual(s.obter(proximo["id"])["status"], "running")
 
     def test_schema_nao_migra_silenciosamente(self):
         with TemporaryDirectory() as temp:
             banco = Path(temp) / "db.sqlite3"
             s = JobStore(banco)
             with s.conexao() as c:
-                c.execute("PRAGMA user_version=2")
+                c.execute("PRAGMA user_version=99")
             with self.assertRaisesRegex(RuntimeError, "desconhecido"):
                 JobStore(banco)
 
@@ -57,6 +62,12 @@ class TestJobsStore(unittest.TestCase):
                           (j["created_at"], j["id"]))
             with patch("backend.app.repositories.jobs.vivo", return_value=False):
                 result = s.reconciliar(s.obter(j["id"]), timeout_s=120)
+            self.assertEqual(result["status"], "queued")
+            s.iniciar(j["id"], 12345)
+            with s.conexao() as c:
+                c.execute("UPDATE jobs SET heartbeat_at=? WHERE id=?", (j["created_at"], j["id"]))
+            with patch("backend.app.repositories.jobs.vivo", return_value=False):
+                result = s.reconciliar(s.obter(j["id"]), timeout_s=120)
             self.assertEqual(result["status"], "interrupted")
 
 
@@ -65,7 +76,7 @@ class TestJobsAPI(unittest.TestCase):
         with TemporaryDirectory() as temp, patch(
             "backend.app.services.job_service.subprocess.Popen"
         ) as popen:
-            popen.return_value = MagicMock()
+            popen.return_value = MagicMock(pid=123456)
             base = Path(temp)
             with TestClient(criar_app(dados_dir=base)) as client:
                 post = client.post("/api/jobs", json={
@@ -74,7 +85,7 @@ class TestJobsAPI(unittest.TestCase):
                 }, headers={"Origin":"http://localhost:5173"})
                 self.assertEqual(post.status_code, 202, post.text)
                 job = post.json()
-                self.assertEqual(job["status"], "queued")
+                self.assertEqual(job["status"], "running")
                 self.assertEqual(job["incendio"], 24340828)
                 self.assertEqual(client.get("/api/jobs").json()[0]["id"], job["id"])
                 self.assertEqual(client.get("/api/jobs/"+job["id"]).status_code, 200)
@@ -82,7 +93,12 @@ class TestJobsAPI(unittest.TestCase):
                 concorrente = client.post("/api/jobs", json={
                     "id_incendio": 24340829, "origem": "gee",
                 })
-                self.assertEqual(concorrente.status_code, 409)
+                self.assertEqual(concorrente.status_code, 202)
+                self.assertEqual(concorrente.json()["status"], "queued")
+                self.assertEqual(client.post("/api/jobs", json={
+                    "id_incendio":24340829, "origem":"auto",
+                }).status_code, 409)
+                self.assertEqual(popen.call_count, 1)
                 self.assertEqual(
                     client.post("/api/jobs", json={
                         "id_incendio": 24340829, "origem": "gee",
@@ -105,9 +121,31 @@ class TestJobsAPI(unittest.TestCase):
                 self.assertEqual(args[0], __import__("sys").executable)
                 self.assertNotIn("shell", popen.call_args.kwargs)
 
+    def test_lifespan_avanca_sem_consulta_http(self):
+        from time import monotonic, sleep
+        with TemporaryDirectory() as temp, patch(
+            "backend.app.services.job_service.subprocess.Popen"
+        ) as popen:
+            popen.return_value = MagicMock(pid=123456)
+            app = criar_app(dados_dir=Path(temp))
+            with TestClient(app) as client:
+                a = client.post("/api/jobs", json={"id_incendio":101, "origem":"local"}).json()
+                b = client.post("/api/jobs", json={"id_incendio":102, "origem":"auto", "ano":2020, "patches":True}).json()
+                self.assertEqual(b["status"], "queued")
+                banco = app.state.job_service.store
+                banco.finalizar(a["id"], 1)
+                limite = monotonic() + 6
+                while monotonic() < limite and banco.obter(b["id"])["status"] == "queued":
+                    sleep(.05)
+                self.assertEqual(banco.obter(b["id"])["status"], "running")
+                self.assertIn("--patches", popen.call_args.args[0])
+                self.assertEqual(popen.call_count, 2)
+
     def test_interromper_job_na_fila(self):
-        with TemporaryDirectory() as temp, patch("backend.app.services.job_service.subprocess.Popen"):
+        with TemporaryDirectory() as temp, patch("backend.app.services.job_service.subprocess.Popen") as popen:
+            popen.return_value = MagicMock(pid=123456)
             with TestClient(criar_app(dados_dir=Path(temp))) as client:
+                client.post("/api/jobs", json={"id_incendio":24340829,"origem":"local"})
                 j = client.post("/api/jobs", json={"id_incendio":24340828,"origem":"local"}).json()
                 url = "/api/jobs/"+j["id"]+"/interromper"
                 self.assertEqual(client.post(url, headers={"Origin":"https://evil.example"}).status_code,403)

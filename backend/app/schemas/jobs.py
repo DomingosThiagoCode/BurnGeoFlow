@@ -26,6 +26,7 @@ class Execucao(BaseModel):
     ano: int | None
     status: Literal["queued", "running", "completed", "failed", "interrupted"]
     zip_disponivel: bool = False
+    patches: bool | None = None
     pid: int | None
     created_at: str
     started_at: str | None

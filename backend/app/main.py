@@ -4,7 +4,10 @@ python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
 """
 from __future__ import annotations
 
+import asyncio
+from contextlib import asynccontextmanager
 import logging
+from threading import Event, Thread
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -21,13 +24,30 @@ from backend.app.core.errors import (
     DadosInconsistentes, EntradaInvalida, EventoNaoEncontrado,
 )
 from backend.app.repositories.eventos import RepositorioEventos
+from backend.app.services.job_service import JobService
 
 logger = logging.getLogger("burngeoflow.api")
 
 
 def criar_app(*, dados_dir: Path | None = None,
               frontend_dist: Path | None = None) -> FastAPI:
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        serv = JobService(app.state.repositorio.base)
+        app.state.job_service = serv
+        parar = Event()
+        fila = Thread(target=serv.executar_fila, args=(parar,), daemon=True,
+                      name="burngeoflow-fila")
+        fila.start()
+        try:
+            yield
+        finally:
+            # Não interrompe o worker em curso; pendências ficam no SQLite.
+            parar.set()
+            await asyncio.to_thread(fila.join)
+
     app = FastAPI(
+        lifespan=lifespan,
         title="BurnGeoFlow API", version="0.1.0",
         description="Consulta local de resultados geoespaciais. "
         "Exibe resultados locais e pode acionar a CLI em worker isolado. "

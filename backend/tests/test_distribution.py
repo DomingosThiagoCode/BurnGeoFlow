@@ -34,6 +34,7 @@ class TesteDistribuicao(unittest.TestCase):
                 with patch(
                     "backend.app.services.job_service.subprocess.Popen"
                 ) as popen:
+                    popen.return_value.pid = 123456
                     resp = client.post(
                         "/api/jobs", json={
                             "id_incendio": 24340828,

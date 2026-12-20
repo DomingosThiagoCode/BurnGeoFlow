@@ -23,3 +23,11 @@ O ID 12345 é ilustrativo. A opção auto procura P1 primeiro no cache da export
 Os resultados ficam em execucoes/ID/patches/CHAVE. Cada exportação gera um diretório novo. P1 agrega contatos por vértice ou borda após separar multipartes. P2 é o maior final rastreado para trás por interseção positiva, com desempates D-004. Sem ancestral termina a linhagem. Empate integral requer revisão. As datas sem P2 permanecem sem valor na série. Áreas calculadas na superfície WGS84 por integração nas arestas lineares em longitude e latitude. O manifesto registra hashes e calendário. A coluna incorporada_km2 mede área já presente fora da região na data anterior. A coluna nova_p2_km2 mede o acréscimo fora de toda a cobertura anterior. Um resíduo de balanço acima de 1 m² interrompe a exportação. Esse limite contábil não conecta polígonos nem exclui vínculos. Geometria inválida de entrada bloqueia a operação.
 
 O ZIP é independente dos produtos históricos. Não substitui as etapas TR/IGT do Atlas. O pacote compacto contém só o necessário para exportar pelo atalho ou por --patches. Para usar o painel instale a branch completa. Dados grandes precisam de memória e espaço para a entrada, os dois vetores, os temporários e o ZIP.
+
+## Fila de processamento pelo painel
+Use **Processar ID** no catálogo ou **Adicionar à fila** em Processamento.
+Cada ID mantém sua origem, ano e modo de exportação. A fila FIFO continua
+sem o navegador aberto enquanto o servidor Python estiver ligado. Tarefas
+pendentes ficam salvas ao fechar o servidor; selecione uma tarefa para
+retirá-la da fila ou baixar o ZIP quando concluir. Apenas uma execução
+local por vez; uma tarefa GEE interrompida pode continuar remotamente.
