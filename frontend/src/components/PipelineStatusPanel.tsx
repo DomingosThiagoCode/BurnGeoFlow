@@ -7,7 +7,22 @@ type Etapa = {
   nome:string;estado:string;status_manifesto:string|null;
   artefatos_ausentes:string[];assinatura_confere:boolean;mensagem:string;
 };
+type Publicacao = {
+  exportacao_id:string;
+  metodologia:string;
+  versao_indicadores:string;
+  estado:string;
+  erro:string|null;
+  datas_p1:number|null;
+  datas_p2:number|null;
+  inicio_p2:string|null;
+  estado_indicadores:string;
+  indicadores_erro:string|null;
+  arquivos:Record<string,EstadoArquivo>;
+  produtos:Record<string,EstadoArquivo>;
+};
 type StatusPipeline = {
+  publicacao_atual?:Publicacao;
   id_incendio:number;
   metodologia_alvo:string;
   metodologia_pipeline_atual:string;
@@ -44,6 +59,8 @@ const NOMES:Record<string,string> = {
 };
 const STATUS:Record<string,string> = {
   disponivel:"Disponível",
+  inconsistente:"Inconsistente",
+  bloqueado_por_publicacao:"Bloqueado por publicação inconsistente",
   ausente:"Não encontrado",
   vazio:"Arquivo vazio",
   concluido_legado:"Concluído na versão antiga",
@@ -115,14 +132,36 @@ export function PipelineStatusPanel({ incendio }: { incendio:number|null }) {
       Não baixa dados, não inicia processamento e não acessa o Earth Engine.
     </p>
     {erro&&<div className="job-error" role="alert">{erro}</div>}
-    {valido&&dados&&<>
+    {valido&&dados?.publicacao_atual&&<>
+      <div className="pipeline-list">
+        <h4>Publicação retrospectiva</h4>
+        <div className="pipeline-line">
+          <span>{dados.publicacao_atual.metodologia} · P1/P2 e série</span>
+          <Estado estado={dados.publicacao_atual.estado}/>
+        </div>
+        <div className="pipeline-line">
+          <span>{dados.publicacao_atual.versao_indicadores}</span>
+          <Estado estado={dados.publicacao_atual.estado_indicadores}/>
+        </div>
+        <p className="catalog-note">
+          Exportação: {dados.publicacao_atual.exportacao_id}.
+          {dados.publicacao_atual.datas_p1 !== null && " P1: "+dados.publicacao_atual.datas_p1+" datas."}
+          {dados.publicacao_atual.datas_p2 !== null && " P2: "+dados.publicacao_atual.datas_p2+" datas."}
+        </p>
+        {dados.publicacao_atual.erro&&<p className="job-error">{dados.publicacao_atual.erro}</p>}
+        {dados.publicacao_atual.indicadores_erro&&<p className="job-error">{dados.publicacao_atual.indicadores_erro}</p>}
+        {dados.alertas.map((a,i)=><p key={i} className="catalog-note">{a}</p>)}
+        <p className="catalog-note">Inspeção de arquivos e proveniência; não comprova validade científica externa.</p>
+      </div>
+    </>}
+    {valido&&dados&&!dados.publicacao_atual&&<>
       <div className="pipeline-list">
         <h4>1. Insumos no computador</h4>
         {Object.entries(dados.dados).map(([chave,estado])=>
           <div className="pipeline-line" key={chave}>
             <span>{NOMES[chave]??chave}</span><Estado estado={estado.estado}/>
           </div>)}
-        <h4>2. Metodologia atual</h4>
+        <h4>2. Pré-processamento experimental histórico</h4>
         <div className="pipeline-line">
           <span>P1 conectado + P2 retrospectivo</span>
           <Estado estado={dados.preprocessamento_v2.estado}/>
@@ -153,8 +192,7 @@ export function PipelineStatusPanel({ incendio }: { incendio:number|null }) {
       </div>
       <div className="pipeline-alerts" role="status">
         <strong><AlertTriangle size={15}/> Atenção à proveniência</strong>
-        <p>Resultados marcados como concluídos pertencem ao pipeline
-          legado e não estão automaticamente aprovados para D-001/D-002.</p>
+        <p>Nenhuma publicação retrospectiva atual foi encontrada. Os resultados abaixo pertencem ao histórico e não comprovam conformidade com a metodologia atual.</p>
         {dados.alertas.map((a,i)=><p key={i}>{a}</p>)}
         {!dados.pronto_para_reprocessamento_integral_v2&&
           <p>Reprocessamento integral v2 ainda bloqueado até adaptação

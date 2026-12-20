@@ -1,5 +1,21 @@
 # Estado de execução
 
+## 20/12/2026 · consolidação operacional (revisão proposta)
+
+PR #64 integrada em `dd6e819fc895`. Esta revisão migra a narrativa
+estática para o P2 retrospectivo atual (57 datas, 314 componentes-data),
+informa as versões e reinsere a inspeção sob demanda no Atlas.
+O endpoint de diagnóstico inspeciona a publicação atual sem chamar
+o orquestrador histórico; uma publicação com artefato perdido ou série
+sem assinatura/ZIP não pode cair em resultados históricos. Inspeção
+offline dos oito IDs: fontes verificadas, todas disponíveis; caches
+atuais v3 não estavam nos arquivos originais fornecidos, portanto
+mostrados como pendentes antes de abrir o ID (sem recálculo pelo diagnóstico).
+Valores dos 57 quadros conferidos com a série v3 auditada.
+As decisões D-013/D-014, modelo de erro BIC e E5 seguem pendentes;
+não foram fixados critérios científicos nesta revisão.
+
+
 ## 20/12/2026 · terceira auditoria offline (revisão proposta)
 
 PR #63 integrada em `68eb84fb`. Comparação BIC de P1 em quatro cenários

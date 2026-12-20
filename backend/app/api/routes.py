@@ -41,7 +41,7 @@ def estado_local(incendio: int, r: RepositorioEventos = Depends(repo)):
 
 @router.get("/events/{incendio}/pipeline-status")
 def progresso_pipeline(incendio: int, r: RepositorioEventos = Depends(repo)):
-    """Diagnóstico de checkpoints, inclusive para eventos incompletos.
+    """Diagnóstico da publicação atual, ou dos checkpoints históricos se ausente.
 
     Não exige P1/P2 completos, não consulta o GEE e não altera arquivos.
     """

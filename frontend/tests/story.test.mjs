@@ -28,3 +28,15 @@ test("representação SVG é identificada como visualização derivada, não fon
   assert.match(story.source, /GlobFire v2/);
   assert.deepEqual(story.viewBox, [0, 0, 1000, 760]);
 });
+
+test("os quadros usam a publicação retrospectiva auditada, não o P2 progressivo", () => {
+  assert.equal(story.metodologia, "patches-retro-1");
+  assert.equal(story.versao_indicadores, "indicadores-retro-3");
+  assert.equal(story.validacao_externa, false);
+  for (const k of ["p1","p2","serie"]) assert.match(story.assinatura[k], /^[0-9a-f]{64}$/);
+  assert.equal(story.frames.reduce((n,f)=>n+f.componentes,0),314);
+  assert.equal(story.frames.at(-1).rank_p2,1);
+  assert.ok(Math.abs(story.frames.at(-1).area_km2-981.2922839387642)<1e-8);
+  assert.ok(Math.abs(story.frames.at(-1).p2_km2-979.3672812242677)<1e-8);
+  assert.equal(story.frames[0].igt,"");
+});

@@ -17,6 +17,7 @@ export interface VisaoEvento {
   dias_sobreposicao_p1_pendentes: string[];
   observacao: string;
   metodologia?: string | null;
+  versao_indicadores?: string | null;
   exportacao_id?: string | null;
   datas_p2?: number | null;
   inicio_p2?: string | null;

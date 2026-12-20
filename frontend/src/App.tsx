@@ -11,6 +11,7 @@ const MapPanel = lazy(() => import("./components/MapPanel").then(m => ({default:
 import { CatalogoPanel } from "./components/CatalogoPanel";
 import { PatchPanels } from "./components/PatchPanels";
 import { JobsPanel } from "./components/JobsPanel";
+import { PipelineStatusPanel } from "./components/PipelineStatusPanel";
 import {
   BASE_API, carregarAnalise, carregarGeometria, carregarResumo, carregarSerie, carregarTransicoes,
   formatarNumero, listarEventos, nomeDia, numero, urlSerieCSV,
@@ -526,6 +527,7 @@ export default function App() {
               </div>
 
               {!patchesAtuais && <div className="patch-context patch-context-legacy">Produto histórico: não corresponde à metodologia atual.</div>}
+              {patchesAtuais && <p className="muted">Metodologia: {resumo.metodologia} · Indicadores: {resumo.versao_indicadores ?? "indisponíveis"}</p>}
               {resumo.status_cientifico === "indicadores_calculados_revisao" && <div role="status" className="map-warning">{resumo.observacao}</div>}
               {resumo.status_cientifico === "falha_indicadores" && <div role="alert" className="map-warning">{resumo.observacao} · Geometrias e áreas da exportação continuam disponíveis.</div>}
               {!resumo.tem_series && <div role="status" className="map-warning">Análise científica ainda indisponível. Valores preliminares dos atributos GeoJSON (não LAEA). {Object.entries(etapasParciais).map(([k,v])=>k+": "+v).join(" · ")}</div>}
@@ -561,6 +563,7 @@ export default function App() {
               <div role="tabpanel" className="analysis-tab-panel"
                 id={"painel-" + aba} aria-labelledby={"aba-" + aba}>
               {aba === "geral" && <>
+              <PipelineStatusPanel key={id + ":" + (resumo.exportacao_id ?? "historico")} incendio={id}/>
               <div className="atlas-overview-grid">
                 <div className="atlas-overview-primary">
               <section className="panel map-panel">

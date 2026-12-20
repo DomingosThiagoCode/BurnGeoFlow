@@ -9,8 +9,15 @@ import json
 from pathlib import Path
 from stat import S_ISREG
 
-from executar_pipeline import definir_etapas, assinatura_codigo, digest
-from burngeoflow.processamento.metodologia_v2 import VERSAO
+from hashlib import sha256
+
+
+def digest(path: Path) -> str:
+    h = sha256()
+    with path.open("rb") as f:
+        for bloco in iter(lambda: f.read(1024 * 1024), b""):
+            h.update(bloco)
+    return h.hexdigest()
 
 
 def _ler_json(path: Path) -> tuple[dict, str | None]:
@@ -51,10 +58,81 @@ def _sha256_valido(valor: object) -> bool:
             and all(c in "0123456789abcdef" for c in valor))
 
 
+def _publicacao_atual(repo, arquivos, incendio: int) -> dict:
+    """Inspeção da publicação escolhida pelo Atlas; não calcula indicadores."""
+    from backend.app.core.errors import DadosInconsistentes
+    from burngeoflow.analises.indicadores_patches import VERSAO
+    from burngeoflow.processamento.patches import VERSAO as VERSAO_PATCHES
+
+    pasta = arquivos["raiz"]
+    cache = pasta / VERSAO
+    fontes = {k: _arquivo(arquivos[k]) for k in ("p1", "p2", "serie", "manifesto_patches")}
+    produtos = {nome: _arquivo(cache / nome) for nome in (
+        "indicadores.json", "serie.csv", "transicoes.csv", "indicadores.csv",
+        "pontos.csv", "segmentos.csv", "incrementos.csv", "reducoes.csv",
+        "metricas_patch.csv", "vinculos.csv", "trajetorias.geojson",
+    )}
+    pub = dict(exportacao_id=pasta.name, metodologia=VERSAO_PATCHES,
+               versao_indicadores=VERSAO, estado="inconsistente", erro=None,
+               datas_p1=None, datas_p2=None, inicio_p2=None,
+               estado_indicadores="bloqueado_por_publicacao", indicadores_erro=None,
+               arquivos=fontes, produtos=produtos, validacao_externa=False)
+    alertas = []
+    try:
+        meta, linhas = repo._patches(arquivos, incendio)
+        # A série antiga só está autenticada quando o ZIP original existe.
+        if not meta.get("sha256_serie") and not (pasta / f"BurnGeoFlow_{incendio}.zip").is_file():
+            raise DadosInconsistentes("Série sem SHA-256 e sem ZIP de referência")
+        pub.update(estado="disponivel", datas_p1=meta["datas_p1"],
+                   datas_p2=meta["datas_p2"], inicio_p2=meta["inicio_p2"])
+    except (DadosInconsistentes, OSError, ValueError, KeyError, TypeError) as exc:
+        pub["erro"] = str(exc)
+        alertas.append("Publicação atual inconsistente; não usar resultados dependentes.")
+    else:
+        if not cache.exists():
+            pub["estado_indicadores"] = "pendente"
+        else:
+            doc, erro = _ler_json(cache / "indicadores.json")
+            assinatura = {k: meta[k] for k in ("sha256_p1", "sha256_p2")}
+            assinatura["sha256_serie"] = digest(arquivos["serie"])
+            if erro or not doc:
+                pub.update(estado_indicadores="erro_manifesto", indicadores_erro=erro or "Indicadores JSON ausentes")
+            elif (doc.get("id_incendio") != incendio or doc.get("versao") != VERSAO
+                  or doc.get("assinatura") != assinatura):
+                pub.update(estado_indicadores="desatualizado", indicadores_erro="Assinatura ou versão incompatível")
+            elif not all(f["existe"] for f in produtos.values()):
+                pub.update(estado_indicadores="artefato_perdido", indicadores_erro="Produto derivado ausente")
+            elif (not isinstance(doc.get("serie"), list)
+                  or [r.get("data") for r in doc["serie"] if isinstance(r, dict)] != [r["data"] for r in linhas]
+                  or not isinstance(doc.get("indicadores"), list)
+                  or len(doc["indicadores"]) != max(0, meta["datas_p2"]-1)):
+                pub.update(estado_indicadores="inconsistente", indicadores_erro="Calendário derivado incompatível")
+            else:
+                pub["estado_indicadores"] = "disponivel"
+        if pub["estado_indicadores"] != "disponivel":
+            alertas.append("Indicadores atuais: "+pub["estado_indicadores"]+". Nenhum cálculo foi iniciado.")
+    return dict(id_incendio=incendio, metodologia_alvo=VERSAO_PATCHES,
+                metodologia_pipeline_atual=VERSAO_PATCHES,
+                publicacao_atual=pub, dados=fontes, etapas=[], alertas=alertas,
+                nota="Inspeção somente leitura dos produtos atuais; não é validação científica externa.")
+
+
 def inspecionar_pipeline(id_incendio: int, base: Path) -> dict:
-    """Inspeciona estágios sem abrir/carregar as geometrias GeoJSON."""
+    """Usa a mesma publicação do Atlas; histórico somente quando não há atual."""
     if not isinstance(id_incendio, int) or id_incendio <= 0:
         raise ValueError("ID de incêndio inválido.")
+    from backend.app.repositories.eventos import RepositorioEventos
+    repo = RepositorioEventos(base)
+    arquivos = repo.arquivos(id_incendio)
+    if "manifesto_patches" in arquivos:
+        return _publicacao_atual(repo, arquivos, id_incendio)
+    return _inspecionar_legado(id_incendio, base)
+
+
+def _inspecionar_legado(id_incendio: int, base: Path) -> dict:
+    """Diagnóstico histórico explícito, isolado do fluxo atual."""
+    from executar_pipeline import definir_etapas, assinatura_codigo
+    from burngeoflow.processamento.metodologia_v2 import VERSAO
     raiz = Path(base) / str(id_incendio)
     dados = raiz/"dados"/f"estudo_caso_{id_incendio}"
     originais = [

@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 from shapely.geometry import box, mapping, Polygon
@@ -28,6 +29,60 @@ def publicar(base, id_, grupos):
 
 
 class TestAtlasPatches(unittest.TestCase):
+    def test_diagnostico_atual_sem_ler_ou_recalcular_legado(self):
+        with TemporaryDirectory() as tmp:
+            base=Path(tmp)
+            pasta=publicar(base,108,[[box(-56,-17,-55.99,-16.99)]])
+            url="/api/events/108/pipeline-status"
+            with TestClient(criar_app(dados_dir=base)) as client, patch(
+                "backend.app.services.estado_pipeline._inspecionar_legado", side_effect=AssertionError("legado")
+            ), patch("burngeoflow.analises.indicadores_patches.obter", side_effect=AssertionError("recalculo")):
+                r=client.get(url)
+                self.assertEqual(r.status_code,200,r.text)
+                pub=r.json()["publicacao_atual"]
+                self.assertEqual(pub["estado"],"disponivel")
+                self.assertEqual(pub["estado_indicadores"],"disponivel")
+                self.assertEqual(pub["datas_p2"],1)
+                self.assertEqual(pub["exportacao_id"],pasta.name)
+                self.assertFalse(pub["validacao_externa"])
+                shutil.rmtree(pasta/VERSAO)
+                self.assertEqual(client.get(url).json()["publicacao_atual"]["estado_indicadores"],"pendente")
+                self.assertFalse((pasta/VERSAO).exists())
+                p1=pasta/"P1_componentes_108.geojson"
+                p1.write_bytes(p1.read_bytes()+b" ")
+                self.assertEqual(client.get(url).json()["publicacao_atual"]["estado"],"inconsistente")
+
+    def test_publicacao_incompleta_nao_cai_no_historico_ou_antiga(self):
+        with TemporaryDirectory() as tmp:
+            base=Path(tmp)
+            a=box(-56,-17,-55.99,-16.99)
+            anterior=publicar(base,109,[[a]])
+            atual=publicar(base,109,[[a],[a]])
+            import os
+            os.utime(atual/"manifesto.json",ns=(10**18,2*10**18))
+            (atual/"P2_regiao_movel_109.geojson").unlink()
+            with TestClient(criar_app(dados_dir=base)) as client:
+                self.assertEqual(client.get("/api/events/109/overview").status_code,409)
+                p=client.get("/api/events/109/pipeline-status").json()["publicacao_atual"]
+                self.assertEqual(p["exportacao_id"],atual.name)
+                self.assertEqual(p["estado"],"inconsistente")
+                self.assertTrue((anterior/"P2_regiao_movel_109.geojson").exists())
+                self.assertFalse(client.get("/api/events/109/estado-local").json()["processado"])
+
+    def test_serie_sem_hash_e_sem_zip_nao_aceita_proveniencia_incompleta(self):
+        with TemporaryDirectory() as tmp:
+            base=Path(tmp)
+            pasta=publicar(base,110,[[box(-56,-17,-55.99,-16.99)]])
+            m=pasta/"manifesto.json"
+            meta=json.loads(m.read_text())
+            del meta["sha256_serie"]
+            m.write_text(json.dumps(meta))
+            (pasta/"BurnGeoFlow_110.zip").unlink()
+            with TestClient(criar_app(dados_dir=base)) as client:
+                self.assertFalse(client.get("/api/events/110/estado-local").json()["processado"])
+                self.assertEqual(client.get("/api/events/110/series").status_code,409)
+                self.assertEqual(client.get("/api/events/110/pipeline-status").json()["publicacao_atual"]["estado"],"inconsistente")
+
     def test_eventos_ja_exportados_aparecem_sem_analise_legada(self):
         with TemporaryDirectory() as tmp:
             base = Path(tmp)

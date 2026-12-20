@@ -2,6 +2,19 @@
 
 Este documento registra as decisões acordadas da pesquisa, independentemente da implementação. Em caso de divergência entre código e decisão registrada, investigar e corrigir a implementação, não alterar silenciosamente a metodologia. Novas decisões devem ser acrescentadas com justificativa e estado de validação.
 
+## Estado operacional (20/12/2026)
+
+Fluxo atual: `--patches` → P1 conectado/P2 retrospectivo em
+`patches-retro-1` → derivados `indicadores-retro-3` → Atlas.
+Os resultados históricos permanecem disponíveis apenas como históricos,
+não como substitutos do pacote atual. Evidências:
+[AUDITORIA_EXECUCOES_2026-12-20.md](AUDITORIA_EXECUCOES_2026-12-20.md),
+[AUDITORIA_INDICADORES_2026-12-20.md](AUDITORIA_INDICADORES_2026-12-20.md) e
+[AVALIACAO_EXPLORATORIA_BIC_2026-12-20.md](AVALIACAO_EXPLORATORIA_BIC_2026-12-20.md).
+Testes offline de desenvolvimento comprovam a implementação nos dados
+fornecidos, não validade externa, completude GEE ou critérios confirmatórios.
+As decisões conceituais abaixo não foram alteradas.
+
 ## P1 e P2: objetos complementares
 
 - P1: todos os componentes da área queimada acumulada em cada data observada; métricas de paisagem, conectividade e fusões.
@@ -9,7 +22,7 @@ Este documento registra as decisões acordadas da pesquisa, independentemente da
 
 ## D-001 — Seleção retrospectiva do P2
 
-**Estado:** decisão conceitual acordada em 26/11/2026; implementação e validação pendentes.
+**Estado:** Decisão aprovada; implementada em patches-retro-1 e verificada offline nos oito IDs. Homologação GEE e desempate quantitativo pendentes.
 
 1. Ordenar as datas observadas do P1.
 2. Na última data, escolher o maior componente por área (rank 1 na ordenação do P1).
@@ -24,13 +37,13 @@ Este documento registra as decisões acordadas da pesquisa, independentemente da
 
 **Alternativas não adotadas:** rastreamento progressivo a partir do maior componente inicial (pode permanecer em um componente residual); selecionar o maior patch a cada data (pode romper a continuidade); incluir todos os ancestrais do maior componente final (desvirtua a distinção P1/P2 e amplia a complexidade da análise).
 
-**Evidência da necessidade da revisão:** evento 24194371, 128 datas, área final total 17.908,2595 km² e P2 progressivo final 26,4019 km², conforme aquisição reportada. A implementação atual de aquisição em `burngeoflow/aquisicao/earth_engine.py` usa o maior componente inicial e rastreamento progressivo; portanto diverge desta decisão. O P2 retrospectivo ainda precisa ser implementado e testado, incluindo no caso original 24340828. Resultados dependentes de P2 antigo devem ser identificados como tal e recalculados após a revisão, preservando proveniência.
+**Evidência da necessidade da revisão:** evento 24194371, 128 datas, área final total 17.908,2595 km² e P2 progressivo final 26,4019 km², conforme aquisição reportada. A implementação histórica de aquisição em `burngeoflow/aquisicao/earth_engine.py` usava o maior componente inicial e rastreamento progressivo. No fluxo de patches atual, a aquisição remota recebe somente P1 e o P2 retrospectivo é reconstruído localmente. A auditoria offline confirmou 57/57 datas de P1/P2 em 24340828 e 128/125 em 24194371. Resultados dependentes de P2 antigo devem ser identificados como tal e recalculados após a revisão, preservando proveniência.
 
 **Ainda em discussão:** tolerâncias geométricas, interpretação dos indicadores durante fusões. Não confundir crescimento do P2 por incorporação de áreas anteriormente queimadas com nova área queimada. A representatividade é tratada na D-006.
 
 ## D-002 — Conectividade por borda ou vértice no P1
 
-**Estado:** decisão conceitual aprovada pelo usuário; implementação e validação pendentes.
+**Estado:** Decisão aprovada; implementada em patches-retro-1, com cobertura e conectividade verificadas offline nos oito IDs. Sensibilidade e reparos LAEA permanecem em D-013/D-014.
 
 Polígonos que compartilham uma borda ou um vértice pertencem ao mesmo patch. Polígonos separados permanecem distintos. A relação é transitiva: A tocando B e B tocando C formam um único componente, ainda que A e C não se toquem diretamente.
 
@@ -42,7 +55,7 @@ Polígonos que compartilham uma borda ou um vértice pertencem ao mesmo patch. P
 
 ## D-003 — Ausência de continuidade espacial no rastreamento retrospectivo
 
-**Estado:** decisão conceitual aprovada; implementação e validação pendentes.
+**Estado:** Decisão aprovada; implementada e testada, incluindo 24194371 (128 datas P1, 125 P2). Homologação autenticada permanece pendente.
 
 Não criar saltos espaciais por proximidade para prolongar artificialmente o P2. Quando o componente rastreado não possuir ancestral espacial na observação anterior, após verificar a consistência geométrica e temporal dos dados, encerrar o rastreamento retrospectivo. O P2 começa na primeira data da linhagem reconstruída e pode ter menos observações que P1.
 
@@ -52,7 +65,7 @@ Não criar saltos espaciais por proximidade para prolongar artificialmente o P2.
 
 ## D-004 — Desempate entre ancestrais do P2
 
-**Estado:** decisão conceitual aprovada; implementação e validação pendentes.
+**Estado:** Decisão aprovada; critérios implementados e testados. Não foram observados empates máximos exatos nos oito IDs; critério residual e tolerância ainda sujeitos a decisão científica.
 
 A seleção retrospectiva usa a maior área de interseção como critério principal (D-001). Em caso de empate entre candidatos elegíveis, priorizar a maior área total do componente anterior. Persistindo o empate, priorizar a menor distância entre os centroides do candidato e do componente posterior rastreado.
 
@@ -62,7 +75,7 @@ A seleção retrospectiva usa a maior área de interseção como critério princ
 
 ## D-005 — Separar expansão observada e incorporação por fusão no P2
 
-**Estado:** decisão conceitual aprovada; implementação e validação pendentes.
+**Estado:** Decisão aprovada; balanço implementado e recalculado independentemente nos oito IDs. Resíduos documentados sem aprovar tolerância nova.
 
 Manter a geometria integral do componente selecionado como P2 após uma fusão. Usar a área acumulada total do P1 da observação anterior para distinguir área recém-mapeada como queimada de área anteriormente queimada incorporada ao P2.
 
@@ -82,7 +95,7 @@ Como R0 integra U0, a expansão bruta corresponde à soma da área nova e da ár
 
 ## D-006 — Representatividade do P2 como indicador, não como filtro
 
-**Estado:** decisão conceitual aprovada; implementação e validação pendentes.
+**Estado:** Decisão aprovada; representatividade publicada e ausência P2 distinta de zero. Verificação offline nos oito IDs.
 
 Não excluir observações ou interromper o rastreamento do P2 apenas porque sua área absoluta ou sua participação na área total do incêndio é pequena. Calcular e disponibilizar a representatividade R(t) = 100 × área(P2(t)) / área(P1(t)), utilizando áreas comparáveis e a união dos componentes do P1 na mesma data.
 
@@ -92,7 +105,7 @@ Não excluir observações ou interromper o rastreamento do P2 apenas porque sua
 
 ## D-007 — Ancestralidade temporal exige sobreposição de área
 
-**Estado:** decisão conceitual aprovada; implementação e validação pendentes.
+**Estado:** Decisão aprovada; grafo WGS84 por área positiva implementado e verificado independentemente nos oito IDs.
 
 Para selecionar um ancestral do P2, exigir área de interseção positiva entre o componente da observação anterior e o componente posterior rastreado. Contatos exclusivamente por vértice ou borda, sem área de interseção, não são suficientes para estabelecer ancestralidade temporal.
 
@@ -102,7 +115,7 @@ Para selecionar um ancestral do P2, exigir área de interseção positiva entre 
 
 ## D-008 — Preservação da geometria científica e simplificação visual
 
-**Estado:** decisão conceitual aprovada; implementação e validação pendentes.
+**Estado:** Decisão aprovada; geometrias científicas e visuais separadas. Auditoria de reparos LAEA e critérios quantitativos ainda pendentes de homologação integral.
 
 - Preservar geometrias originais válidas como referência científica, sem simplificação automática motivada somente pelo desempenho.
 - Reparar geometrias inválidas quando necessário, mantendo os dados brutos imutáveis e registrando método, alterações de área, perímetro, topologia e eventuais perdas. Reparos que alterem substancialmente a geometria exigem investigação, não aceitação silenciosa.
@@ -116,7 +129,7 @@ Para selecionar um ancestral do P2, exigir área de interseção positiva entre 
 
 ## D-009 — Objeto de estudo: evolução geométrica da área queimada acumulada
 
-**Estado:** decisão conceitual aprovada; implementação, revisão terminológica e validação pendentes.
+**Estado:** Decisão aprovada; nomenclatura e interpretação aplicadas ao Atlas e à apresentação atualizada. Utilidade científica e generalização ainda em avaliação.
 
 O objeto observado é a área queimada acumulada (burned area) representada pelos perímetros do GlobFire, não o fogo físico, a frente ativa ou a dinâmica de combustão. Preservar os indicadores TR/IGT como descritores geométricos, adaptando sua interpretação ao fenômeno acumulativo.
 
@@ -155,7 +168,7 @@ Avaliar os indicadores TR/IGT segundo:
 
 ## D-012 — Segmentação temporal de referência pelo P1 e BIC
 
-**Estado:** decisão conceitual aprovada; especificação estatística, implementação e validação pendentes.
+**Estado:** Decisão aprovada; comparação BIC exploratória implementada em módulo separado. Escolha da família, dependência temporal e restrições ainda não homologadas.
 
 Utilizar inicialmente a série temporal da área queimada acumulada total do P1 para construir modelos candidatos de segmentação temporal. Selecionar entre modelos comparáveis pelo menor BIC (k ln(n) − 2 ln(verossimilhança máxima)), equilibrando ajuste e complexidade. Investigar posteriormente o comportamento dos indicadores TR/IGT do P2 nas fases identificadas, evitando usar esses mesmos indicadores para definir as fases de referência e depois alegar capacidade de distingui-las.
 
