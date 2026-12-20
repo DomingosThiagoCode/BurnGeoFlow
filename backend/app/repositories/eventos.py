@@ -90,11 +90,10 @@ class RepositorioEventos:
                 if not pasta.is_dir() or not re.fullmatch(r"[a-f0-9-]{32,36}", pasta.name):
                     continue
                 manifesto = pasta / "manifesto.json"
-                if all((pasta / nome).is_file() for nome in (
-                    "manifesto.json", "serie.csv",
-                    f"P1_componentes_{incendio}.geojson",
-                    f"P2_regiao_movel_{incendio}.geojson",
-                )):
+                # O manifesto identifica uma publicação final; se um
+                # artefato desaparecer depois, não voltar silenciosamente
+                # a um pacote mais antigo ou ao P2 progressivo.
+                if manifesto.is_file():
                     candidatos.append((manifesto.stat().st_mtime_ns, pasta.name, pasta))
         atual = max(candidatos)[2] if candidatos else None
         dados = atual if atual else raiz / "dados" / f"estudo_caso_{incendio}"
@@ -126,7 +125,7 @@ class RepositorioEventos:
         arquivos = self.arquivos(incendio)
         estado = {k: arquivos[k].is_file() for k in ("p1", "p2", "serie")}
         estado.update(patches="manifesto_patches" in arquivos, processado=False)
-        if not estado["patches"]:
+        if not estado["patches"] or not all(estado[k] for k in ("p1", "p2", "serie")):
             return estado
         pasta = arquivos["raiz"] / VERSAO
         if not all((pasta / nome).is_file() for nome in (
@@ -138,6 +137,12 @@ class RepositorioEventos:
             doc = _json_obj(pasta / "indicadores.json")
             assinatura = {k: meta[k] for k in ("sha256_p1", "sha256_p2")}
             assinatura["sha256_serie"] = _hash_arquivo(arquivos["serie"])
+            if not meta.get("sha256_serie"):
+                pacote = arquivos["raiz"] / f"BurnGeoFlow_{incendio}.zip"
+                if not pacote.is_file():
+                    return estado
+                _conferir_serie_zip(str(pacote), pacote.stat().st_size,
+                                    pacote.stat().st_mtime_ns, assinatura["sha256_serie"])
             # Estado de publicação, não uma homologação científica. Não
             # recalcular indicadores nem reler as geometrias no catálogo.
             estado["processado"] = (
@@ -151,7 +156,7 @@ class RepositorioEventos:
                 and (not meta.get("sha256_serie")
                      or meta["sha256_serie"] == assinatura["sha256_serie"])
             )
-        except (OSError, ValueError, KeyError, TypeError, DadosInconsistentes):
+        except (OSError, ValueError, KeyError, TypeError, DadosInconsistentes, zipfile.BadZipFile):
             pass
         return estado
 
@@ -171,10 +176,11 @@ class RepositorioEventos:
                 # Exportações antigas sem hash da série: comparar com o ZIP
                 # publicado junto dos GeoJSONs, quando ele ainda está disponível.
                 pacote = arquivos["raiz"] / f"BurnGeoFlow_{incendio}.zip"
-                if pacote.is_file():
-                    _conferir_serie_zip(str(pacote), pacote.stat().st_size,
-                                        pacote.stat().st_mtime_ns,
-                                        _hash_arquivo(arquivos["serie"]))
+                if not pacote.is_file():
+                    raise DadosInconsistentes("Série sem SHA-256 e sem ZIP de referência")
+                _conferir_serie_zip(str(pacote), pacote.stat().st_size,
+                                    pacote.stat().st_mtime_ns,
+                                    _hash_arquivo(arquivos["serie"]))
             linhas = _csv_rows(arquivos["serie"])
             if not linhas:
                 raise DadosInconsistentes("Série de patches vazia")
@@ -230,6 +236,8 @@ class RepositorioEventos:
     def _obrigatorios(self, incendio: int) -> dict[str, Path]:
         arquivos = self.arquivos(incendio)
         if not arquivos["p1"].is_file() or not arquivos["p2"].is_file():
+            if "manifesto_patches" in arquivos:
+                raise DadosInconsistentes("Publicação atual perdeu P1/P2; não reutilizar produto anterior")
             raise EventoNaoEncontrado(
                 f"ID {incendio}: P1/P2 não encontrados. "
                 "Execute primeiro o pipeline."
@@ -246,7 +254,7 @@ class RepositorioEventos:
             numero = int(pasta.name)
             try:
                 self._obrigatorios(numero)
-            except EventoNaoEncontrado:
+            except (EventoNaoEncontrado, DadosInconsistentes):
                 continue
             ids.append(numero)
         return sorted(set(ids))
@@ -360,6 +368,7 @@ class RepositorioEventos:
                 "dias_sobreposicao_p1_pendentes": [],
                 "observacao": erro or "Áreas WGS84; forma e TR/IGT em LAEA local. Sem validação científica externa."+nota,
                 "metodologia": meta["versao"],
+                "versao_indicadores": doc["versao"] if doc else None,
                 "exportacao_id": arquivos["raiz"].name,
                 "datas_p2": meta["datas_p2"],
                 "inicio_p2": meta["inicio_p2"],
@@ -386,6 +395,7 @@ class RepositorioEventos:
             "tem_series": bool(serie),
             "tem_transicoes": arquivos["transicoes"].is_file(),
             "status_cientifico": r6.get("status_cientifico", "sem_analise"),
+            "metodologia": "legado_progressivo",
             "validacao_externa_concluida": bool(
                 r6.get("validacao_externa_concluida", False)
             ),

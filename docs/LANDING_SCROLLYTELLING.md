@@ -23,13 +23,35 @@ As cenas 3, 6 e 7 são controladas continuamente pelo scroll; o conteúdo visual
 
 ## Dados, proveniência e limitações
 
-- **Fonte:** arquivos P1/P2 do caso 24340828 no repositório [CDG_incendio](https://github.com/DomingosThiagoCode/CDG_incendio/tree/main/dados/estudo_caso_24340828), com origens JRC/GWIS GlobFire v2 e MODIS MCD64A1.
-- **57 observações:** de 2020-08-09 a 2020-10-09. O P1 original possui 978 registros de patches nas 57 datas e o P2 possui 57 registros.
-- **Trajetórias:** posições de centroide/N/S/L/O obtidas do arquivo \`resultados/etapa4/pontos_representativos_24340828.csv\`, não inventadas no frontend.
-- **Incrementos:** geometrias derivadas de \`resultados/etapa4/geometrias_incrementos_24340828.geojson\`.
-- **Arquivo de entrega:** \`frontend/public/story/24340828.json\`. Coordenadas geográficas foram transformadas para um referencial planar estilizado SVG e simplificadas com tolerância de 0,75 unidades de desenho para **exibição apenas**. Os arquivos científicos originais não foram alterados. Área e número de componentes são atributos dos dados originais, nunca recalculados sobre o SVG simplificado.
-- **Atenção:** a animação não representa propagação observada de fogo ativo nem interpola datas ou geometria entre observações. O valor IGT não deve ser confundido com toda a área nova queimada.
-- **Projeção:** aproximação equiretangular local para apresentação visual, com compensação de longitude pelo cosseno da latitude central. Não é apropriada para medições, operações geodésicas nem mapas científicos de precisão.
+**Atualização de 20/12/2026:** a sequência usa os produtos atuais de
+desenvolvimento, `patches-retro-1` e `indicadores-retro-3`. O conjunto
+histórico progressivo permanece no histórico Git e não alimenta a página.
+O evento é 24340828, fonte JRC/GWIS GlobFire v2 (MODIS MCD64A1),
+57 datas de 09/08/2020 a 09/10/2020, 314 componentes-data P1,
+57 posições P2, 56 transições. Todos os valores de data, área WGS84,
+contagem e rank dos 57 quadros foram conferidos com a execução atual.
+
+- **P1/P2:** publicação de patches fornecida pelo pesquisador, com hashes
+  P1 `98b381e505d09e25ea1fd501f239077d62ecfc584a11ad144bed39bc7eeea0ce`,
+  P2 `f7b468ace7ab86c3fc89e1bc8a3b260e8bbae9b9fa213cf944ccf56ee992d39d`,
+  série `d1b084734c38109062fdb09b415ee28600f566f354955285d04bd384ba311d06`.
+- **TR:** cinco descritores calculados pela rotina retrospectiva atual.
+- **IGT:** diferença geométrica P2 atual menos P2 anterior, em LAEA local
+  antes de simplificar; a visualização de ganho não representa somente
+  novas áreas queimadas.
+- **SVG:** coordenadas LAEA local escaladas uniformemente para o viewBox
+  1000 × 760, com inversão do eixo vertical e simplificação de 0,75
+  unidade de desenho apenas para exibição. Não medir no SVG.
+  Não publicar arquivos científicos brutos. Área e contagem são da
+  série publicada, não recalculadas dos desenhos.
+- **Reprodução:** `python -m scripts.gerar_story_retro PUBLICACAO > frontend/public/story/24340828.json`.
+  O gerador valida os dados originais, produz indicadores pelo núcleo
+  atual sem escrever nas fontes, e registra assinaturas e versões.
+  Os arquivos históricos, a política de reparo e a metodologia de
+  produção não são modificados.
+- **Limitação:** o evento permanece caso de desenvolvimento, sem
+  homologação externa. A animação não interpola datas, representa
+  área queimada acumulada, não frente ativa.
 
 ## Arquitetura e integração
 
@@ -47,7 +69,7 @@ frontend/
   tests/story.test.mjs              # contrato do dataset narrativo
 \`\`\`
 
-Não foram adicionadas dependências JavaScript. O MapLibre da aplicação científica continua carregado sob demanda, sem duplicação na apresentação. O JSON histórico estático evita requisições GEE durante a navegação.
+Não foram adicionadas dependências JavaScript. O MapLibre da aplicação científica continua carregado sob demanda, sem duplicação na apresentação. O JSON estático atual derivado evita requisições GEE durante a navegação.
 
 ## Executar e validar
 
@@ -79,19 +101,16 @@ O prelúdio apresenta o caso Pantanal 2020. A data, a área e os componentes
 aparecem junto com o primeiro perímetro. Pausar mantém a observação exibida
 até retomar a reprodução, rolar a página ou selecionar outra cena.
 
-**Importante:** os 57 quadros do JSON `frontend/public/story/24340828.json`
-continuam baseados na versão histórica de P2 progressivo. A atualização
-para P2 retrospectivo deve ser uma operação rastreável separada, após
-validação geométrica, definição de proveniência e homologação científica.
-A apresentação identifica essa limitação em texto. Não substitua
-os polígonos com geração fictícia de fogo ativo.
+**Histórico:** em 26/11 os 57 quadros ainda utilizavam P2 progressivo.
+A revisão de 20/12 substitui somente o produto visual derivado pela
+publicação retrospectiva, com proveniência acima e indicação de que
+se trata de um caso de desenvolvimento. A rota da home permanece separada.
 
 ### Homologação visual ainda necessária
 
 `python scripts/smoke_story.py` gera capturas das oito cenas em
 `artifacts/story/` nos viewports 1440 × 900 e 390 × 844. O teste verifica
 se o título da cena fica visível abaixo do mapa no layout móvel.
-A aferição de FPS e memória no equipamento do operador, a revisão dos dados
-P2 v2 e a decisão sobre a rota da página inicial seguem pendentes na issue #50.
+A aferição de FPS e memória no equipamento do operador, a validação científica independente e a decisão sobre a rota da página inicial seguem pendentes na issue #50.
 
 

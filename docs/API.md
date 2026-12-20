@@ -28,13 +28,15 @@ Ouvimos em 127.0.0.1, não 0.0.0.0.
 ## Produtos atuais de patches
 
 A listagem e o Atlas reconhecem exportações publicadas em
-`execucoes/<ID>/patches/<job>/`. A publicação completa mais recente tem
-precedência sobre o produto histórico; nenhuma métrica histórica é combinada
+`execucoes/<ID>/patches/<job>/`. A publicação mais recente identificada por manifesto tem
+precedência sobre o produto histórico; se um artefato desaparecer,
+a API informa inconsistência em vez de cair em uma versão antiga; nenhuma métrica histórica é combinada
 com os novos polígonos. A API confere manifesto, hashes P1/P2, calendário
 e série; novas exportações também assinam o CSV. Exportações anteriores
-sem hash da série são comparadas ao ZIP quando disponível.
+sem hash da série exigem comparação com o ZIP original; sem ambos,
+a série é considerada inconsistente.
 
-O overview informa `metodologia: patches-retro-1`, ID da exportação,
+O overview informa `metodologia: patches-retro-1`, versão dos indicadores quando disponível, ID da exportação,
 quantidade e início das posições P2. A série mantém os nomes originais
 (WGS84) e acrescenta métricas de forma LAEA e fragmentação.
 Antes do início da linhagem, o endpoint geométrico P2 retorna uma coleção vazia.
@@ -46,6 +48,15 @@ pontos e zero segmentos. As análises derivadas são armazenadas em
 Exportações anteriores são analisadas sob demanda, sem GEE.
 `status_cientifico` distingue indicadores calculados de falha de análise;
 neste último caso a geometria continua disponível.
+
+`GET /api/events/{id}/pipeline-status` inspeciona a publicação
+retrospectiva escolhida pelo Atlas, verifica os hashes das fontes e
+distingue derivados presentes, pendentes, inconsistentes ou incompletos.
+Não recalcula nem consulta o GEE. Na ausência de publicação atual,
+retorna diagnóstico histórico identificado explicitamente. A inspeção
+dos derivados confere versão, assinatura das fontes, calendário e
+presença de artefatos, não é verificação criptográfica de cada CSV
+derivado nem homologação científica.
 
 ## Endpoints
 

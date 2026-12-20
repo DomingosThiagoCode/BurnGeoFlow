@@ -7,9 +7,9 @@ type NomeTR = "centroide" | "norte" | "sul" | "leste" | "oeste";
 type Quadro = {
   date: string;
   area_km2: number;
-  p2_km2: number;
+  p2_km2: number | null;
   componentes: number;
-  rank_p2: number;
+  rank_p2: number | null;
   p1: string;
   p2: string;
   igt: string;
@@ -18,6 +18,9 @@ type Quadro = {
 type Estudo = {
   id: number;
   source: string;
+  metodologia: string;
+  versao_indicadores: string;
+  validacao_externa: boolean;
   bbox_wgs84: [number, number, number, number];
   viewBox: [number, number, number, number];
   frames: Quadro[];
@@ -57,8 +60,8 @@ const CENAS: Cena[] = [
   {
     label: "05 / P2",
     title: "Uma região acompanhada ao longo do tempo.",
-    text: "Nesta visualização histórica, P2 acompanha um componente por continuidade geométrica. O projeto está migrando para rastreamento retrospectivo, ainda não homologado nesses quadros.",
-    detail: "P2 · região móvel rastreada",
+    text: "P2 parte do maior componente na última observação e retrocede pela maior interseção positiva. A continuidade geométrica define a linhagem, não o maior componente em cada data.",
+    detail: "P2 · linhagem retrospectiva",
   },
   {
     label: "06 / TRAJETÓRIAS",
@@ -126,7 +129,11 @@ export default function StoryPage() {
     const ctrl = new AbortController();
     fetch("/story/24340828.json", { signal: ctrl.signal })
       .then(res => { if (!res.ok) throw new Error("Falha na leitura"); return res.json() as Promise<Estudo>; })
-      .then(setEstudo)
+      .then(dados => {
+        if (dados.metodologia !== "patches-retro-1" || dados.versao_indicadores !== "indicadores-retro-3")
+          throw new Error("Versão narrativa incompatível");
+        setEstudo(dados);
+      })
       .catch(e => { if (e instanceof Error && e.name !== "AbortError") setErro(true); });
     return () => ctrl.abort();
   }, []);
@@ -275,7 +282,7 @@ export default function StoryPage() {
                 <circle cx="505" cy="378" r="3" fill="#c6d4bf" stroke="none"/>
               </g>}
             </svg>
-            <div className="story-map-coordinate">GEOMETRIA HISTÓRICA / REFERENCIAL WGS 84</div>
+            <div className="story-map-coordinate">GEOMETRIA OBSERVADA / LAEA LOCAL · SVG</div>
           </div>
           <div className="story-map-bottom">
             <div className="story-map-readout">
@@ -285,7 +292,7 @@ export default function StoryPage() {
               {atual && <div className="story-stats">
                 <div><span>ÁREA P1</span><strong>{numero(atual.area_km2)} km²</strong></div>
                 <div><span>COMPONENTES</span><strong>{atual.componentes}</strong></div>
-                {destacarP2 && <div><span>ÁREA P2</span><strong>{numero(atual.p2_km2)} km²</strong></div>}
+                {destacarP2 && <div><span>ÁREA P2</span><strong>{atual.p2_km2 === null ? "N/D" : numero(atual.p2_km2) + " km²"}</strong></div>}
               </div>}
             </div>
             <div className="story-timeline"><div style={{ width: (atual ? (indice + 1) / n * 100 : 0) + "%" }} /></div>
@@ -345,7 +352,7 @@ export default function StoryPage() {
           <div className="story-explainer-body">
             <p>Um único número de área não conta como os componentes surgiram, cresceram e se conectaram. O BurnGeoFlow reúne diferentes formas de observar essa mudança.</p>
             <div className="story-method-line"><span>01</span><strong>P1</strong><p>O conjunto dos componentes da área queimada acumulada em cada data.</p></div>
-            <div className="story-method-line"><span>02</span><strong>P2</strong><p>O componente rastreado por continuidade geométrica entre observações.</p></div>
+            <div className="story-method-line"><span>02</span><strong>P2</strong><p>O componente dominante final e seus ancestrais imediatos por sobreposição de área.</p></div>
             <div className="story-method-line"><span>03</span><strong>TR</strong><p>Centroide e quatro extremos cardeais como séries de posições representativas.</p></div>
             <div className="story-method-line"><span>04</span><strong>IGT</strong><p>Incrementos geométricos temporais, analisados sem confundi-los com toda a queima nova.</p></div>
           </div>
@@ -360,9 +367,9 @@ export default function StoryPage() {
         <div className="story-source-text">
           <p>Os polígonos provêm do estudo histórico do evento 24340828, a partir do JRC/GWIS GlobFire v2, baseado no MODIS MCD64A1. A resolução do produto impõe limites à identificação de detalhes espaciais.</p>
           <p>A sequência animada mostra as observações disponíveis, sem criar datas intermediárias. As geometrias exibidas foram simplificadas apenas para esta visualização; os dados científicos originais permanecem preservados.</p>
-          <p><strong>Versão dos quadros:</strong> P1/P2, TR e IGT desta narrativa são derivados do processamento histórico progressivo. A metodologia retrospectiva v2 está em revisão e não substituiu silenciosamente esta sequência.</p>
+          <p><strong>Versão dos quadros:</strong> P1/P2, TR e IGT usam patches-retro-1 e indicadores-retro-3, sobre a publicação atual do caso de desenvolvimento 24340828. A demonstração não equivale à homologação científica independente.</p>
           <p>Trajetórias e incrementos são descritores geométricos, não medições diretas da dinâmica física das chamas. Uma validação independente é necessária antes de inferências causais.</p>
-          <a href="https://github.com/DomingosThiagoCode/CDG_incendio" target="_blank" rel="noreferrer">Consultar a origem dos dados <ExternalLink size={15}/></a>
+          <a href="https://github.com/DomingosThiagoCode/BurnGeoFlow/blob/main/docs/LANDING_SCROLLYTELLING.md" target="_blank" rel="noreferrer">Consultar a proveniência dos quadros <ExternalLink size={15}/></a>
         </div>
       </section>
 

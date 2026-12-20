@@ -24,7 +24,7 @@ descritivas. Uma execução computacional bem-sucedida **não** significa
 validação independente de imagens, nem comprovação de propagação física do
 fogo. O painel executa P1 conectado, P2 retrospectivo e seus indicadores. O GEE exporta só P1 acumulado; o P2 é construído
 localmente e não há tarefa remota P2 no fluxo de patches. As métricas são integradas ao Atlas sem executar o rastreamento legado.
-Os ZIPs anteriores são analisados localmente ao abrir o ID, sem nova consulta GEE. Consulte [METODOLOGIA.md](docs/METODOLOGIA.md),
+Os ZIPs anteriores são analisados localmente ao abrir o ID, sem nova consulta GEE. O Atlas informa a versão dos indicadores e permite inspecionar a assinatura da publicação atual. Não substitui produto retrospectivo inconsistente por histórico. Consulte [METODOLOGIA.md](docs/METODOLOGIA.md),
 [ROTEIRO.md](docs/ROTEIRO.md) e [ESTADO_EXECUCAO.md](docs/ESTADO_EXECUCAO.md).
 
 ## Instalação rápida
@@ -75,7 +75,7 @@ Vite rodando em outro terminal. O app limita o serviço a
 
 A home narrativa está em **`/apresentacao/`**,
 com oito cenas de scrollytelling sobre dados históricos de 2020. O scroll
-controla observações acumuladas do ID `24340828`; não é uma simulação
+controla 57 observações acumuladas do ID `24340828` da publicação retrospectiva atual (314 componentes-data P1, 57 posições P2). Consulte [a proveniência da apresentação](docs/LANDING_SCROLLYTELLING.md). Não é uma simulação
 da frente ativa do fogo. O logotipo do atlas leva de volta à apresentação.
 
 A aplicação científica está em **`/`**, organizada por módulos:

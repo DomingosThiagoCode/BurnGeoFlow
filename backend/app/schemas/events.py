@@ -21,6 +21,7 @@ class VisaoEvento(BaseModel):
     dias_sobreposicao_p1_pendentes: list[str]
     observacao: str
     metodologia: str | None = None
+    versao_indicadores: str | None = None
     exportacao_id: str | None = None
     datas_p2: int | None = None
     inicio_p2: str | None = None
