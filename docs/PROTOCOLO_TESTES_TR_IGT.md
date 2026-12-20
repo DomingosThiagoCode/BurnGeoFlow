@@ -136,3 +136,12 @@ A comparação exploratória implementada e os resultados dos oito IDs estão em
 [AVALIACAO_EXPLORATORIA_BIC_2026-12-20.md](AVALIACAO_EXPLORATORIA_BIC_2026-12-20.md).
 A rotina independente não altera o segmentador legado nem a saída do Atlas;
 restrições e hipótese de independência ainda não aprovadas.
+
+### Evidência de implementação em indicadores-retro-3 (20/12/2026)
+
+O [confronto matemático offline](VALIDACAO_MATEMATICA_INDICADORES_2026-12-20.md)
+reconstrói as posições e diferenças espaciais do P2 e verifica as fórmulas
+documentadas por álgebra independente: 141.457 verificações de campos,
+oito IDs, nenhuma divergência no comparador. O script pode ser repetido
+para qualquer publicação v3. Não autoriza os parâmetros operacionais, não
+substitui a leitura integral da fonte original IGT, a avaliação E4 nem E5.
