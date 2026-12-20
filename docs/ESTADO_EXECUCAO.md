@@ -1,5 +1,15 @@
 # Estado de execução
 
+## 20/12/2026 · terceira auditoria offline (revisão proposta)
+
+PR #63 integrada em `68eb84fb`. Comparação BIC de P1 em quatro cenários
+sobre oito incêndios, sem piso de SSE, e análise de sensibilidade de forma
+aos 367 reparos LAEA; resultados em
+[AVALIACAO_EXPLORATORIA_BIC_2026-12-20.md](AVALIACAO_EXPLORATORIA_BIC_2026-12-20.md).
+Dependência dos resíduos e instabilidade das quebras impedem homologação
+de uma regra temporal definitiva. Nenhuma mudança do painel, geometria
+ou decisão científica nesta revisão.
+
 ## 20/12/2026 · segunda auditoria offline (revisão proposta)
 
 PR #62 integrada em b7d5b367a1105cee473860d255720577eb2623aa.
