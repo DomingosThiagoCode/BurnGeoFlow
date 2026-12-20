@@ -11,7 +11,7 @@ Linux e macOS com Python 3.11+ em ambiente virtual:
     python -m pip install -r requirements-patches.txt
     python baixar_patches.py
 
-Na instalação completa, depois de recompilar o frontend com npm ci e npm run build, reinicie o servidor. Em Processamento deixe Exportar patches marcado, escolha a origem e execute. O download aparece no histórico da tarefa. O processo web é não interativo. Antes de usar GEE nele, configure EE_PROJECT_ID no .env e autentique localmente com earthengine authenticate. Desmarcar a opção mantém o fluxo legado das análises do Atlas.
+Na instalação completa, depois de recompilar o frontend com npm ci e npm run build, reinicie o servidor. Em Processamento, escolha a origem e clique em **Baixar patches** ou **Adicionar à fila**. O download aparece no histórico da tarefa. O processo web é não interativo. Antes de usar GEE nele, configure EE_PROJECT_ID no .env e autentique localmente com earthengine authenticate. O painel não inicia análises legadas.
 
 CLI para uso em lote controlado, um ID por chamada:
 
@@ -25,9 +25,20 @@ Os resultados ficam em execucoes/ID/patches/CHAVE. Cada exportação gera um dir
 O ZIP é independente dos produtos históricos. Não substitui as etapas TR/IGT do Atlas. O pacote compacto contém só o necessário para exportar pelo atalho ou por --patches. Para usar o painel instale a branch completa. Dados grandes precisam de memória e espaço para a entrada, os dois vetores, os temporários e o ZIP.
 
 ## Fila de processamento pelo painel
-Use **Processar ID** no catálogo ou **Adicionar à fila** em Processamento.
-Cada ID mantém sua origem, ano e modo de exportação. A fila FIFO continua
+Use **Baixar patches** no catálogo ou **Adicionar à fila** em Processamento.
+Cada ID mantém sua origem e ano; a exportação de patches é obrigatória. A fila FIFO continua
 sem o navegador aberto enquanto o servidor Python estiver ligado. Tarefas
 pendentes ficam salvas ao fechar o servidor; selecione uma tarefa para
 retirá-la da fila ou baixar o ZIP quando concluir. Apenas uma execução
 local por vez; uma tarefa GEE interrompida pode continuar remotamente.
+
+
+## Eventos com poucas observações
+
+Um ID com uma única data válida gera P1 e P2 e conclui a exportação.
+O manifesto informa zero transições; os campos de intervalo, área nova,
+incorporada e perdida ficam vazios na primeira posição da região.
+Os atributos delta_area iniciais iguais a zero são uma convenção de
+inicialização do GeoJSON, não uma medida de crescimento. Duas datas
+na linhagem geram uma transição, com intervalo em dias reais.
+Não se executa TR/IGT durante a exportação, independentemente da duração.

@@ -58,9 +58,9 @@ def baixar_patches(job_id: str, serv: JobService = Depends(servico)):
              dependencies=[Depends(verificacao_mutacao)])
 def iniciar(req: NovaExecucao, serv: JobService = Depends(servico)):
     try:
-        if req.patches:
-            return serv.criar(req.id_incendio, req.origem, req.ano, patches=True)
-        return serv.criar(req.id_incendio, req.origem, req.ano)
+        if not req.patches:
+            raise HTTPException(status_code=400, detail="O painel exporta exclusivamente P1 conectado e P2 retrospectivo. Recarregue o frontend atualizado.")
+        return serv.criar(req.id_incendio, req.origem, req.ano, patches=True)
     except JobConflito as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except RuntimeError as exc:

@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field, model_validator
 
 
 class NovaExecucao(BaseModel):
-    patches: bool = False
+    patches: bool = True
     id_incendio: int = Field(gt=0, le=2147483647)
     origem: Literal["auto", "local", "gee", "brutos"] = "auto"
     ano: int | None = Field(default=None, ge=2001, le=2020)

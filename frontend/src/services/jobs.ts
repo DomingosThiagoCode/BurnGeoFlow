@@ -21,7 +21,7 @@ export interface ExecucaoJob {
 }
 
 export interface PedidoJob {
-  patches?: boolean;
+  patches?: true;
   id_incendio: number;
   origem: OrigemJob;
   ano: number | null;

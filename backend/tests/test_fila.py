@@ -70,6 +70,24 @@ class TestFila(unittest.TestCase):
             JobStore(db)
             self.assertEqual(len(list(db.parent.glob("jobs.v1-*.sqlite3"))), 1)
 
+    def test_promover_apenas_pendentes(self):
+        with TemporaryDirectory() as temp:
+            s = JobStore(Path(temp) / "jobs.sqlite3")
+            concluido = s.criar(1, "local", None, patches=False)
+            s.iniciar(concluido["id"], 12345)
+            s.finalizar(concluido["id"], 0)
+            ativo = s.criar(2, "local", None, patches=False)
+            s.iniciar(ativo["id"], 12345)
+            pendente = s.criar(3, "auto", 2020, patches=False)
+            atual = s.criar(4, "auto", 2019, patches=True)
+            self.assertEqual(s.promover_fila_para_patches(), 1)
+            self.assertEqual(s.promover_fila_para_patches(), 0)
+            self.assertEqual(s.obter(concluido["id"])["patches"], 0)
+            self.assertEqual(s.obter(ativo["id"])["patches"], 0)
+            self.assertEqual(s.obter(pendente["id"])["patches"], 1)
+            self.assertEqual(s.obter(atual["id"])["patches"], 1)
+            self.assertEqual(s.obter(pendente["id"])["ano"], 2020)
+
     def test_despacho_concorrente_fifo_e_fila_longa(self):
         with TemporaryDirectory() as temp:
             s = JobStore(Path(temp) / "jobs.sqlite3")

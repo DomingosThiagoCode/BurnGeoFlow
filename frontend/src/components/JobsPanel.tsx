@@ -9,7 +9,6 @@ import {
   criarJob, listarJobs, logsJob, interromperJob, type ExecucaoJob, type OrigemJob,
 } from "../services/jobs";
 import { BASE_API } from "../services/api";
-import { PipelineStatusPanel } from "./PipelineStatusPanel";
 
 type Props = {
   eventoId: number | null;
@@ -31,7 +30,6 @@ const ESTADOS_ATIVOS = new Set(["queued", "running"]);
 export function JobsPanel({ eventoId, onConcluiu, abertoInicial = false, onStatusAtivo }: Props) {
   const [expanded, setExpanded] = useState(abertoInicial);
   const [idDigitado, setIdDigitado] = useState("");
-  const [patches, setPatches] = useState(true);
   const [origem, setOrigem] = useState<OrigemJob>("auto");
   const [ano, setAno] = useState("");
   const [jobs, setJobs] = useState<ExecucaoJob[]>([]);
@@ -166,7 +164,7 @@ export function JobsPanel({ eventoId, onConcluiu, abertoInicial = false, onStatu
     setCriando(true);
     try {
       const req = {
-        id_incendio: id, origem, patches,
+        id_incendio: id, origem, patches: true as const,
         ano: ano.trim() && (origem === "auto" || origem === "gee")
           ? Number(ano) : null,
       };
@@ -197,9 +195,9 @@ export function JobsPanel({ eventoId, onConcluiu, abertoInicial = false, onStatu
       >
         <div className="jobs-head-icon"><Database size={20}/></div>
         <span className="jobs-head-copy">
-          <strong>Processar e acompanhar eventos</strong>
+          <strong>Exportar patches para QGIS</strong>
           <small>
-            Aquisição GEE, reuso do cache e execução das análises, sem sair do painel
+            P1 conectado por borda/vértice · P2 retrospectivo a partir do maior patch final
           </small>
         </span>
         {emExecucao && <span className="jobs-active-badge">
@@ -208,10 +206,6 @@ export function JobsPanel({ eventoId, onConcluiu, abertoInicial = false, onStatu
         <ChevronDown size={19} className={expanded ? "jobs-open-arrow" : ""}/>
       </button>
       {expanded && <div className="jobs-body" id="jobs-body">
-        <label className="jobs-warning">
-          <input type="checkbox" checked={patches} onChange={e => setPatches(e.target.checked)}/>
-          Exportar patches para QGIS (P1 conectado e P2 retrospectivo)
-        </label>
         <form onSubmit={iniciar} className="jobs-form">
           <div className="jobs-form-field">
             <label htmlFor="job-fire-id">ID GlobFire</label>
@@ -240,24 +234,16 @@ export function JobsPanel({ eventoId, onConcluiu, abertoInicial = false, onStatu
             disabled={criando}>
             {criando ? <LoaderCircle className="spin" size={16}/> :
               <Play size={15}/>}
-            {criando ? "Adicionando…" : emExecucao ? "Adicionar à fila" : "Executar"}
+            {criando ? "Adicionando…" : emExecucao ? "Adicionar à fila" : "Baixar patches"}
           </button>
         </form>
 
-        <PipelineStatusPanel incendio={
-          Number.isSafeInteger(Number(idDigitado)) && Number(idDigitado)>0
-            ? Number(idDigitado) : null
-        }/>
         <p className="jobs-warning"><Clock3 size={15}/> Um ID por vez. Os próximos iniciam automaticamente, na ordem de chegada, mesmo com o navegador fechado. Mantenha o servidor Python ligado.</p>
         <p className="jobs-warning">
           <AlertCircle size={15}/>
-          {patches ? <span>O ZIP inclui dois GeoJSONs e a série de áreas. Esta exportação preserva as análises anteriores do Atlas.</span> :
-          <span><strong>Atenção: o botão Executar ainda utiliza o pipeline científico legado</strong>
-          (P1 sem conectividade por vértice e P2 progressivo). Não equivale à
-          metodologia nova. Use Inspecionar arquivos antes de reprocessar.
-          Reexecutar etapas legadas pode substituir resultados derivados antigos.
-          O GEE exige autenticação e não fornece
-          percentual confiável das tarefas remotas.</span>}
+          <span>O ZIP inclui P1, P2, série de áreas e manifesto. Um evento com data única
+          também pode ser exportado; não há transições temporais nesse caso.
+          As análises históricas do Atlas não são executadas por este painel.</span>
         </p>
         {erro && <div className="job-error" role="alert">{erro}</div>}
         {aviso && <div className="job-success" role="status">{aviso}</div>}
@@ -281,7 +267,7 @@ export function JobsPanel({ eventoId, onConcluiu, abertoInicial = false, onStatu
               className={"job-history-item " + (selecionado === j.id ? "job-selected" : "")}
               onClick={() => setSelecionado(j.id)}
             >
-              <span>ID {j.incendio} · {j.origem}{j.patches === true ? " · Patches" : j.patches === false ? " · Análises" : ""}</span>
+              <span>ID {j.incendio} · {j.origem}{j.patches === true ? " · Patches" : j.patches === false ? " · Histórico legado" : ""}</span>
               <strong className={"job-status job-status-" + j.status}>
                 {j.status === "running" ? <><LoaderCircle className="spin" size={13}/> Executando</> :
                   <><Clock3 size={13}/> {pendentes.findIndex(p => p.id === j.id) + 1}º na fila</>}
@@ -297,7 +283,7 @@ export function JobsPanel({ eventoId, onConcluiu, abertoInicial = false, onStatu
               className={"job-history-item " + (selecionado === j.id ? "job-selected" : "")}
               onClick={() => setSelecionado(j.id)}
             >
-              <span>ID {j.incendio} · {j.origem}{j.patches === true ? " · Patches" : j.patches === false ? " · Análises" : ""}</span>
+              <span>ID {j.incendio} · {j.origem}{j.patches === true ? " · Patches" : j.patches === false ? " · Histórico legado" : ""}</span>
               <strong className={"job-status job-status-" + j.status}>
                 {j.status === "completed" && <CheckCircle2 size={13}/>}
                 {NOMES[j.status]}
@@ -314,6 +300,11 @@ export function JobsPanel({ eventoId, onConcluiu, abertoInicial = false, onStatu
             style={{color:"#a53827",borderColor:"#a53827"}} disabled={interrompendo}
             onClick={() => void interromper(atual)}><Square size={15}/>
             {interrompendo ? "Interrompendo…" : atual.status === "queued" ? "Retirar da fila" : "Forçar interrupção"}
+          </button>}
+          {!ESTADOS_ATIVOS.has(atual.status) && !atual.zip_disponivel && <button
+            type="button" className="secondary-button" disabled={criando}
+            onClick={() => {setIdDigitado(String(atual.incendio)); setAno(atual.ano ? String(atual.ano) : ""); setOrigem("auto"); setAviso("ID carregado. Clique em Baixar patches ou Adicionar à fila para exportar.");}}>
+            <RefreshCw size={15}/> Exportar patches deste ID
           </button>}
           {atual.zip_disponivel && <a className="job-start"
             href={BASE_API + "/api/jobs/" + encodeURIComponent(atual.id) + "/patches.zip"}

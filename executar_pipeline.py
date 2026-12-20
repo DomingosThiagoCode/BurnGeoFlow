@@ -453,6 +453,9 @@ def main(argv: list[str] | None = None) -> int:
             )
             return 0
 
+        if args.patches:
+            print("[PATCHES] Aquisição de P1 acumulado. O P2 GEE intermediário não será usado no ZIP; "
+                  "o P2 publicado é reconstruído retrospectivamente a partir de P1.", flush=True)
         from burngeoflow.aquisicao.earth_engine import adquirir, reprocessar_brutos
         if modo == "brutos":
             if args.patches:

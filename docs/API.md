@@ -110,7 +110,7 @@ tempos como aceleração total de todo o produto.
 
 ## Execução assíncrona a partir do painel (jobs)
 
-A API pode iniciar a CLI já existente em um **processo Python separado**.
+A API inicia a exportação de patches da CLI em um **processo Python separado**.
 O servidor HTTP retorna imediatamente um identificador de tarefa e permite
 consultar estado e logs. Nenhuma fórmula ou aquisição GEE foi copiada
 para o backend.
@@ -120,6 +120,8 @@ Endpoints:
 - `POST /api/jobs` com corpo JSON
   `{"id_incendio":24340828,"origem":"auto","ano":2020}`.
   A origem aceita auto, local, gee ou brutos; ano é opcional quando aplicável.
+  O campo patches é true por padrão; false retorna HTTP 400.
+- `GET /api/jobs/{id}/patches.zip` baixa o ZIP concluído.
 - `GET /api/jobs` lista a execução corrente, toda a fila em ordem FIFO e até 20 tarefas finalizadas.
 - `GET /api/jobs/{id}` mostra estado queued/running/completed/failed/interrupted.
 - `GET /api/jobs/{id}/logs` retorna até 100 últimas linhas,
@@ -129,7 +131,7 @@ O banco de estado é `execucoes/.burngeoflow/jobs.sqlite3`
 (SQLite padrão, schema versão 2). Logs ficam em
 `execucoes/.burngeoflow/logs/<id>.log`. Esses arquivos são
 ignorados pelo Git. **A implementação não migra nem edita P1/P2/GeoJSONs**.
-O CLI grava resultados onde sempre gravou: `execucoes/<ID>`.
+O CLI grava o ZIP em `execucoes/<ID>/patches/<job_id>/`.
 Não há backup dos dados geoespaciais porque nenhuma migração deles é feita.
 
 O POST aceita vários IDs distintos durante uma execução e persiste
@@ -140,7 +142,9 @@ navegador, e continua após falha/interrupção. O POST de interrupção também
 retira tarefas queued. Se o servidor fechar, a fila permanece e é retomada
 na abertura seguinte. A migração v1 → v2 faz backup consistente do SQLite
 e preserva o histórico; um raro queued legado é marcado interrompido pois
-não tinha modo persistido. Somente a própria
+não tinha modo persistido. Na inicialização atual, pedidos ainda queued
+no modo antigo passam à exportação de patches; tarefas em execução e
+histórico não são alterados. Somente a própria
 CLI decide se pode reutilizar resultados existentes; o servidor não marca
 etapas como científicamente validadas.
 

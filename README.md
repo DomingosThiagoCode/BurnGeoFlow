@@ -7,8 +7,8 @@
 O BurnGeoFlow reúne três partes distintas:
 
 1. **Pipeline Python:** busca dados GlobFire v2 pelo Google Earth Engine
-   (ou reutiliza entradas locais), constrói P1/P2 e calcula indicadores
-   geoespaciais, TR/IGT e auditorias.
+   (ou reutiliza entradas locais), exporta P1 conectado/P2 retrospectivo; mantém os indicadores
+   geoespaciais e TR/IGT históricos separados.
 2. **API FastAPI:** entrega séries e GeoJSONs por data, mantém um índice
    reconstruível e gerencia execuções com status e logs em SQLite.
 3. **Frontend React:** interface responsiva com mapa MapLibre, linha do
@@ -17,15 +17,14 @@ O BurnGeoFlow reúne três partes distintas:
    modular usa uma barra de ícones compacta com expansão por hover/foco
    no desktop e menu acessível no celular.
 
-**[Baixar patches para QGIS](LEIA_PATCHES.md)** — abra BAIXAR_PATCHES.cmd no Windows ou use a opção de exportação do painel. P1 conectado e P2 retrospectivo são publicados no ZIP da tarefa.
+**[Baixar patches para QGIS](LEIA_PATCHES.md)** — abra BAIXAR_PATCHES.cmd no Windows ou use o painel Processamento. P1 conectado e P2 retrospectivo são publicados no ZIP da tarefa.
 
 **Estado científico:** os resultados calculados são análises geométricas
 descritivas. Uma execução computacional bem-sucedida **não** significa
 validação independente de imagens, nem comprovação de propagação física do
-fogo. Com a exportação desmarcada, **Executar** usa a cadeia científica legada; a preparação
-P1 conectado/P2 retrospectivo e o balanço D-005 existem em modo
-**experimental versionado**. A integração completa às análises permanece
-pendente. Consulte [METODOLOGIA.md](docs/METODOLOGIA.md),
+fogo. O painel executa exclusivamente a exportação de P1 conectado e
+P2 retrospectivo. A integração científica completa com o Atlas permanece
+pendente; as análises históricas não são executadas pelo painel. Consulte [METODOLOGIA.md](docs/METODOLOGIA.md),
 [ROTEIRO.md](docs/ROTEIRO.md) e [ESTADO_EXECUCAO.md](docs/ESTADO_EXECUCAO.md).
 
 ## Instalação rápida
@@ -98,9 +97,8 @@ A aplicação científica está em **`/`**, organizada por módulos:
   com opção explícita de atualizar. Contagens **na AOI** representam feições
   que intersectam a região, não a área recortada nem o total do evento;
   `Ver total` consulta o ID/ano completo separadamente;
-- **Processamento** (`/#processamento`): iniciar jobs, inspecionar a
-  disponibilidade de arquivos/checkpoints, consultar histórico, erros e
-  logs. Um indicador de job ativo aparece na navegação.
+- **Processamento** (`/#processamento`): exportar patches para QGIS, acompanhar a fila, consultar histórico, erros,
+  logs e baixar o ZIP. Um indicador de job ativo aparece na navegação.
 
 O catálogo apresenta **cinco eventos por página**, com busca por ID,
 ordenação e navegação sem repetir consultas GEE apenas por trocar de
@@ -108,7 +106,7 @@ página. A navegação entre módulos preserva seleção de evento e data, mante
 os jobs ativos no servidor. Use o seletor **Incêndio ativo** nas telas de análise
 para alternar entre eventos disponíveis.
 
-No catálogo, **Processar ID** solicita a exportação de patches para QGIS.
+No catálogo, **Baixar patches** solicita a exportação de patches para QGIS.
 No painel Processamento, use **Adicionar à fila** enquanto outro ID estiver
 rodando. A fila FIFO é persistida em SQLite, com uma única execução pesada
 local por vez; exibe a posição e permite retirar tarefas pendentes.
@@ -154,15 +152,18 @@ confiável para todas as operações.
 Para escolher explicitamente o modo no terminal:
 
 ```powershell
-python executar_pipeline.py --id 24340828 --ano 2020 --origem gee --modo-gee lote
+python executar_pipeline.py --id 24340828 --patches --ano 2020 --origem gee --modo-gee lote
 ```
 
 A CLI continua disponível e é recomendada para depuração:
 
 ```powershell
-python executar_pipeline.py --id 24340828 --ano 2020 --origem gee
-python executar_pipeline.py --id 24340828 --origem local
+python executar_pipeline.py --id 24340828 --patches --ano 2020 --origem gee
+python executar_pipeline.py --id 24340828 --patches --origem local
 ```
+
+A CLI sem a flag `--patches` retém o fluxo histórico; não a use para
+a aquisição desta fase. Uma única data gera um ZIP válido sem transições.
 
 Opções avançadas: `--origem auto|local|gee|brutos`,
 `--refazer`, `--somente-aquisicao`, `--saida`,
@@ -177,18 +178,16 @@ Veja
 ID do evento / GEE / cache local
               |
               v
-P1 (todos os patches) + P2 (região rastreada)
+P1 (todos os componentes conectados por borda/vértice)
               |
               v
-Pipeline científico (Python, 8 operações)
+P2 (maior componente final, rastreado retrospectivamente)
               |
               v
-GeoJSON / CSV / JSON / gráficos em execucoes/<ID>/
+ZIP com GeoJSON P1/P2, CSV e manifesto
               |
-              +----> API FastAPI + índice por data
-                         |
-                         v
-                 Visualizador React
+              v
+Download no painel / QGIS
 ```
 
 O visualizador lê o resultado da data e das camadas selecionadas,

@@ -443,10 +443,11 @@ export default function App() {
             <CatalogoPanel abertoInicial />
           </div>
           <div id="processamento" className="workspace-module" hidden={vista!=="jobs"}>
-            <p className="module-description">Consulte checkpoints, inicie ou acompanhe execuções. O pipeline v2 experimental permanece separado.</p>
+            <p className="module-description">Adicione IDs à fila e baixe P1/P2 prontos para o QGIS. Nenhuma análise científica histórica é executada aqui.</p>
             <JobsPanel eventoId={id} onConcluiu={aoConcluirJob} abertoInicial onStatusAtivo={aoStatusJob}/>
           </div>
           {vista==="atlas" && <>
+          <p className="module-description">Atlas histórico: os resultados exibidos aqui não são os novos arquivos P1/P2 exportados. Para a fase atual da pesquisa, use Processamento.</p>
           <section className="atlas-event-toolbar" aria-label="Gerenciamento do incêndio">
             <div className="atlas-event-current">
               <label htmlFor="event-select" className="form-label">Incêndio ativo</label>
@@ -716,7 +717,7 @@ export default function App() {
           <div className="sidebar-group sidebar-note">
             <strong>Processar outro incêndio?</strong>
             <p>Use o painel de processamento para consultar o Earth Engine,
-              reutilizar o cache e acompanhar as análises sem executar comandos manuais.</p>
+              reutilizar o cache e baixar os patches P1/P2 para o QGIS.</p>
             <a className="text-button" href="#processamento"
               onClick={e => {e.preventDefault();navegar("jobs");}}>Ir para processamento</a>
           </div>

@@ -35,6 +35,9 @@ def criar_app(*, dados_dir: Path | None = None,
     async def lifespan(app: FastAPI):
         serv = JobService(app.state.repositorio.base)
         app.state.job_service = serv
+        atualizadas = serv.store.promover_fila_para_patches()
+        if atualizadas:
+            logger.info("Fila atualizada: %s pedidos pendentes usarão a exportação de patches", atualizadas)
         parar = Event()
         fila = Thread(target=serv.executar_fila, args=(parar,), daemon=True,
                       name="burngeoflow-fila")

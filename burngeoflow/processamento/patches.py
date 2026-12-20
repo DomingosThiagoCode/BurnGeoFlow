@@ -214,6 +214,12 @@ def exportar(fonte: Path, raiz: Path, incendio: int):
             datas_p2=n,
             inicio_p2=min(selecao),
             fim_p2=max(selecao),
+            transicoes_p1=max(0, len(dias) - 1),
+            transicoes_p2=max(0, n - 1),
+            analise_temporal_aplicavel_p2=n > 1,
+            observacao_temporal=("Sem transição P2 observada: incrementos e direções não aplicáveis."
+                                 if n == 1 else "Incrementos calculados apenas entre observações do P2."),
+
             empates=empates,
             area="WGS84, integral nas arestas lineares lon/lat",
             validacao_externa=False,
@@ -232,5 +238,7 @@ def exportar(fonte: Path, raiz: Path, incendio: int):
             if z.testzip():
                 raise ValueError("ZIP inválido")
         pasta.rename(destino)
+    if n == 1:
+        print("[PATCHES] Uma posição P2: exportação espacial válida, sem transições temporais.", flush=True)
     print(f"[PATCHES] {destino / zipnome}", flush=True)
     return destino / zipnome

@@ -24,7 +24,7 @@ class JobService:
         self.work = self.base / ".burngeoflow"
         self.store = JobStore(self.work / "jobs.sqlite3")
 
-    def criar(self, incendio: int, origem: str, ano: int | None, *, patches: bool = False) -> dict:
+    def criar(self, incendio: int, origem: str, ano: int | None, *, patches: bool = True) -> dict:
         job = self.store.criar(incendio, origem, ano, patches=patches)
         self.despachar()
         return self.store.obter(job["id"])

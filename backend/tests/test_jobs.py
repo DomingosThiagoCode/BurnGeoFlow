@@ -87,6 +87,11 @@ class TestJobsAPI(unittest.TestCase):
                 job = post.json()
                 self.assertEqual(job["status"], "running")
                 self.assertEqual(job["incendio"], 24340828)
+                self.assertTrue(job["patches"])
+                self.assertEqual(client.post("/api/jobs", json={
+                    "id_incendio": 24340999, "patches": False,
+                }).status_code, 400)
+                self.assertEqual(len(client.get("/api/jobs").json()), 1)
                 self.assertEqual(client.get("/api/jobs").json()[0]["id"], job["id"])
                 self.assertEqual(client.get("/api/jobs/"+job["id"]).status_code, 200)
                 self.assertEqual(client.get("/api/jobs/"+job["id"]+"/logs").json()["lines"], [])
@@ -119,7 +124,63 @@ class TestJobsAPI(unittest.TestCase):
                 self.assertTrue(popen.called)
                 args=popen.call_args.args[0]
                 self.assertEqual(args[0], __import__("sys").executable)
+                self.assertIn("--patches", args)
                 self.assertNotIn("shell", popen.call_args.kwargs)
+
+    def test_patches_curtos_worker_real_e_download(self):
+        from io import BytesIO
+        from time import monotonic, sleep
+        from zipfile import ZipFile
+
+        with TemporaryDirectory() as temp:
+            base = Path(temp)
+            ids = [(901, 1), (902, 2)]
+            for id_, n in ids:
+                pasta = base / str(id_) / "dados" / f"estudo_caso_{id_}"
+                pasta.mkdir(parents=True)
+                features = []
+                for i in range(n):
+                    x = -55.99 + .01 * i
+                    features.append({
+                        "type": "Feature",
+                        "geometry": {"type": "Polygon", "coordinates": [[
+                            [-56, -17], [x, -17], [x, -16.99], [-56, -16.99], [-56, -17],
+                        ]]},
+                        "properties": {"data": f"2020-01-0{1+2*i}", "rank": 1,
+                                       "id_incendio": id_},
+                    })
+                (pasta / f"P1_componentes_{id_}.geojson").write_text(
+                    json.dumps({"type": "FeatureCollection", "features": features}),
+                    encoding="utf8",
+                )
+
+            app = criar_app(dados_dir=base)
+            with TestClient(app) as client:
+                pedidos = [client.post("/api/jobs", json={"id_incendio": id_, "origem": "local"})
+                           for id_, _ in ids]
+                for pedido in pedidos:
+                    self.assertEqual(pedido.status_code, 202, pedido.text)
+                jobs = [pedido.json()["id"] for pedido in pedidos]
+                banco = app.state.job_service.store
+                limite = monotonic() + 45
+                while monotonic() < limite:
+                    if all(banco.obter(j)["status"] in ("completed", "failed", "interrupted")
+                           for j in jobs):
+                        break
+                    sleep(.1)
+                lista = {j["id"]: j for j in client.get("/api/jobs").json()}
+                for j, (_, n) in zip(jobs, ids):
+                    logs = client.get(f"/api/jobs/{j}/logs").json()["lines"]
+                    self.assertEqual(lista[j]["status"], "completed", "\n".join(logs))
+                    self.assertTrue(lista[j]["zip_disponivel"])
+                    self.assertFalse(any("[EXEC] tr_igt" in linha for linha in logs))
+                    resposta = client.get(f"/api/jobs/{j}/patches.zip")
+                    self.assertEqual(resposta.status_code, 200)
+                    with ZipFile(BytesIO(resposta.content)) as z:
+                        self.assertIsNone(z.testzip())
+                        manifesto = json.loads(z.read("manifesto.json"))
+                        self.assertEqual(manifesto["datas_p2"], n)
+                        self.assertEqual(manifesto["transicoes_p2"], n-1)
 
     def test_lifespan_avanca_sem_consulta_http(self):
         from time import monotonic, sleep

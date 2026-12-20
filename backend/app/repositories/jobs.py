@@ -145,6 +145,12 @@ class JobStore:
                                   (max(1, min(limite, 100)),)).fetchall()
             return [dict(r) for r in ativos + historico]
 
+    def promover_fila_para_patches(self) -> int:
+        """A fase atual é aquisição; não altera tarefas iniciadas ou históricas."""
+        with self.conexao() as c:
+            return c.execute("""UPDATE jobs SET patches=1
+                                WHERE status='queued' AND patches IS NOT 1""").rowcount
+
     def rodando(self) -> dict | None:
         with self.conexao() as c:
             return self._obj(c.execute("SELECT * FROM jobs WHERE status='running'").fetchone())

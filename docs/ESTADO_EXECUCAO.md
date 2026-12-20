@@ -1,5 +1,14 @@
 # Estado de execução e mapa anti-retrabalho — BurnGeoFlow
 
+## 20/12/2026 · painel exclusivamente de aquisição
+
+Painel e API executam apenas --patches. As tarefas pendentes antigas
+são atualizadas na inicialização; histórico e execução ativa preservados.
+Um evento com data única publica P1/P2, série e manifesto com zero
+transições e campos temporais não aplicáveis. O P2 remoto intermediário
+da aquisição existente não é utilizado no ZIP. O Atlas histórico não
+integra ainda os novos derivados e não é reexecutado pelo painel.
+
 ## 20/12/2026 · fila FIFO operacional
 
 A fila de execução local usa SQLite v2 com backup automático v1, modo patches
