@@ -12,6 +12,7 @@ from shapely.geometry import box, mapping, Polygon
 
 from backend.app.main import criar_app
 from burngeoflow.processamento.patches import exportar
+from burngeoflow.analises.indicadores_patches import VERSAO
 
 
 def publicar(base, id_, grupos):
@@ -68,7 +69,7 @@ class TestAtlasPatches(unittest.TestCase):
                     self.assertIsNone(serie[0]["jaccard_geometrico"])
                     self.assertEqual(client.get(prefix+f"/dates/{m['datas'][-1]}").status_code,200)
                     self.assertEqual(client.get(prefix+"/downloads/series.csv").content,
-                                     (pasta/"indicadores-retro-1"/"serie.csv").read_bytes())
+                                     (pasta/VERSAO/"serie.csv").read_bytes())
                     for dia in m["datas"]:
                         for layer in ("p1","p2"):
                             r=client.get(prefix+f"/dates/{dia}/geometry",params={"layer":layer})
@@ -90,14 +91,40 @@ class TestAtlasPatches(unittest.TestCase):
             meta.pop("sha256_serie")
             m.write_text(json.dumps(meta),encoding="utf8")
             # Simula pacote antigo, sem os novos indicadores auxiliares.
-            shutil.rmtree(pasta/"indicadores-retro-1")
+            shutil.rmtree(pasta/VERSAO)
             # Um pacote produzido na versão anterior mantém a série no ZIP.
             with TestClient(criar_app(dados_dir=base)) as client:
                 self.assertEqual(client.get("/api/events/103/series").status_code,200)
-                self.assertTrue((pasta/"indicadores-retro-1"/"serie.csv").is_file())
+                self.assertTrue((pasta/VERSAO/"serie.csv").is_file())
                 p=pasta/"serie.csv"
                 p.write_bytes(p.read_bytes()+b"\n")
                 self.assertEqual(client.get("/api/events/103/series").status_code,409)
+
+    def test_recalculo_preserva_cache_anterior_sem_readquirir(self):
+        with TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            a, b = box(-56,-17,-55.99,-16.99), box(-56,-17,-55.98,-16.98)
+            pasta = publicar(base, 107, [[a], [b]])
+            p1 = pasta/"P1_componentes_107.geojson"
+            p2 = pasta/"P2_regiao_movel_107.geojson"
+            serie = pasta/"serie.csv"
+            hashes = [sha256(f.read_bytes()).hexdigest() for f in (p1, p2, serie)]
+            anterior = pasta/"indicadores-retro-1"
+            anterior.mkdir()
+            legado = anterior/"indicadores.json"
+            legado.write_text('{"versao":"indicadores-retro-1","marcador":"preservar"}',
+                              encoding="utf8")
+            snapshot = legado.read_bytes()
+            shutil.rmtree(pasta/VERSAO)
+            with TestClient(criar_app(dados_dir=base)) as client:
+                self.assertFalse(client.get("/api/events/107/estado-local").json()["processado"])
+                self.assertEqual(client.get("/api/events/107/series").status_code, 200)
+                self.assertTrue(client.get("/api/events/107/estado-local").json()["processado"])
+                doc = json.loads((pasta/VERSAO/"indicadores.json").read_text())
+                self.assertEqual(doc["versao"], VERSAO)
+                self.assertEqual(len(doc["indicadores"]), 1)
+            self.assertEqual(legado.read_bytes(), snapshot)
+            self.assertEqual([sha256(f.read_bytes()).hexdigest() for f in (p1, p2, serie)], hashes)
 
     def test_fusao_indicadores_retro_e_zip(self):
         with TemporaryDirectory() as tmp:
@@ -107,9 +134,9 @@ class TestAtlasPatches(unittest.TestCase):
             unido = box(-56,-17,-55.96,-16.99)
             pasta = publicar(base,104,[[a,b],[unido]])
             with zipfile.ZipFile(pasta/"BurnGeoFlow_104.zip") as z:
-                self.assertIn("indicadores-retro-1/segmentos.csv",z.namelist())
+                self.assertIn(f"{VERSAO}/segmentos.csv",z.namelist())
                 self.assertIsNone(z.testzip())
-            doc=json.loads((pasta/"indicadores-retro-1"/"indicadores.json").read_text())
+            doc=json.loads((pasta/VERSAO/"indicadores.json").read_text())
             t=doc["transicoes"][0]
             self.assertEqual(t["eventos_convergencia"],1)
             self.assertGreater(t["p2_incremento_ja_queimado_km2"],0)
@@ -152,7 +179,7 @@ class TestAtlasPatches(unittest.TestCase):
             url = "/api/events/106/estado-local"
             with TestClient(criar_app(dados_dir=base)) as client:
                 self.assertTrue(client.get(url).json()["processado"])
-                diretorio = pasta/"indicadores-retro-1"
+                diretorio = pasta/VERSAO
                 shutil.rmtree(diretorio)
                 estado = client.get(url).json()
                 self.assertFalse(estado["processado"])

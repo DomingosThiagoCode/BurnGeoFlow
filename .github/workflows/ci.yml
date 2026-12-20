@@ -63,9 +63,10 @@ jobs:
           from pathlib import Path
           from executar_pipeline import preparar_dados
           from burngeoflow.processamento.patches import exportar
+          from burngeoflow.analises.indicadores_patches import VERSAO
           p1, _, _ = preparar_dados(24340828, Path(".teste-fonte"), None, None, True)
           zip_path = exportar(p1, Path(".teste-retro"), 24340828)
-          doc = json.loads((zip_path.parent/"indicadores-retro-1"/"indicadores.json").read_text())
+          doc = json.loads((zip_path.parent/VERSAO/"indicadores.json").read_text())
           assert len(doc["serie"]) == 57, len(doc["serie"])
           assert len(doc["pontos"]) >= 5
           assert len(doc["transicoes"]) == len(doc["serie"]) - 1

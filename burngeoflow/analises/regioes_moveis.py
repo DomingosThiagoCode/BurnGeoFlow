@@ -41,6 +41,8 @@ CAMPOS_REGIAO = [
     "rank_anterior", "rank_atual", "area_anterior_km2", "area_atual_km2",
     "area_nova_p2_km2", "area_perdida_p2_km2", "incremento_liquido_km2",
     "retencao_area_anterior_pct", "jaccard_geometrico",
+    "metodo_area_intersecao", "excesso_intersecao_original_m2",
+    "deficit_uniao_original_m2",
     "perimetro_anterior_km", "perimetro_atual_km",
     "indice_forma_anterior", "indice_forma_atual", "delta_indice_forma",
     "deslocamento_centroide_km", "azimute_centroide_graus",
@@ -109,15 +111,40 @@ def indicadores_poligono(anterior: Patch, atual: Patch, dias: int) -> dict:
     g0, g1 = anterior.geometria, atual.geometria
     if not (g0.is_valid and g1.is_valid and g0.area > 0 and g1.area > 0):
         raise ValueError("Geometrias devem ser validas, metricas e nao vazias")
+    a0, a1 = g0.area, g1.area
     area_inter = g0.intersection(g1).area
     area_uniao = g0.union(g1).area
+    excesso_inter = max(0.0, area_inter - min(a0, a1))
+    deficit_uniao = max(0.0, max(a0, a1) - area_uniao)
+    metodo_intersecao = "overlay"
+    if excesso_inter or deficit_uniao:
+        # Uma operação overlay pode reordenar vértices/rings e alterar os
+        # últimos bits da soma de área. Quando existe contenção comprovada
+        # pelo predicado topológico, A ∩ B = menor e A ∪ B = maior.
+        # Não ajustar coordenadas nem aumentar tolerâncias (D-013/D-014).
+        menor, maior = (g0, g1) if a0 <= a1 else (g1, g0)
+        if maior.covers(menor):
+            area_inter, area_uniao = menor.area, maior.area
+            metodo_intersecao = "identidade_contencao_verificada"
+        elif excesso_inter > 1e-5 or deficit_uniao > 1e-5:
+            raise ValueError(
+                f"Intersecao impossivel em {anterior.incendio} "
+                f"{anterior.data} rank {anterior.rank} -> "
+                f"{atual.data} rank {atual.rank}: "
+                f"area0={a0:.12f} m², area1={a1:.12f} m², "
+                f"intersecao={area_inter:.12f} m², uniao={area_uniao:.12f} m²; "
+                f"excesso={excesso_inter:.12g} m², "
+                f"deficit={deficit_uniao:.12g} m²; sem contencao comprovada"
+            )
+        else:
+            # Preservar a regra numérica anterior, mas expor o resíduo
+            # para investigação. Não declarar a transição homologada.
+            metodo_intersecao = "overlay_residuo_sem_contencao"
     # Definição comum ao IGT: áreas de diferenças espaciais explícitas.
     # Subtrair áreas totais da interseção pode acumular cancelamento numérico
     # em regiões extensas com inúmeros vértices e anéis pequenos.
     area_nova = g1.difference(g0).area
     area_perdida = g0.difference(g1).area
-    if area_inter > min(g0.area, g1.area) + 1e-5:
-        raise ValueError("Intersecao impossivel")
     minx0, miny0, maxx0, maxy0 = g0.bounds
     minx1, miny1, maxx1, maxy1 = g1.bounds
     n, s = (maxy1-maxy0)/1000, (miny0-miny1)/1000
@@ -130,6 +157,9 @@ def indicadores_poligono(anterior: Patch, atual: Patch, dias: int) -> dict:
         "incremento_liquido_km2": area1-area0,
         "retencao_area_anterior_pct": 100*area_inter/g0.area,
         "jaccard_geometrico": area_inter/area_uniao,
+        "metodo_area_intersecao": metodo_intersecao,
+        "excesso_intersecao_original_m2": excesso_inter,
+        "deficit_uniao_original_m2": deficit_uniao,
         "perimetro_anterior_km": g0.length/1000,
         "perimetro_atual_km": g1.length/1000,
         "indice_forma_anterior": indice_forma_vetorial(g0.area, g0.length),

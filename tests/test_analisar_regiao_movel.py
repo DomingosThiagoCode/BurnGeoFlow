@@ -107,6 +107,32 @@ class MetodologiaTests(unittest.TestCase):
         self.assertEqual(r["retencao_area_anterior_pct"], 25)
         self.assertTrue(r["lacuna_temporal"])
 
+    def test_contencao_area_grande_sem_falso_erro_numerico(self):
+        # Mesmo conjunto geométrico na interseção, mas o overlay GEOS pode
+        # reordenar anéis e alterar os últimos bits da área.
+        g0 = Point(12345.6789, 9876.54321).buffer(100000, quad_segs=100)
+        g1 = Point(12345.6789, 9876.54321).buffer(100001, quad_segs=100)
+        self.assertTrue(g1.covers(g0))
+        r = indicadores_poligono(patch("2020-01-01", 1, g0),
+                                  patch("2020-01-02", 1, g1), 1)
+        self.assertAlmostEqual(r["retencao_area_anterior_pct"], 100, places=10)
+        self.assertAlmostEqual(r["jaccard_geometrico"], g0.area/g1.area, places=12)
+        self.assertEqual(r["area_perdida_p2_km2"], 0)
+        if g0.intersection(g1).area > g0.area or g0.union(g1).area < g1.area:
+            self.assertEqual(r["metodo_area_intersecao"], "identidade_contencao_verificada")
+            self.assertGreater(max(r["excesso_intersecao_original_m2"],
+                                   r["deficit_uniao_original_m2"]), 0)
+
+    def test_area_intersecao_sem_contencao_e_preservada(self):
+        a = patch("2020-01-01", 1, box(0, 0, 1000, 1000))
+        b = patch("2020-01-02", 1, box(500, 0, 1500, 1000))
+        r = indicadores_poligono(a, b, 1)
+        self.assertEqual(r["metodo_area_intersecao"], "overlay")
+        self.assertEqual(r["retencao_area_anterior_pct"], 50)
+        self.assertAlmostEqual(r["jaccard_geometrico"], 1/3)
+        self.assertEqual(r["area_nova_p2_km2"], .5)
+        self.assertEqual(r["area_perdida_p2_km2"], .5)
+
     def test_intervalo_invalido_rejeitado(self):
         a = patch("2020-01-01", 1, box(0, 0, 1000, 1000))
         with self.assertRaisesRegex(ValueError, "positivo"):

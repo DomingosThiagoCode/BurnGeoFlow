@@ -23,7 +23,7 @@ from burngeoflow.analises.incrementos import calcular_incremento
 from burngeoflow.analises.tr_igt import comparar_linhas, direcoes_reducao
 from burngeoflow.processamento.medida import area
 
-VERSAO = "indicadores-retro-1"
+VERSAO = "indicadores-retro-2"
 _LOCK = RLock()
 
 
@@ -45,7 +45,7 @@ def calcular(p1, p2, serie):
         props = f["properties"]
         d, r = props["data"], int(props["rank_global"])
         g = shape(f["geometry"])
-        if d in ranks or int(props["id_incendio"]) != evento or not g.equals(originais[d, r]):
+        if d in ranks or int(props["id_incendio"]) != evento or not (g.equals_exact(originais[d, r], 0) or g.equals(originais[d, r])):
             raise ValueError("P2 não coincide com o componente P1 publicado")
         if int(linhas[d]["rank_p2"]) != r:
             raise ValueError("Rank P2 diverge da série")
