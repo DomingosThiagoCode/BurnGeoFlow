@@ -6,7 +6,7 @@ import {
   Database, LoaderCircle, Play, RefreshCw, Terminal, Square,
 } from "lucide-react";
 import {
-  criarJob, listarJobs, logsJob, interromperJob, type ExecucaoJob, type OrigemJob,
+  criarJob, listarJobs, logsJob, interromperJob, estadoLocal, type ExecucaoJob, type OrigemJob,
 } from "../services/jobs";
 import { BASE_API } from "../services/api";
 
@@ -31,6 +31,7 @@ const ESTADOS_ATIVOS = new Set(["queued", "running"]);
 export function JobsPanel({ eventoId, onConcluiu, onAbrirEvento, abertoInicial = false, onStatusAtivo }: Props) {
   const [expanded, setExpanded] = useState(abertoInicial);
   const [idDigitado, setIdDigitado] = useState("");
+  const [idProcessado, setIdProcessado] = useState<number | null>(null);
   const [origem, setOrigem] = useState<OrigemJob>("auto");
   const [ano, setAno] = useState("");
   const [jobs, setJobs] = useState<ExecucaoJob[]>([]);
@@ -129,6 +130,22 @@ export function JobsPanel({ eventoId, onConcluiu, onAbrirEvento, abertoInicial =
     };
   }, [expanded, selecionado, logAberto]);
 
+  // O histórico da fila pode ter sido limpo: consultar os próprios produtos.
+  const idConsulta = Number(idDigitado.trim());
+  const ultimaTarefa = jobs.find(j => j.incendio === idConsulta);
+  const assinaturaTarefa = ultimaTarefa ? ultimaTarefa.id + ":" + ultimaTarefa.status : "";
+  useEffect(() => {
+    setIdProcessado(null);
+    if (!expanded || !Number.isSafeInteger(idConsulta) || idConsulta <= 0) return;
+    const ctrl = new AbortController();
+    const timer = window.setTimeout(() => {
+      estadoLocal(idConsulta, ctrl.signal).then(v => {
+        if (!ctrl.signal.aborted && v.processado) setIdProcessado(idConsulta);
+      }).catch(() => undefined);
+    }, 300);
+    return () => { window.clearTimeout(timer); ctrl.abort(); };
+  }, [expanded, idConsulta, assinaturaTarefa]);
+
   const atual = jobs.find(j => j.id === selecionado) ?? null;
   const jobAtivo = jobs.find(j => j.status === "running");
   const pendentes = jobs.filter(j => j.status === "queued");
@@ -219,6 +236,7 @@ export function JobsPanel({ eventoId, onConcluiu, onAbrirEvento, abertoInicial =
             <input id="job-fire-id" required inputMode="numeric"
               value={idDigitado} onChange={e => setIdDigitado(e.target.value)}
               placeholder="Ex.: 24340828"/>
+            {idProcessado === idConsulta && <span className="processed-badge" role="status"><CheckCircle2 size={13}/> Já processado</span>}
           </div>
           <div className="jobs-form-field">
             <label htmlFor="job-origin">Origem dos dados</label>

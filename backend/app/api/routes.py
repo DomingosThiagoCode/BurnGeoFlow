@@ -33,6 +33,12 @@ def eventos(r: RepositorioEventos = Depends(repo)):
     return [{"id_incendio": n} for n in r.listar()]
 
 
+@router.get("/events/{incendio}/estado-local")
+def estado_local(incendio: int, r: RepositorioEventos = Depends(repo)):
+    """Indicação leve de publicação existente, sem recalcular."""
+    return r.estado_local(incendio)
+
+
 @router.get("/events/{incendio}/pipeline-status")
 def progresso_pipeline(incendio: int, r: RepositorioEventos = Depends(repo)):
     """Diagnóstico de checkpoints, inclusive para eventos incompletos.

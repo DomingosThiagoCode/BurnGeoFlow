@@ -119,6 +119,42 @@ class RepositorioEventos:
             })
         return arquivos
 
+    def estado_local(self, incendio: int) -> dict:
+        """Identifica produtos já publicados, sem executar a análise ou o GEE."""
+        from burngeoflow.analises.indicadores_patches import VERSAO
+
+        arquivos = self.arquivos(incendio)
+        estado = {k: arquivos[k].is_file() for k in ("p1", "p2", "serie")}
+        estado.update(patches="manifesto_patches" in arquivos, processado=False)
+        if not estado["patches"]:
+            return estado
+        pasta = arquivos["raiz"] / VERSAO
+        if not all((pasta / nome).is_file() for nome in (
+            "indicadores.json", "serie.csv", "transicoes.csv", "indicadores.csv",
+        )):
+            return estado
+        try:
+            meta = _json_obj(arquivos["manifesto_patches"])
+            doc = _json_obj(pasta / "indicadores.json")
+            assinatura = {k: meta[k] for k in ("sha256_p1", "sha256_p2")}
+            assinatura["sha256_serie"] = _hash_arquivo(arquivos["serie"])
+            # Estado de publicação, não uma homologação científica. Não
+            # recalcular indicadores nem reler as geometrias no catálogo.
+            estado["processado"] = (
+                meta.get("id_incendio") == incendio
+                and meta.get("versao") == "patches-retro-1"
+                and doc.get("id_incendio") == incendio
+                and doc.get("versao") == VERSAO
+                and doc.get("assinatura") == assinatura
+                and len(doc.get("serie", [])) == meta.get("datas_p1")
+                and bool(doc.get("serie"))
+                and (not meta.get("sha256_serie")
+                     or meta["sha256_serie"] == assinatura["sha256_serie"])
+            )
+        except (OSError, ValueError, KeyError, TypeError, DadosInconsistentes):
+            pass
+        return estado
+
     def _patches(self, arquivos: dict[str, Path], incendio: int) -> tuple[dict, list[dict]]:
         """Valida a publicação atual, sem importar tabelas antigas."""
         try:

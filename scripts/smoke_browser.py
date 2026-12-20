@@ -87,7 +87,7 @@ def responder_api(route):
                  "eventos":[{"id":EVENTO,"ano":2020,"registros_na_aoi":947,
                  "registros_totais":None,"datas_distintas":57,"primeira_data":DATAS[0],
                  "ultima_data":DATAS[-1],"dias_periodo":3,"lacunas":0,
-                 "local":{"p1":True,"p2":True,"serie":True}}] +
+                 "local":{"p1":True,"p2":True,"serie":True,"patches":True,"processado":True}}] +
                  [{"id":24000000+i,"ano":2020,"registros_na_aoi":900-i*50,
                    "registros_totais":None,"datas_distintas":50-i,
                    "primeira_data":DATAS[0],"ultima_data":DATAS[-1],
@@ -113,6 +113,8 @@ def responder_api(route):
     elif caminho.startswith("/api/jobs/") and caminho.endswith("/interromper"):
         dados = next(j for j in JOBS if j["id"] == caminho.split("/")[3])
         dados["status"] = "interrupted"
+    elif caminho.endswith("/estado-local"):
+        dados = {"processado": evento == EVENTO}
     elif caminho.endswith("/overview"):
         dados = resumo(evento)
         if evento == PATCH_EVENTO:
@@ -244,6 +246,8 @@ def testar() -> None:
             page.get_by_role("button", name="Buscar incêndios").click()
             page.locator(".catalog-table").get_by_text(str(EVENTO)+" / 2020", exact=True).wait_for()
             assert page.locator(".catalog-table tbody tr").count()==5
+            page.locator(".catalog-table").get_by_text("Já processado", exact=True).wait_for()
+            assert page.locator(".catalog-table").get_by_text("Já processado", exact=True).count() == 1
             page.get_by_role("button", name="Próxima página").click()
             page.get_by_text("Página 2 de 2").wait_for()
             assert page.locator(".catalog-table tbody tr").count()==3
@@ -266,6 +270,8 @@ def testar() -> None:
             page.get_by_label("ID GlobFire").wait_for()
             assert page.locator("#processamento input[type=checkbox]").count() == 0
             page.get_by_text("Fila automática", exact=False).wait_for()
+            page.get_by_label("ID GlobFire").fill(str(EVENTO))
+            page.get_by_text("Já processado", exact=True).wait_for()
             page.get_by_label("ID GlobFire").fill(str(OUTRO_EVENTO))
             page.get_by_role("button", name="Adicionar à fila").click()
             page.get_by_text("1º na fila", exact=True).wait_for()

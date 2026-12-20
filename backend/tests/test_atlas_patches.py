@@ -144,3 +144,23 @@ class TestAtlasPatches(unittest.TestCase):
             self.assertAlmostEqual(sum(p.area for p in func(geom,descartar_sem_area=True)),geom.area)
             with self.assertRaises(ValueError):
                 func(geom)
+
+    def test_estado_local_identifica_sem_recalcular(self):
+        with TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            pasta = publicar(base, 106, [[box(-56,-17,-55.99,-16.99)]])
+            url = "/api/events/106/estado-local"
+            with TestClient(criar_app(dados_dir=base)) as client:
+                self.assertTrue(client.get(url).json()["processado"])
+                diretorio = pasta/"indicadores-retro-1"
+                shutil.rmtree(diretorio)
+                estado = client.get(url).json()
+                self.assertFalse(estado["processado"])
+                self.assertTrue(estado["patches"])
+                self.assertFalse(diretorio.exists())
+                self.assertFalse(client.get("/api/events/107/estado-local").json()["processado"])
+                self.assertEqual(client.get("/api/events/106/series").status_code, 200)
+                self.assertTrue(client.get(url).json()["processado"])
+                serie = pasta/"serie.csv"
+                serie.write_bytes(serie.read_bytes()+b"\n")
+                self.assertFalse(client.get(url).json()["processado"])
