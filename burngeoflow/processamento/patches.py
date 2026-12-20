@@ -210,6 +210,7 @@ def exportar(fonte: Path, raiz: Path, incendio: int):
             sha256_fonte=assinatura,
             sha256_p1=_hash(p1),
             sha256_p2=_hash(p2),
+            sha256_serie=_hash(serie),
             datas_p1=len(dias),
             datas_p2=n,
             inicio_p2=min(selecao),

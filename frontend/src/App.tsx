@@ -9,6 +9,7 @@ import { ScientificPanels, type AbaCientifica } from "./components/ScientificPan
 // Só importa MapLibre e WebGL quando o usuário solicita o mapa.
 const MapPanel = lazy(() => import("./components/MapPanel").then(m => ({default: m.MapPanel})));
 import { CatalogoPanel } from "./components/CatalogoPanel";
+import { PatchPanels } from "./components/PatchPanels";
 import { JobsPanel } from "./components/JobsPanel";
 import {
   BASE_API, carregarAnalise, carregarGeometria, carregarResumo, carregarSerie, carregarTransicoes,
@@ -61,6 +62,8 @@ function Kpi({
 export default function App() {
   const [lista, setLista] = useState<EventoListado[]>([]);
   const [id, setId] = useState<number | null>(null);
+  const idAtual = useRef(id);
+  idAtual.current = id;
   const [revisao, setRevisao] = useState(0);
   const [buscaId, setBuscaId] = useState("");
   const [buscando, setBuscando] = useState(true);
@@ -188,7 +191,7 @@ export default function App() {
   useEffect(() => {
     if (id === null || vista !== "atlas" || carregandoEvento || resumo?.id_incendio !== id
         || (aba !== "movimento" && aba !== "direcoes" && aba !== "forma")
-        || analise !== null) return;
+        || analise !== null || resumo.metodologia === "patches-retro-1") return;
     const ctrl = new AbortController();
     setCarregandoAnalise(true);
     setErroAnalise(null);
@@ -269,11 +272,12 @@ export default function App() {
     [transicoes, data],
   );
   const preliminar = preliminares.find(r => r.data === data);
-  const areaP1 = numero(linha, "area_total_laea_km2") ?? preliminar?.area_p1_atributo_km2 ?? null;
-  const areaP2 = numero(linha, "p2_area_laea_km2") ?? preliminar?.area_p2_atributo_km2 ?? null;
+  const patchesAtuais = resumo?.metodologia === "patches-retro-1";
+  const areaP1 = numero(linha, patchesAtuais ? "total_km2" : "area_total_laea_km2") ?? preliminar?.area_p1_atributo_km2 ?? null;
+  const areaP2 = numero(linha, patchesAtuais ? "p2_km2" : "p2_area_laea_km2") ?? preliminar?.area_p2_atributo_km2 ?? null;
   const dominancia = areaP1 !== null && areaP2 !== null && areaP1 > 0
     ? 100 * areaP2 / areaP1 : null;
-  const patches = numero(linha, "numero_patches") ?? preliminar?.numero_patches ?? null;
+  const patches = numero(linha, patchesAtuais ? "patches" : "numero_patches") ?? preliminar?.numero_patches ?? null;
 
 
   function escolherId(evento: FormEvent<HTMLFormElement>) {
@@ -314,11 +318,21 @@ export default function App() {
   }
 
   const aoConcluirJob = useCallback((incendio: number) => {
-    cache.current.clear();
-    setId(incendio);
-    setRevisao(n => n + 1);
+    if (idAtual.current === incendio) {
+      cache.current.clear();
+      setRevisao(n => n + 1);
+    }
+    setId(prev => prev ?? incendio);
     atualizarLista();
   }, [atualizarLista]);
+
+  function abrirEvento(incendio: number) {
+    cache.current.clear();
+    setId(incendio);
+    setRevisao(n => n+1);
+    atualizarLista();
+    navegar("atlas","geral");
+  }
 
   const segmentoTR = useMemo(() => {
     if(!destaqueTR||!analise?.disponivel)return null;
@@ -434,7 +448,7 @@ export default function App() {
               <span className="workspace-stamp">GLOBFIRE V2 <b>·</b> DADOS HISTÓRICOS</span>
               <button className="secondary-button" type="button"
                 aria-label="Atualizar lista de eventos"
-                onClick={() => atualizarLista()}><RefreshCw size={16}/> Atualizar</button>
+                onClick={() => {cache.current.clear();setRevisao(n=>n+1);atualizarLista();}}><RefreshCw size={16}/> Atualizar</button>
             </div>
           </div>
 
@@ -443,11 +457,11 @@ export default function App() {
             <CatalogoPanel abertoInicial />
           </div>
           <div id="processamento" className="workspace-module" hidden={vista!=="jobs"}>
-            <p className="module-description">Adicione IDs à fila e baixe P1/P2 prontos para o QGIS. Nenhuma análise científica histórica é executada aqui.</p>
-            <JobsPanel eventoId={id} onConcluiu={aoConcluirJob} abertoInicial onStatusAtivo={aoStatusJob}/>
+            <p className="module-description">Processe os IDs em fila; abra o evento no Atlas ou baixe os patches para o QGIS.</p>
+            <JobsPanel eventoId={id} onConcluiu={aoConcluirJob} onAbrirEvento={abrirEvento} abertoInicial onStatusAtivo={aoStatusJob}/>
           </div>
           {vista==="atlas" && <>
-          <p className="module-description">Atlas histórico: os resultados exibidos aqui não são os novos arquivos P1/P2 exportados. Para a fase atual da pesquisa, use Processamento.</p>
+          
           <section className="atlas-event-toolbar" aria-label="Gerenciamento do incêndio">
             <div className="atlas-event-current">
               <label htmlFor="event-select" className="form-label">Incêndio ativo</label>
@@ -508,6 +522,11 @@ export default function App() {
                 </span>
               </div>
 
+              {patchesAtuais ? <div className="patch-context">
+                <strong>Metodologia atual</strong> · WGS84 · P1 conectado · P2 retrospectivo
+                {resumo.total_datas === 1 ? " · Uma observação, sem transições" :
+                  " · P2: " + resumo.datas_p2 + " observações"}
+              </div> : <div className="patch-context patch-context-legacy">Produto histórico: não corresponde à metodologia atual.</div>}
               {!resumo.tem_series && <div role="status" className="map-warning">Análise científica ainda indisponível. Valores preliminares dos atributos GeoJSON (não LAEA). {Object.entries(etapasParciais).map(([k,v])=>k+": "+v).join(" · ")}</div>}
               <div className="kpi-grid">
                 <Kpi rotulo="Área acumulada (P1)"
@@ -574,6 +593,7 @@ export default function App() {
                       mapaBase={mapaBase} destaque={segmentoTR}/>
                   </Suspense>
                 </>}
+                {patchesAtuais && !linha?.p2_km2 && <p className="muted">P2 ainda não existe nesta data: a linhagem começa em {resumo.inicio_p2}.</p>}
                 <div className="map-footer">
                   <p>Geometrias originais em EPSG:4326. Contatos e incrementos não representam frentes ativas do fogo.</p>
                   {segmentoTR&&<button type="button" className="secondary-button compact"
@@ -618,7 +638,7 @@ export default function App() {
                 </div>
                 {p1Ativo && p1?.features.length ? (
                   <div className="table-scroll"><table>
-                    <thead><tr><th>Rank</th><th>Data</th><th>Área GEE</th></tr></thead>
+                    <thead><tr><th>Rank</th><th>Data</th><th>{patchesAtuais ? "Área WGS84" : "Área GEE"}</th></tr></thead>
                     <tbody>{p1.features.slice().sort(
                       (a,b)=>Number(a.properties.rank ?? 0)-Number(b.properties.rank ?? 0)
                     ).slice(0,100).map((f,i)=><tr key={i}>
@@ -725,12 +745,14 @@ export default function App() {
                 </aside>
               </div>
               </>}
-              {aba !== "geral" && <ScientificPanels key={id + ":" + revisao}
+              {aba !== "geral" && (patchesAtuais ?
+                <PatchPanels aba={aba} serie={serie} resumo={resumo} dia={data} selecionarData={setData}/> :
+                <ScientificPanels key={id + ":" + revisao}
                 aba={aba} serie={serie} transicoes={transicoes}
                 dia={data} selecionarData={setData}
                 mostrarSegmento={abrirSegmento}
                 analise={analise} carregando={carregandoAnalise}
-                erro={erroAnalise}/>}
+                erro={erroAnalise}/>)}
               </div>
             </>
           )}

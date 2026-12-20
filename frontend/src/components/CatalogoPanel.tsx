@@ -6,7 +6,7 @@ import { Search, ChevronDown, Globe2, ChevronLeft, ChevronRight } from "lucide-r
 import { BASE_API } from "../services/api";
 import { criarJob } from "../services/jobs";
 
-type Evento = {id:number; ano:number; registros_na_aoi:number; registros_totais:number|null; datas_distintas:number; primeira_data:string; ultima_data:string; dias_periodo:number; lacunas:number; local:{p1:boolean;p2:boolean;serie:boolean}};
+type Evento = {id:number; ano:number; registros_na_aoi:number; registros_totais:number|null; datas_distintas:number; primeira_data:string; ultima_data:string; dias_periodo:number; lacunas:number; local:{p1:boolean;p2:boolean;serie:boolean;patches?:boolean}};
 type Resultado = {origem:string; consultado_utc:string; inicio_efetivo:string; fim_efetivo:string; eventos:Evento[]};
 type RegioesDisponiveis = {
   biomas: string[]; pais: string; ufs: {codigo: string; nome: string}[];
@@ -198,7 +198,7 @@ export function CatalogoPanel({ abertoInicial = false }: { abertoInicial?: boole
           {" "}{linhas.length?inicioPagina+1:0}–{Math.min(inicioPagina+tamanhoPagina,linhas.length)} exibidos
         </p>
         {!linhas.length?<p>Nenhum evento encontrado.</p>:<div style={{overflowX:"auto"}}><table className="catalog-table"><thead><tr>{["ID / ano","Registros na região","Total ID/ano","Datas / lacunas","Primeira / última","Dias","Local","Ações"].map(t=><th key={t}>{t}</th>)}</tr></thead><tbody>
-          {visiveis.map(e=><tr key={e.ano+":"+e.id}><td>{e.id} / {e.ano}</td><td>{e.registros_na_aoi}</td><td>{e.registros_totais??"Não consultado"}</td><td>{e.datas_distintas} / {e.lacunas}</td><td>{e.primeira_data} / {e.ultima_data}</td><td>{e.dias_periodo}</td><td>{e.local.serie?"Análise disponível":e.local.p1&&e.local.p2?"P1/P2":e.local.p1?"P1":e.local.p2?"P2":"Não localizado"}</td><td><button className="secondary-button" disabled={busy} onClick={()=>void total(e)}>Ver total</button> <button className="secondary-button" disabled={busy} onClick={()=>void processar(e)}>Baixar patches</button></td></tr>)}
+          {visiveis.map(e=><tr key={e.ano+":"+e.id}><td>{e.id} / {e.ano}</td><td>{e.registros_na_aoi}</td><td>{e.registros_totais??"Não consultado"}</td><td>{e.datas_distintas} / {e.lacunas}</td><td>{e.primeira_data} / {e.ultima_data}</td><td>{e.dias_periodo}</td><td>{e.local.patches?"Patches prontos":e.local.serie?"Análise histórica":e.local.p1&&e.local.p2?"P1/P2":e.local.p1?"P1":e.local.p2?"P2":"Não localizado"}</td><td><button className="secondary-button" disabled={busy} onClick={()=>void total(e)}>Ver total</button> <button className="secondary-button" disabled={busy} onClick={()=>void processar(e)}>Baixar patches</button></td></tr>)}
         </tbody></table></div>}
         {linhas.length>0&&<nav className="catalog-pagination" aria-label="Paginação dos incêndios">
           <button type="button" className="secondary-button"

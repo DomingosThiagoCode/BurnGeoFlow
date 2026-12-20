@@ -7,7 +7,7 @@ from typing import Literal
 import logging
 
 from fastapi import APIRouter, Depends, Query, Request
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, StreamingResponse, JSONResponse
 
 from backend.app.core.errors import EventoNaoEncontrado
 from backend.app.repositories.eventos import RepositorioEventos
@@ -88,6 +88,9 @@ def geometria(
     etag = '"' + sha256(
         f"{manifesto['sha256']}:{layer}:{dia}".encode("ascii")
     ).hexdigest() + '"'
+    if pasta is None:
+        return JSONResponse({"type": "FeatureCollection", "features": []}, media_type="application/geo+json",
+                            headers={"ETag": etag, "Cache-Control": "private, no-cache"})
     return StreamingResponse(
         IndiceGeoJSON.iterar_geojson(pasta, dia),
         media_type="application/geo+json",

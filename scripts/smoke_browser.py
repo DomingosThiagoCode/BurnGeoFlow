@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "frontend" / "dist"
 EVENTO = 24340828
 OUTRO_EVENTO = 24194371
+PATCH_EVENTO = 24777166
 DATAS = ["2020-09-10", "2020-09-11", "2020-09-12"]
 JOBS = []
 
@@ -69,7 +70,7 @@ def responder_api(route):
     caminho = uri.path
     evento = int(caminho.split("/")[3]) if caminho.startswith("/api/events/") else EVENTO
     if caminho == "/api/events":
-        dados = [{"id_incendio": EVENTO}, {"id_incendio": OUTRO_EVENTO}]
+        dados = [{"id_incendio": EVENTO}, {"id_incendio": OUTRO_EVENTO}, {"id_incendio": PATCH_EVENTO}]
     elif caminho == "/api/catalogo/regioes":
         dados = {"biomas":["Pantanal","Amazônia","Cerrado","Caatinga","Mata Atlântica","Pampa"],
                  "pais":"Brasil",
@@ -114,6 +115,11 @@ def responder_api(route):
         dados["status"] = "interrupted"
     elif caminho.endswith("/overview"):
         dados = resumo(evento)
+        if evento == PATCH_EVENTO:
+            dados.update(datas=DATAS[:1], periodo_fim=DATAS[0], total_datas=1,
+                         metodologia="patches-retro-1", exportacao_id="3"*32,
+                         datas_p2=1, inicio_p2=DATAS[0], tem_transicoes=False,
+                         status_cientifico="patches_exportados")
     elif caminho.endswith("/series"):
         dados = [{
             "id_incendio": str(evento), "data": d,
@@ -124,6 +130,11 @@ def responder_api(route):
             "dominancia_maior_patch_pct": "80",
             "indice_forma_medio_ponderado_area": "1.5",
         } for i, d in enumerate(DATAS)]
+        if evento == PATCH_EVENTO:
+            dados = [{"id_incendio":str(evento), "data":DATAS[0], "patches":"1",
+                      "total_km2":"0.213858", "maior_km2":"0.213858",
+                      "rank_p2":"1", "p2_km2":"0.213858", "dias":"",
+                      "nova_p2_km2":"", "incorporada_km2":"", "perda_p2_km2":""}]
     elif caminho.endswith("/analysis"):
         nomes = ("centroide", "norte", "sul", "leste", "oeste")
         dados = {
@@ -248,7 +259,7 @@ def testar() -> None:
             page.get_by_role("heading", name="Processamento de eventos").wait_for()
             page.get_by_label("ID GlobFire").wait_for()
             assert page.locator("#processamento input[type=checkbox]").count() == 0
-            page.get_by_text("Um evento com data única", exact=False).wait_for()
+            page.get_by_text("Fila automática", exact=False).wait_for()
             page.get_by_label("ID GlobFire").fill(str(OUTRO_EVENTO))
             page.get_by_role("button", name="Adicionar à fila").click()
             page.get_by_text("1º na fila", exact=True).wait_for()
@@ -365,6 +376,29 @@ def testar() -> None:
                 assert "112" not in page.locator(".kpi-card").first.inner_text()
                 assert page.evaluate("window.location.hash") == hash_anterior
             assert not errors, f"Falhas JavaScript nas novas abas: {errors}"
+            # Uma exportação concluída entra no Atlas sem a análise legada.
+            JOBS.insert(0, {"id":"3"*32,"incendio":PATCH_EVENTO,"origem":"auto",
+                "ano":2020,"patches":True,"zip_disponivel":True,"status":"completed",
+                "pid":None,"created_at":"2020-12-31T00:00:00Z","started_at":None,
+                "finished_at":None,"heartbeat_at":None,"exit_code":0,"error":None})
+            barra.get_by_role("button", name="Processamento").click()
+            page.get_by_role("button", name="Abrir no Atlas", exact=True).wait_for()
+            assert page.locator(".job-logs").count() == 0
+            page.get_by_role("button", name="Abrir no Atlas", exact=True).click()
+            page.locator(".event-identifier").get_by_text(f"Evento {PATCH_EVENTO}",exact=True).wait_for()
+            page.get_by_text("Metodologia atual",exact=True).wait_for()
+            assert "0,21" in page.locator(".kpi-card").first.inner_text()
+            page.get_by_role("tab",name="Paisagem").click()
+            page.get_by_role("heading",name="Paisagem e componentes").wait_for()
+            page.get_by_text("Uma observação permite caracterizar",exact=False).wait_for()
+            page.get_by_role("tab",name="Expansão").click()
+            page.get_by_text("Sem transições: o incêndio possui uma única data.",exact=True).wait_for()
+            page.get_by_role("tab",name="Forma").click()
+            page.get_by_text("Os indicadores específicos de TR/IGT",exact=False).wait_for()
+            assert not any(f"/api/events/{PATCH_EVENTO}/analysis" in url for url in assets)
+            assert not errors, errors
+            page.get_by_label("Incêndio ativo",exact=True).select_option(str(EVENTO))
+            page.get_by_role("heading",name="Forma e deformação").wait_for()
             page.set_viewport_size({"width": 390, "height": 840})
             assert page.get_by_label("Incêndio ativo", exact=True).is_visible()
             assert page.get_by_label("Consultar outro ID").is_visible()

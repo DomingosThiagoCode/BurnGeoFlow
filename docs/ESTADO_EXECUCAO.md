@@ -1,5 +1,15 @@
 # Estado de execução e mapa anti-retrabalho — BurnGeoFlow
 
+## 20/12/2026 · exportações atuais visíveis no Atlas
+
+O repositório de leitura seleciona a publicação de patches mais recente
+por ID, sem misturar tabelas históricas. O mapa e as análises de paisagem
+e expansão leem a série WGS84; as abas TR/IGT/forma indicam indisponibilidade
+quando a metodologia atual ainda não gerou esses produtos. O painel
+organiza fila, histórico recente, ações de abrir/baixar e logs sob demanda.
+O usuário confirmou aquisição GEE real de 24777166 com código 0; os
+ZIPs fornecidos de 24777166 e 24777162 contêm uma observação cada.
+
 ## 20/12/2026 · aquisição remota exclusivamente P1 no fluxo de patches
 
 A CLI --patches solicita somente P1 remoto, nos modos interativo, lote

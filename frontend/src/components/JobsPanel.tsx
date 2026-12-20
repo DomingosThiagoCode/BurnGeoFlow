@@ -2,7 +2,7 @@ import {
   type FormEvent, useCallback, useEffect, useRef, useState,
 } from "react";
 import {
-  Activity, AlertCircle, CheckCircle2, ChevronDown, Clock3,
+  Activity, CheckCircle2, ChevronDown, Clock3, ArrowDownToLine, Map as MapIcon,
   Database, LoaderCircle, Play, RefreshCw, Terminal, Square,
 } from "lucide-react";
 import {
@@ -13,6 +13,7 @@ import { BASE_API } from "../services/api";
 type Props = {
   eventoId: number | null;
   onConcluiu: (idIncendio: number) => void;
+  onAbrirEvento: (idIncendio: number) => void;
   abertoInicial?: boolean;
   onStatusAtivo?: (ativo: boolean) => void;
 };
@@ -27,13 +28,15 @@ const NOMES: Record<ExecucaoJob["status"], string> = {
 
 const ESTADOS_ATIVOS = new Set(["queued", "running"]);
 
-export function JobsPanel({ eventoId, onConcluiu, abertoInicial = false, onStatusAtivo }: Props) {
+export function JobsPanel({ eventoId, onConcluiu, onAbrirEvento, abertoInicial = false, onStatusAtivo }: Props) {
   const [expanded, setExpanded] = useState(abertoInicial);
   const [idDigitado, setIdDigitado] = useState("");
   const [origem, setOrigem] = useState<OrigemJob>("auto");
   const [ano, setAno] = useState("");
   const [jobs, setJobs] = useState<ExecucaoJob[]>([]);
   const [selecionado, setSelecionado] = useState<string | null>(null);
+  const [historicoAberto, setHistoricoAberto] = useState(false);
+  const [logAberto, setLogAberto] = useState(false);
   const [linhas, setLinhas] = useState<string[]>([]);
   const [truncado, setTruncado] = useState(false);
   const [criando, setCriando] = useState(false);
@@ -42,6 +45,7 @@ export function JobsPanel({ eventoId, onConcluiu, abertoInicial = false, onStatu
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const ultimoEstado = useRef(new Map<string, string>());
+  const jaConsultou = useRef(false);
   const callback = useRef(onConcluiu);
   callback.current = onConcluiu;
 
@@ -55,18 +59,19 @@ export function JobsPanel({ eventoId, onConcluiu, abertoInicial = false, onStatu
     for (const job of resposta) {
       const anterior = ultimoEstado.current.get(job.id);
       if (
-        anterior && ESTADOS_ATIVOS.has(anterior)
+        (anterior ? ESTADOS_ATIVOS.has(anterior) : jaConsultou.current)
         && job.status === "completed"
       ) {
-        if (!job.zip_disponivel) callback.current(job.incendio);
+        callback.current(job.incendio);
         setAviso(
-          job.zip_disponivel ? "Patches prontos. Baixe o ZIP no histórico da tarefa." :
+          job.zip_disponivel ? "ID " + job.incendio + " pronto. Abra no Atlas ou baixe o ZIP." :
           "Pipeline do incêndio " + job.incendio
           + " concluído. Resultados atualizados.",
         );
       }
       ultimoEstado.current.set(job.id, job.status);
     }
+    jaConsultou.current = true;
     setJobs(resposta);
     setSelecionado((prev) => resposta.some(j => j.id === prev) ? prev : resposta[0]?.id ?? null);
   }, []);
@@ -100,7 +105,7 @@ export function JobsPanel({ eventoId, onConcluiu, abertoInicial = false, onStatu
   }, [atualizar]);
 
   useEffect(() => {
-    if (!expanded || !selecionado) return;
+    if (!expanded || !selecionado || !logAberto) return;
     setLinhas([]);
     setTruncado(false);
     const ctrl = new AbortController();
@@ -122,7 +127,7 @@ export function JobsPanel({ eventoId, onConcluiu, abertoInicial = false, onStatu
       ctrl.abort();
       window.clearInterval(intervalo);
     };
-  }, [expanded, selecionado]);
+  }, [expanded, selecionado, logAberto]);
 
   const atual = jobs.find(j => j.id === selecionado) ?? null;
   const jobAtivo = jobs.find(j => j.status === "running");
@@ -170,7 +175,9 @@ export function JobsPanel({ eventoId, onConcluiu, abertoInicial = false, onStatu
       };
       const novo = await criarJob(req);
       ultimoEstado.current.set(novo.id, novo.status);
+      if (novo.status === "completed") callback.current(novo.incendio);
       setSelecionado(novo.id);
+      setLogAberto(false);
       setExpanded(true);
       setAviso(novo.status === "queued"
         ? "ID " + novo.incendio + " adicionado à fila. Começará automaticamente quando chegar sua vez."
@@ -195,7 +202,7 @@ export function JobsPanel({ eventoId, onConcluiu, abertoInicial = false, onStatu
       >
         <div className="jobs-head-icon"><Database size={20}/></div>
         <span className="jobs-head-copy">
-          <strong>Exportar patches para QGIS</strong>
+          <strong>Processamento de patches</strong>
           <small>
             P1 conectado por borda/vértice · P2 retrospectivo a partir do maior patch final
           </small>
@@ -238,62 +245,67 @@ export function JobsPanel({ eventoId, onConcluiu, abertoInicial = false, onStatu
           </button>
         </form>
 
-        <p className="jobs-warning"><Clock3 size={15}/> Um ID por vez. Os próximos iniciam automaticamente, na ordem de chegada, mesmo com o navegador fechado. Mantenha o servidor Python ligado.</p>
-        <p className="jobs-warning">
-          <AlertCircle size={15}/>
-          <span>O ZIP inclui P1, P2, série de áreas e manifesto. Um evento com data única
-          também pode ser exportado; não há transições temporais nesse caso.
-          As análises históricas do Atlas não são executadas por este painel.</span>
-        </p>
+        <p className="jobs-help">Fila automática · Um ID de cada vez · Mantenha o servidor Python ligado.</p>
         {erro && <div className="job-error" role="alert">{erro}</div>}
         {aviso && <div className="job-success" role="status">{aviso}</div>}
-        <div className="jobs-history-head">
-          <div><Clock3 size={16}/><strong>Tarefas</strong></div>
-          <button type="button" className="jobs-refresh" disabled={carregando}
-            onClick={() => atualizar().catch(err=>setErro(String(err)))}>
-            <RefreshCw size={15}/> Atualizar
-          </button>
+        <div className="jobs-section">
+          <div className="jobs-history-head">
+            <div><Activity size={16}/><strong>Fila de processamento</strong><span className="jobs-count">{pendentes.length} aguardando</span></div>
+            <button type="button" className="jobs-refresh" disabled={carregando}
+              onClick={() => atualizar().catch(err=>setErro(String(err)))}>
+              <RefreshCw size={15}/> Atualizar
+            </button>
+          </div>
+          {!(jobAtivo||pendentes.length) && <p className="jobs-empty">Nenhuma tarefa em execução ou na fila.</p>}
+          <div className="jobs-list jobs-queue">
+            {[...(jobAtivo ? [jobAtivo] : []), ...pendentes].map(j =>
+              <button key={j.id} type="button"
+                className={"jobs-row " + (selecionado===j.id?"job-selected":"")}
+                onClick={()=>{setSelecionado(j.id);setLogAberto(false);}}>
+                <span className="jobs-row-id">ID {j.incendio}</span>
+                <span className="jobs-row-source">{j.origem}</span>
+                <strong className={"job-status job-status-"+j.status}>
+                  {j.status==="running"?<><LoaderCircle className="spin" size={13}/> Executando</>:
+                    <><Clock3 size={13}/> {pendentes.findIndex(p=>p.id===j.id)+1}º na fila</>}
+                </strong>
+              </button>
+            )}
+          </div>
         </div>
-        {!jobs.length && <p className="jobs-empty">
-          Nenhuma execução cadastrada. A CLI continua disponível para uso manual.
-        </p>}
-        {(jobAtivo || pendentes.length > 0) && (
-          <div className="jobs-history">
-            <div className="jobs-history-head">
-              <div><Activity size={16}/><strong>Fila de processamento ({pendentes.length} aguardando)</strong></div>
-            </div>
-            {[...(jobAtivo ? [jobAtivo] : []), ...pendentes].map(j => <button
-              key={j.id} type="button"
-              className={"job-history-item " + (selecionado === j.id ? "job-selected" : "")}
-              onClick={() => setSelecionado(j.id)}
-            >
-              <span>ID {j.incendio} · {j.origem}{j.patches === true ? " · Patches" : j.patches === false ? " · Histórico legado" : ""}</span>
-              <strong className={"job-status job-status-" + j.status}>
-                {j.status === "running" ? <><LoaderCircle className="spin" size={13}/> Executando</> :
-                  <><Clock3 size={13}/> {pendentes.findIndex(p => p.id === j.id) + 1}º na fila</>}
-              </strong>
-            </button>)}
+        <div className="jobs-section">
+          <div className="jobs-history-head">
+            <div><Clock3 size={16}/><strong>Histórico recente</strong><span className="jobs-count">{historico.length} tarefas</span></div>
+            {historico.length>3 && <button type="button" className="jobs-refresh" aria-expanded={historicoAberto}
+              onClick={()=>setHistoricoAberto(v=>!v)}>
+              {historicoAberto?"Mostrar menos":"Ver mais tarefas"} <ChevronDown size={14}/>
+            </button>}
           </div>
-        )}
-        {historico.length > 0 && (
-          <div className="jobs-history">
-            <div className="jobs-history-head"><div><Clock3 size={16}/><strong>Histórico operacional</strong></div></div>
-            {historico.map(j => <button
-              key={j.id} type="button"
-              className={"job-history-item " + (selecionado === j.id ? "job-selected" : "")}
-              onClick={() => setSelecionado(j.id)}
-            >
-              <span>ID {j.incendio} · {j.origem}{j.patches === true ? " · Patches" : j.patches === false ? " · Histórico legado" : ""}</span>
-              <strong className={"job-status job-status-" + j.status}>
-                {j.status === "completed" && <CheckCircle2 size={13}/>}
-                {NOMES[j.status]}
-              </strong>
-            </button>)}
+          {!historico.length && <p className="jobs-empty">Nenhuma tarefa finalizada.</p>}
+          <div className="jobs-list jobs-history-scroll">
+            {(historicoAberto?historico:historico.slice(0,3)).map(j =>
+              <div key={j.id} className={"jobs-history-row "+(selecionado===j.id?"job-selected":"")}>
+                <button type="button" className="jobs-row" onClick={()=>{setSelecionado(j.id);setLogAberto(false);}}>
+                  <span className="jobs-row-id">ID {j.incendio}</span>
+                  <span className="jobs-row-source">{j.patches===true?"Patches":"Histórico legado"}</span>
+                  <strong className={"job-status job-status-"+j.status}>
+                    {j.status==="completed"&&<CheckCircle2 size={13}/>} {NOMES[j.status]}
+                  </strong>
+                </button>
+                {j.zip_disponivel && <div className="jobs-row-actions">
+                  <button type="button" className="secondary-button compact" onClick={()=>onAbrirEvento(j.incendio)}>
+                    <MapIcon size={14}/> Abrir no Atlas
+                  </button>
+                  <a className="secondary-button compact" href={BASE_API+"/api/jobs/"+encodeURIComponent(j.id)+"/patches.zip"} download>
+                    <ArrowDownToLine size={14}/> ZIP
+                  </a>
+                </div>}
+              </div>
+            )}
           </div>
-        )}
+        </div>
         {atual && <div className="job-log-area">
           <div className="jobs-history-head">
-            <div><Terminal size={16}/><strong>Log da tarefa {atual.id.slice(0,8)}</strong></div>
+            <div><Terminal size={16}/><strong>ID {atual.incendio} · {NOMES[atual.status]}</strong></div>
             <span className="job-exit">Código: {atual.exit_code ?? (atual.status === "queued" ? "aguardando" : atual.status === "running" ? "em andamento" : "—")}</span>
           </div>
           {ESTADOS_ATIVOS.has(atual.status) && <button type="button" className="secondary-button"
@@ -306,13 +318,16 @@ export function JobsPanel({ eventoId, onConcluiu, abertoInicial = false, onStatu
             onClick={() => {setIdDigitado(String(atual.incendio)); setAno(atual.ano ? String(atual.ano) : ""); setOrigem("auto"); setAviso("ID carregado. Clique em Baixar patches ou Adicionar à fila para exportar.");}}>
             <RefreshCw size={15}/> Exportar patches deste ID
           </button>}
-          {atual.zip_disponivel && <a className="job-start"
-            href={BASE_API + "/api/jobs/" + encodeURIComponent(atual.id) + "/patches.zip"}
-            download>Baixar patches · {atual.incendio} (.zip)</a>}
-          <pre aria-label="Mensagens da execução" className="job-logs">
+          {atual.zip_disponivel && !(historicoAberto?historico:historico.slice(0,3)).some(j=>j.id===atual.id) && <div className="jobs-row-actions">
+            <button type="button" className="secondary-button compact" onClick={()=>onAbrirEvento(atual.incendio)}><MapIcon size={14}/> Abrir evento selecionado</button>
+            <a className="secondary-button compact" href={BASE_API+"/api/jobs/"+encodeURIComponent(atual.id)+"/patches.zip"} download><ArrowDownToLine size={14}/> Baixar ZIP</a>
+          </div>}
+          <button type="button" className="secondary-button compact" aria-expanded={logAberto}
+            onClick={()=>setLogAberto(v=>!v)}><Terminal size={14}/> {logAberto?"Ocultar logs":"Ver logs"}</button>
+          {logAberto && <pre aria-label="Mensagens da execução" className="job-logs">
             {truncado && "... parte inicial omitida ...\n"}
             {atual.status === "queued" ? "Aguardando sua vez na fila…" : linhas.length ? linhas.join("\n") : "Aguardando mensagens do processo..."}
-          </pre>
+          </pre>}
           {atual.error && <div className="job-error">{atual.error}</div>}
         </div>}
       </div>}

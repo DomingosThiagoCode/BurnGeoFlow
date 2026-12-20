@@ -7,6 +7,8 @@ from functools import lru_cache
 from hashlib import sha256
 import json
 import math
+import re
+import zipfile
 from pathlib import Path
 from typing import Any
 
@@ -62,6 +64,13 @@ def _json_obj(caminho: Path) -> dict:
     ))
 
 
+@lru_cache(maxsize=128)
+def _conferir_serie_zip(pacote: str, tamanho: int, modificado_ns: int, digest: str):
+    with zipfile.ZipFile(pacote) as z:
+        if sha256(z.read("serie.csv")).hexdigest() != digest:
+            raise DadosInconsistentes("Série de patches diverge do ZIP publicado")
+
+
 class RepositorioEventos:
     """Filesystem é a fonte da verdade. SQLite só fará sentido para jobs."""
 
@@ -72,10 +81,26 @@ class RepositorioEventos:
         if not isinstance(incendio, int) or incendio <= 0:
             raise EventoNaoEncontrado("ID de evento inválido")
         raiz = self.base / str(incendio)
-        dados = raiz / "dados" / f"estudo_caso_{incendio}"
-        resultados = raiz / "resultados"
-        return {
-            "raiz": raiz,
+        # Cada exportação é publicada atomicamente em um diretório de job.
+        # Nunca combinar P1/P2 dessa versão com indicadores da execução histórica.
+        pasta_patches = raiz / "patches"
+        candidatos = []
+        if pasta_patches.is_dir():
+            for pasta in pasta_patches.iterdir():
+                if not pasta.is_dir() or not re.fullmatch(r"[a-f0-9-]{32,36}", pasta.name):
+                    continue
+                manifesto = pasta / "manifesto.json"
+                if all((pasta / nome).is_file() for nome in (
+                    "manifesto.json", "serie.csv",
+                    f"P1_componentes_{incendio}.geojson",
+                    f"P2_regiao_movel_{incendio}.geojson",
+                )):
+                    candidatos.append((manifesto.stat().st_mtime_ns, pasta.name, pasta))
+        atual = max(candidatos)[2] if candidatos else None
+        dados = atual if atual else raiz / "dados" / f"estudo_caso_{incendio}"
+        resultados = (atual if atual else raiz) / "resultados"
+        arquivos = {
+            "raiz": atual if atual else raiz,
             "p1": dados / f"P1_componentes_{incendio}.geojson",
             "p2": dados / f"P2_regiao_movel_{incendio}.geojson",
             "serie": resultados / "etapa5" / f"serie_diaria_integrada_{incendio}.csv",
@@ -87,6 +112,71 @@ class RepositorioEventos:
             "segmentos_tr": resultados / "etapa4" / f"segmentos_trajetorias_{incendio}.csv",
             "indicadores_tr": resultados / "etapa4" / f"indicadores_regiao_{incendio}.csv",
         }
+        if atual:
+            arquivos.update({
+                "serie": atual / "serie.csv",
+                "manifesto_patches": atual / "manifesto.json",
+            })
+        return arquivos
+
+    def _patches(self, arquivos: dict[str, Path], incendio: int) -> tuple[dict, list[dict]]:
+        """Valida a publicação atual, sem importar tabelas antigas."""
+        try:
+            meta = _json_obj(arquivos["manifesto_patches"])
+            if meta.get("id_incendio") != incendio or meta.get("versao") != "patches-retro-1":
+                raise DadosInconsistentes("Manifesto de patches incompatível com ID/metodologia")
+            for nome in ("p1", "p2"):
+                if not meta.get(f"sha256_{nome}") or _hash_arquivo(arquivos[nome]) != meta[f"sha256_{nome}"]:
+                    raise DadosInconsistentes(f"SHA-256 de {nome.upper()} diverge do manifesto de patches")
+            if meta.get("sha256_serie"):
+                if _hash_arquivo(arquivos["serie"]) != meta["sha256_serie"]:
+                    raise DadosInconsistentes("SHA-256 da série diverge do manifesto de patches")
+            else:
+                # Exportações antigas sem hash da série: comparar com o ZIP
+                # publicado junto dos GeoJSONs, quando ele ainda está disponível.
+                pacote = arquivos["raiz"] / f"BurnGeoFlow_{incendio}.zip"
+                if pacote.is_file():
+                    _conferir_serie_zip(str(pacote), pacote.stat().st_size,
+                                        pacote.stat().st_mtime_ns,
+                                        _hash_arquivo(arquivos["serie"]))
+            linhas = _csv_rows(arquivos["serie"])
+            if not linhas:
+                raise DadosInconsistentes("Série de patches vazia")
+            datas = [validar_data(r["data"]) for r in linhas]
+            if datas != sorted(set(datas)) or len(datas) != meta["datas_p1"]:
+                raise DadosInconsistentes("Calendário P1 incompatível com manifesto")
+            datas_p2 = []
+            for i, row in enumerate(linhas):
+                n = int(row["patches"])
+                a, maior = float(row["total_km2"]), float(row["maior_km2"])
+                if n < 1 or not all(math.isfinite(x) and x > 0 for x in (a, maior)) or maior > a + 1e-9:
+                    raise DadosInconsistentes("Áreas ou contagem P1 inválidas")
+                row["id_incendio"] = str(incendio)
+                if row.get("p2_km2"):
+                    rank = int(row["rank_p2"])
+                    b = float(row["p2_km2"])
+                    if not 1 <= rank <= n or not math.isfinite(b) or not 0 < b <= maior + 1e-9:
+                        raise DadosInconsistentes("Área/rank P2 inválidos")
+                    if datas_p2:
+                        dias = (date.fromisoformat(datas[i]) - date.fromisoformat(datas[i-1])).days
+                        if int(row["dias"]) != dias:
+                            raise DadosInconsistentes("Intervalo P2 incompatível com as datas")
+                        vals = [float(row[k]) for k in ("nova_p2_km2","incorporada_km2","perda_p2_km2")]
+                        if any(not math.isfinite(x) or x < 0 for x in vals):
+                            raise DadosInconsistentes("Balanço P2 inválido")
+                    elif any(row.get(k) for k in ("dias","nova_p2_km2","incorporada_km2","perda_p2_km2")):
+                        raise DadosInconsistentes("A primeira posição P2 não possui transição")
+                    datas_p2.append(row["data"])
+                elif any(row.get(k) for k in ("rank_p2","dias","nova_p2_km2","incorporada_km2","perda_p2_km2")):
+                    raise DadosInconsistentes("Atributos temporais sem posição P2")
+            if (not datas_p2 or len(datas_p2) != meta["datas_p2"] or
+                    datas_p2 != datas[-len(datas_p2):] or
+                    datas_p2[0] != meta["inicio_p2"] or datas_p2[-1] != meta["fim_p2"] or
+                    int(linhas[-1]["rank_p2"]) != 1):
+                raise DadosInconsistentes("Calendário/seleção P2 incompatível com manifesto")
+            return meta, linhas
+        except (OSError, ValueError, KeyError, TypeError, zipfile.BadZipFile) as exc:
+            raise DadosInconsistentes(f"Publicação de patches inconsistente: {exc}") from exc
 
     def _obrigatorios(self, incendio: int) -> dict[str, Path]:
         arquivos = self.arquivos(incendio)
@@ -130,6 +220,12 @@ class RepositorioEventos:
 
     def preliminares(self, incendio: int) -> dict:
         arquivos = self._obrigatorios(incendio)
+        if "manifesto_patches" in arquivos:
+            _, linhas = self._patches(arquivos, incendio)
+            return {"fonte": "Série de patches (WGS84 integral)", "etapas": {},
+                    "linhas": [{"data": r["data"], "area_p1_atributo_km2": float(r["total_km2"]),
+                                "area_p2_atributo_km2": float(r["p2_km2"]) if r["p2_km2"] else None,
+                                "numero_patches": int(r["patches"])} for r in linhas]}
         indice = IndiceGeoJSON(arquivos["raiz"])
         p1, m1 = indice.obter("p1", arquivos["p1"], incendio)
         p2, m2 = indice.obter("p2", arquivos["p2"], incendio)
@@ -160,6 +256,8 @@ class RepositorioEventos:
 
     def series(self, incendio: int) -> list[dict]:
         arquivos = self._obrigatorios(incendio)
+        if "manifesto_patches" in arquivos:
+            return self._patches(arquivos, incendio)[1]
         r5, _ = self._resumos(arquivos, incendio)
         if r5:
             self._proveniencia(arquivos, r5)
@@ -175,6 +273,8 @@ class RepositorioEventos:
 
     def transicoes(self, incendio: int) -> list[dict]:
         arquivos = self._obrigatorios(incendio)
+        if "manifesto_patches" in arquivos:
+            return []  # a série atual contém balanços P2, não TR/IGT legado
         r5, _ = self._resumos(arquivos, incendio)
         if r5:
             self._proveniencia(arquivos, r5)
@@ -192,6 +292,23 @@ class RepositorioEventos:
 
     def resumo(self, incendio: int) -> dict:
         arquivos = self._obrigatorios(incendio)
+        if "manifesto_patches" in arquivos:
+            meta, linhas = self._patches(arquivos, incendio)
+            datas = [r["data"] for r in linhas]
+            return {
+                "id_incendio": incendio, "datas": datas,
+                "periodo_inicio": datas[0], "periodo_fim": datas[-1],
+                "total_datas": len(datas), "tem_series": True,
+                "tem_transicoes": False,
+                "status_cientifico": "patches_exportados",
+                "validacao_externa_concluida": False,
+                "dias_sobreposicao_p1_pendentes": [],
+                "observacao": "Áreas WGS84 e balanços P2 da exportação. TR/IGT e outras métricas ainda não integradas.",
+                "metodologia": meta["versao"],
+                "exportacao_id": arquivos["raiz"].name,
+                "datas_p2": meta["datas_p2"],
+                "inicio_p2": meta["inicio_p2"],
+            }
         r5, r6 = self._resumos(arquivos, incendio)
         if r5:
             self._proveniencia(arquivos, r5)
@@ -234,6 +351,8 @@ class RepositorioEventos:
         geometrias P1/P2 de outra execução.
         """
         arqs = self._obrigatorios(incendio)
+        if "manifesto_patches" in arqs:
+            return {"disponivel": False, "pontos": [], "segmentos": [], "indicadores": []}
         chaves = ("resumo4", "pontos_tr", "segmentos_tr", "indicadores_tr")
         if not all(arqs[k].is_file() for k in chaves):
             return {"disponivel": False, "pontos": [],
@@ -281,9 +400,25 @@ class RepositorioEventos:
         }
 
     def camada(self, incendio: int, dia: str,
-               layer: str) -> tuple[Path, dict]:
+               layer: str) -> tuple[Path | None, dict]:
         validar_data(dia)
         arquivos = self._obrigatorios(incendio)
+        if "manifesto_patches" in arquivos:
+            meta, linhas = self._patches(arquivos, incendio)
+            row = next((r for r in linhas if r["data"] == dia), None)
+            if row is None:
+                raise EventoNaoEncontrado(f"Data {dia} não consta no evento")
+            if layer == "p2" and not row["p2_km2"]:
+                # Ausência legítima antes do início da linhagem retrospectiva.
+                return None, {"sha256": meta["sha256_p2"]}
+            pasta, manifest = IndiceGeoJSON(arquivos["raiz"]).obter(
+                layer, arquivos[layer], incendio, esperado_sha=meta[f"sha256_{layer}"],
+            )
+            esperadas = {r["data"]: int(r["patches"]) if layer == "p1" else 1
+                         for r in linhas if layer == "p1" or r["p2_km2"]}
+            if manifest["datas"] != esperadas:
+                raise DadosInconsistentes("Calendário/contagem do GeoJSON difere da série")
+            return pasta, manifest
         r5, _ = self._resumos(arquivos, incendio)
         indice, manifesto = IndiceGeoJSON(
             arquivos["raiz"]

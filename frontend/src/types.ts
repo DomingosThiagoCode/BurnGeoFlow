@@ -16,6 +16,10 @@ export interface VisaoEvento {
   validacao_externa_concluida: boolean;
   dias_sobreposicao_p1_pendentes: string[];
   observacao: string;
+  metodologia?: string | null;
+  exportacao_id?: string | null;
+  datas_p2?: number | null;
+  inicio_p2?: string | null;
 }
 
 export interface Propriedades {

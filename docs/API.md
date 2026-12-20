@@ -25,6 +25,24 @@ Configurações:
 **Não exponha esta API local à internet:** não há login ou autenticação.
 Ouvimos em 127.0.0.1, não 0.0.0.0.
 
+## Produtos atuais de patches
+
+A listagem e o Atlas reconhecem exportações publicadas em
+`execucoes/<ID>/patches/<job>/`. A publicação completa mais recente tem
+precedência sobre o produto histórico; nenhuma métrica histórica é combinada
+com os novos polígonos. A API confere manifesto, hashes P1/P2, calendário
+e série; novas exportações também assinam o CSV. Exportações anteriores
+sem hash da série são comparadas ao ZIP quando disponível.
+
+O overview informa `metodologia: patches-retro-1`, ID da exportação,
+quantidade e início das posições P2. A série mantém os nomes originais
+(WGS84) e os balanços P2; não usa campos LAEA. Antes do início da
+linhagem, o endpoint geométrico P2 retorna uma coleção vazia, sem
+inventar posição. Os endpoints TR/IGT e transições legadas não retornam
+indicadores para estes produtos. Paisagem e expansão mostram somente
+os resultados disponíveis; forma, movimento e direções ainda precisam
+da integração científica da metodologia atual.
+
 ## Endpoints
 
 - `GET /api/health`

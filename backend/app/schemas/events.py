@@ -20,6 +20,10 @@ class VisaoEvento(BaseModel):
     validacao_externa_concluida: bool
     dias_sobreposicao_p1_pendentes: list[str]
     observacao: str
+    metodologia: str | None = None
+    exportacao_id: str | None = None
+    datas_p2: int | None = None
+    inicio_p2: str | None = None
 
 
 class DataEvento(BaseModel):

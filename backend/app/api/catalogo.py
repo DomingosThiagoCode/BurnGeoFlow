@@ -139,6 +139,7 @@ def consultar(req: Consulta, request: Request):
         for e in doc["eventos"]:
             arquivos = repo.arquivos(e["id"])
             e["local"] = {k: arquivos[k].is_file() for k in ("p1", "p2", "serie")}
+            e["local"]["patches"] = "manifesto_patches" in arquivos
         return doc
     except HTTPException:
         raise
