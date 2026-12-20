@@ -41,14 +41,16 @@ CAMPOS_COMPONENTES = [
 ]
 
 
-def partes_poligonais(geom):
+def partes_poligonais(geom, *, descartar_sem_area=False):
     """Desmembra polígonos sem colapsar separações nem ignorar ilhas pequenas."""
     if geom.is_empty:
         return []
     if geom.geom_type == "Polygon":
         return [geom] if geom.area > 0 else []
     if geom.geom_type in ("MultiPolygon", "GeometryCollection"):
-        return [p for g in geom.geoms for p in partes_poligonais(g)]
+        return [p for g in geom.geoms for p in partes_poligonais(g, descartar_sem_area=descartar_sem_area)]
+    if descartar_sem_area and geom.area == 0:
+        return []
     raise ValueError(f"Diferenca nao poligonal: {geom.geom_type}")
 
 
@@ -88,7 +90,7 @@ def calcular_balanco_expansao_p2(
     }
 
 
-def calcular_incremento(anterior, atual, inv, geod, *, evento, dia0, dia1):
+def calcular_incremento(anterior, atual, inv, geod, *, evento, dia0, dia1, descartar_sem_area=False):
     """Calculo independente para uma transicao com CRS metricos de area igual."""
     dias = (date.fromisoformat(dia1) - date.fromisoformat(dia0)).days
     if dias <= 0:
@@ -98,7 +100,7 @@ def calcular_incremento(anterior, atual, inv, geod, *, evento, dia0, dia1):
 
     nova = atual.difference(anterior)
     perdida = anterior.difference(atual)
-    componentes = partes_poligonais(nova)
+    componentes = partes_poligonais(nova, descartar_sem_area=descartar_sem_area)
     componentes.sort(key=lambda g: (-g.area, g.centroid.x, g.centroid.y))
     x0, y0 = anterior.centroid.x, anterior.centroid.y
     lon0, lat0 = inv.transform(x0, y0)

@@ -66,13 +66,15 @@ def angulo_minimo(a, b):
     return abs((a-b+180) % 360-180)
 
 
-def partes_poligonais(geometria):
+def partes_poligonais(geometria, *, descartar_sem_area=False):
     if geometria.is_empty:
         return []
     if geometria.geom_type == "Polygon":
         return [geometria] if geometria.area > 0 else []
     if geometria.geom_type in ("MultiPolygon", "GeometryCollection"):
-        return [p for g in geometria.geoms for p in partes_poligonais(g)]
+        return [p for g in geometria.geoms for p in partes_poligonais(g, descartar_sem_area=descartar_sem_area)]
+    if descartar_sem_area and geometria.area == 0:
+        return []
     raise ValueError(f"Tipo geometrico nao poligonal: {geometria.geom_type}")
 
 
@@ -83,7 +85,7 @@ def salvar_csv(caminho, campos, linhas):
         escritor.writerows(linhas)
 
 
-def direcoes_reducao(g0, g1, inverso, geod, *, evento, dia0, dia1):
+def direcoes_reducao(g0, g1, inverso, geod, *, evento, dia0, dia1, descartar_sem_area=False):
     """Barbosa & Oliveira (2022), Fig. 3: R0\\R1 e vetores perda -> centroide R0.
 
     Nao atribuir movimento fisico a fragmentos subpixel.
@@ -91,7 +93,7 @@ def direcoes_reducao(g0, g1, inverso, geod, *, evento, dia0, dia1):
     if any(g.is_empty or not g.is_valid or g.area <= 0 for g in (g0, g1)):
         raise ValueError("IGT exige poligonos validos com area positiva")
     perda = g0.difference(g1)
-    partes = sorted(partes_poligonais(perda), key=lambda p: (-p.area, p.centroid.x, p.centroid.y))
+    partes = sorted(partes_poligonais(perda, descartar_sem_area=descartar_sem_area), key=lambda p: (-p.area, p.centroid.x, p.centroid.y))
     lon_ref, lat_ref = inverso.transform(g0.centroid.x, g0.centroid.y)
     saida = []
     for rank, parte in enumerate(partes, 1):

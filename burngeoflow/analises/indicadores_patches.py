@@ -128,9 +128,9 @@ def calcular(p1, p2, serie):
                 p0 = indice[d0,ranks[d0]].geometria
                 p1m = indice[d,ranks[d]].geometria
                 igt, componentes, _ = calcular_incremento(
-                    p0,p1m,inv,geod,evento=evento,dia0=d0,dia1=d)
+                    p0,p1m,inv,geod,evento=evento,dia0=d0,dia1=d,descartar_sem_area=True)
                 perdas, _, erro = direcoes_reducao(p0,p1m,inv,geod,
-                    evento=evento,dia0=d0,dia1=d)
+                    evento=evento,dia0=d0,dia1=d,descartar_sem_area=True)
                 comp = comparar_linhas(tr,igt,n_reducao=len(perdas),
                                        soma_reducao_erro_m2=erro)
                 incrementos.extend(componentes)
@@ -148,7 +148,7 @@ def calcular(p1, p2, serie):
 
     return dict(versao=VERSAO, id_incendio=evento, projecao=projecao,
                 reparos_projecao=reparados,
-                medida_areas="WGS84 integral; TR/IGT e forma em LAEA local",
+                medida_areas="WGS84 integral; TR/IGT e forma em LAEA local; resíduos de dimensão 0/1 não compõem incrementos areais",
                 validacao_externa=False,
                 serie=list(linhas.values()), transicoes=transicoes,
                 pontos=pontos, segmentos=segmentos, indicadores=indicadores,

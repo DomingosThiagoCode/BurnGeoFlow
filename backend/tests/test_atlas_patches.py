@@ -133,3 +133,14 @@ class TestAtlasPatches(unittest.TestCase):
             self.assertEqual(len(meta["reparos_origem"]),1)
             self.assertLessEqual(meta["reparos_origem"][0]["diferenca_m2"],1)
             self.assertEqual(meta["datas_p2"],1)
+
+    def test_residuos_sem_area_nao_sao_componentes_igt(self):
+        from shapely.geometry import GeometryCollection, LineString
+        from burngeoflow.analises.incrementos import partes_poligonais as incremento
+        from burngeoflow.analises.tr_igt import partes_poligonais as reducao
+        geom=GeometryCollection([box(0,0,1,1),LineString([(2,0),(2,1)])])
+        for func in (incremento,reducao):
+            self.assertEqual(len(func(geom,descartar_sem_area=True)),1)
+            self.assertAlmostEqual(sum(p.area for p in func(geom,descartar_sem_area=True)),geom.area)
+            with self.assertRaises(ValueError):
+                func(geom)
