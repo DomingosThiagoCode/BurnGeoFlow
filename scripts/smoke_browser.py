@@ -271,7 +271,7 @@ def testar() -> None:
             assert page.locator("#processamento input[type=checkbox]").count() == 0
             page.get_by_text("Fila automática", exact=False).wait_for()
             page.get_by_label("ID GlobFire").fill(str(EVENTO))
-            page.get_by_text("Já processado", exact=True).wait_for()
+            page.locator("#processamento").get_by_text("Já processado", exact=True).wait_for()
             page.get_by_label("ID GlobFire").fill(str(OUTRO_EVENTO))
             page.get_by_role("button", name="Adicionar à fila").click()
             page.get_by_text("1º na fila", exact=True).wait_for()
