@@ -311,15 +311,18 @@ class RepositorioEventos:
             meta, linhas = self._patches(arquivos, incendio)
             datas = [r["data"] for r in linhas]
             doc, erro = self._indicadores(arquivos, incendio)
+            n_revisao = sum(bool(r.get("requer_revisao")) for r in meta.get("reparos_origem", []))
+            n_proj = sum(r.get("diferenca_reparo_m2",0)>1 for r in doc["metricas_patch"]) if doc else 0
+            nota = (f" {n_revisao} reparos na origem e {n_proj} em LAEA superaram o limiar de revisão de 1 m²; resultados exploratórios." if n_revisao or n_proj else "")
             return {
                 "id_incendio": incendio, "datas": datas,
                 "periodo_inicio": datas[0], "periodo_fim": datas[-1],
                 "total_datas": len(datas), "tem_series": True,
                 "tem_transicoes": bool(doc and doc["transicoes"]),
-                "status_cientifico": "indicadores_calculados" if doc else "falha_indicadores",
+                "status_cientifico": ("indicadores_calculados_revisao" if nota else "indicadores_calculados") if doc else "falha_indicadores",
                 "validacao_externa_concluida": False,
                 "dias_sobreposicao_p1_pendentes": [],
-                "observacao": erro or "Áreas WGS84; forma e TR/IGT em LAEA local. Sem validação científica externa.",
+                "observacao": erro or "Áreas WGS84; forma e TR/IGT em LAEA local. Sem validação científica externa."+nota,
                 "metodologia": meta["versao"],
                 "exportacao_id": arquivos["raiz"].name,
                 "datas_p2": meta["datas_p2"],

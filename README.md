@@ -278,6 +278,8 @@ A análise não resolve calibração de tolerâncias D-013/D-014, validação
 externa, seleção definitiva de indicadores nem BIC.
 
 Polígonos inválidos na origem recebem `make_valid` somente com partes poligonais,
-sem snapping ou buffer; a diferença absoluta da integral de área deve ser
-no máximo 1 m². O manifesto registra cada intervenção. Essa tolerância
-operacional não é calibração científica de conectividade.
+sem snapping ou buffer. O manifesto compara a integral dos anéis (que não
+é uma área válida antes do reparo) e a diferença simétrica das variantes
+linework/structure. Acima de 1 m² sinaliza revisão científica, sem bloquear
+a exploração operacional. O limiar não é calibração de conectividade nem
+aceitação científica do reparo.

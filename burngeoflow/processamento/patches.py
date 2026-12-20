@@ -22,8 +22,9 @@ VERSAO = "patches-retro-1"
 def regularizar_origem(g, dia, rank, reparos):
     """Reparo de anéis inválidos sem buffer, snapping ou proximidade.
     
-    Integral de anéis inválidos é só referência numérica; divergência
-    material exige revisão. A decisão e o método ficam no manifesto.
+    Integral de anéis inválidos é só referência numérica.
+    Divergências são assinaladas para revisão; não são dados homologados.
+    A decisão e o método ficam no manifesto.
     """
     if g.is_valid:
         return g
@@ -48,8 +49,16 @@ def regularizar_origem(g, dia, rank, reparos):
                 tipo_reparado=novo.geom_type,
                 partes_originais=len(s.get_parts(g)),
                 partes_reparadas=len(s.get_parts(novo)))
-    if not novo.is_valid or novo.is_empty or not 0 < depois < float("inf") or delta > 1:
-        raise ValueError(f"{dia} rank {rank}: reparo não conservativo: {info}")
+    if not novo.is_valid or novo.is_empty or not 0 < depois < float("inf"):
+        raise ValueError(f"{dia} rank {rank}: reparo não poligonal: {info}")
+    # Integral original inválida não é verdade de campo. Compare também
+    # estrutura de anéis, sem usar a alternativa para escolher o P2.
+    alternativo = s.make_valid(g, method="structure", keep_collapsed=False)
+    divergencia = float(area(novo.symmetric_difference(alternativo)))*1e6
+    info.update(divergencia_variantes_m2=divergencia,
+                requer_revisao=delta > 1 or divergencia > 1)
+    if info["requer_revisao"]:
+        print(f"[AVISO] {dia} rank {rank}: reparo exige revisão científica ({delta:.3f} m²; variantes {divergencia:.3f} m²)", flush=True)
     reparos.append(info)
     return novo
 
@@ -110,7 +119,7 @@ def exportar(fonte: Path, raiz: Path, incendio: int):
             ).centroid
         return item["centro"]
 
-    print(f"[P1] Reparos conservativos na origem: {len(reparos_origem)}", flush=True)
+    print(f"[P1] Reparos auditados na origem: {len(reparos_origem)}", flush=True)
     print("[P2] Reconstruindo ancestrais do maior patch final", flush=True)
     trilha, empates = _retroceder(
         grupos, medir=lambda g: float(area(g) * 1e6), centro=centro
@@ -261,7 +270,7 @@ def exportar(fonte: Path, raiz: Path, incendio: int):
 
             empates=empates,
             reparos_origem=reparos_origem,
-            limite_reparo_area_m2=1,
+            limiar_revisao_reparo_area_m2=1,
             area="WGS84, integral nas arestas lineares lon/lat",
             validacao_externa=False,
         )

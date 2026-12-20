@@ -163,8 +163,6 @@ def projetar_patches(patches: list[Patch], *, permitir_partes_sem_area: bool = F
                         partes.extend(g.geoms)
                 metrico = shapely.union_all(poligonos)
             p.diferenca_reparo_m2 = abs(metrico.area-area_antes)
-            if permitir_partes_sem_area and p.diferenca_reparo_m2 > 1:
-                raise ValueError(f"{p.data} rank {p.rank}: reparo LAEA alterou área em {p.diferenca_reparo_m2} m²")
             p.reparado_apos_projecao = True
             reparados += 1
         if metrico.geom_type not in ("Polygon", "MultiPolygon") or not metrico.is_valid:

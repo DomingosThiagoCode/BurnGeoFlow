@@ -528,6 +528,7 @@ export default function App() {
                 {resumo.total_datas === 1 ? " · Uma observação, sem transições" :
                   " · P2: " + resumo.datas_p2 + " observações"}
               </div> : <div className="patch-context patch-context-legacy">Produto histórico: não corresponde à metodologia atual.</div>}
+              {resumo.status_cientifico === "indicadores_calculados_revisao" && <div role="status" className="map-warning">{resumo.observacao}</div>}
               {resumo.status_cientifico === "falha_indicadores" && <div role="alert" className="map-warning">{resumo.observacao} · Geometrias e áreas da exportação continuam disponíveis.</div>}
               {!resumo.tem_series && <div role="status" className="map-warning">Análise científica ainda indisponível. Valores preliminares dos atributos GeoJSON (não LAEA). {Object.entries(etapasParciais).map(([k,v])=>k+": "+v).join(" · ")}</div>}
               <div className="kpi-grid">

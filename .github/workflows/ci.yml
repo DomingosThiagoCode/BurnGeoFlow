@@ -56,22 +56,23 @@ jobs:
           python -m pip install -r requirements.txt
       - name: Contratos REST, GeoJSON e integridade
         run: python -m unittest discover -s backend/tests -v
-      - name: Executar caso base para comparar medicao
-        run: python executar_pipeline.py --id 24340828 --baixar-exemplo
       - name: Indicadores retrospectivos do caso real 24340828
         run: |
-          python executar_pipeline.py --id 24340828 --patches --origem local --p1 execucoes/24340828/dados/estudo_caso_24340828/P1_componentes_24340828.geojson --saida .teste-retro
           python - <<'PYTEST'
           import json
           from pathlib import Path
-          docs = list(Path(".teste-retro").glob("patches/*/indicadores-retro-1/indicadores.json"))
-          assert len(docs) == 1, docs
-          doc = json.loads(docs[0].read_text())
+          from executar_pipeline import preparar_dados
+          from burngeoflow.processamento.patches import exportar
+          p1, _, _ = preparar_dados(24340828, Path(".teste-fonte"), None, None, True)
+          zip_path = exportar(p1, Path(".teste-retro"), 24340828)
+          doc = json.loads((zip_path.parent/"indicadores-retro-1"/"indicadores.json").read_text())
           assert len(doc["serie"]) == 57, len(doc["serie"])
           assert len(doc["pontos"]) >= 5
           assert len(doc["transicoes"]) == len(doc["serie"]) - 1
           print("P1:", len(doc["serie"]), "P2:", len(doc["pontos"]) // 5, "TR/IGT:", len(doc["indicadores"]))
           PYTEST
+      - name: Executar caso base para comparar medicao
+        run: python executar_pipeline.py --id 24340828 --baixar-exemplo
       - name: Baseline legado (mesmos arquivos)
         run: python scripts/perfil_visualizador_legado.py --base execucoes --id 24340828 --repeticoes 3
       - name: Indexacao e consultas por data
