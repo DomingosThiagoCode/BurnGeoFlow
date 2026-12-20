@@ -20,3 +20,12 @@ export function formatarNumero(n: number | null, casas = 2): string {
         maximumFractionDigits: casas,
       });
 }
+
+/** Período calendário inclusivo (não a contagem de observações). */
+export function duracaoObservada(inicio?: string | null, fim?: string | null): number | null {
+  if (!inicio || !fim || !/^\d{4}-\d{2}-\d{2}$/.test(inicio) || !/^\d{4}-\d{2}-\d{2}$/.test(fim)) return null;
+  const a = Date.parse(inicio), b = Date.parse(fim);
+  if (!Number.isFinite(a) || !Number.isFinite(b) || b < a) return null;
+  if (new Date(a).toISOString().slice(0,10) !== inicio || new Date(b).toISOString().slice(0,10) !== fim) return null;
+  return (b - a) / 86400000 + 1;
+}

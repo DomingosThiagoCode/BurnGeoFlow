@@ -231,6 +231,8 @@ def testar() -> None:
                 "button", name="Abrir mapa do evento",
             ).wait_for()
             assert "Evento " + str(EVENTO) in page.locator("main").inner_text()
+            assert page.locator(".kpi-card").count() == 5
+            assert "3 dias" in page.locator(".kpi-card").last.inner_text()
             assert not any("/geometry?" in url for url in assets), (
                 "Página inicial acessou geometrias desnecessariamente"
             )
@@ -398,7 +400,9 @@ def testar() -> None:
             assert page.locator(".job-logs").count() == 0
             page.get_by_role("button", name="Abrir no Atlas", exact=True).click()
             page.locator(".event-identifier").get_by_text(f"Evento {PATCH_EVENTO}",exact=True).wait_for()
-            page.get_by_text("Metodologia atual",exact=True).wait_for()
+            assert page.get_by_text("Metodologia atual",exact=True).count() == 0
+            assert page.locator(".kpi-card").count() == 5
+            assert "1 dia" in page.locator(".kpi-card").last.inner_text()
             assert "0,21" in page.locator(".kpi-card").first.inner_text()
             page.get_by_role("tab",name="Paisagem").click()
             page.get_by_role("heading",name="Paisagem e componentes").wait_for()
