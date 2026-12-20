@@ -264,7 +264,7 @@ produtos GlobFire/MODIS.
 
 ### Indicadores do processamento atual
 
-O diretório de cada tarefa contém `indicadores-retro-2/`: série enriquecida,
+O diretório de cada tarefa contém `indicadores-retro-3/`: série enriquecida,
 transições P1, pontos e segmentos TR, indicadores P2, incrementos e reduções
 IGT, vínculos de sobreposição dos patches, trajetórias GeoJSON e JSON com
 proveniência. Novos ZIPs incluem esse diretório. A base métrica é explícita:

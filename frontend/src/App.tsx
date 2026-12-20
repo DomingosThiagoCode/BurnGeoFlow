@@ -193,7 +193,7 @@ export default function App() {
   useEffect(() => {
     if (id === null || vista !== "atlas" || carregandoEvento || resumo?.id_incendio !== id
         || (aba !== "movimento" && aba !== "direcoes" && aba !== "forma")
-        || analise !== null || (resumo.metodologia === "patches-retro-1" && aba === "forma")) return;
+        || analise !== null || (resumo.metodologia === "patches-retro-1" && aba === "forma" && (resumo.datas_p2 ?? 0) < 2)) return;
     const ctrl = new AbortController();
     setCarregandoAnalise(true);
     setErroAnalise(null);
@@ -750,7 +750,8 @@ export default function App() {
               </div>
               </>}
               {aba !== "geral" && (patchesAtuais && (aba === "paisagem" || aba === "expansao" || aba === "forma") ?
-                <PatchPanels aba={aba} serie={serie} resumo={resumo} dia={data} selecionarData={setData} transicoes={transicoes}/> :
+                <PatchPanels aba={aba} serie={serie} resumo={resumo} dia={data} selecionarData={setData} transicoes={transicoes}
+                  analise={analise} carregandoAnalise={carregandoAnalise} erroAnalise={erroAnalise}/> :
                 <ScientificPanels key={id + ":" + revisao}
                 aba={aba} serie={serie} transicoes={transicoes}
                 dia={data} selecionarData={setData}

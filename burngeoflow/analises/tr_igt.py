@@ -110,6 +110,22 @@ def direcoes_reducao(g0, g1, inverso, geod, *, evento, dia0, dia1, descartar_sem
     return saida, perda.area/1e6, erro
 
 
+
+def azimute_centroide_incremento(anterior, incremento, inverso, geod):
+    """Azimute do centroide anterior ao centroide da união do ganho LAEA.
+
+    Distinto do azimute resultante dos componentes, que usa ponderação de
+    vetores unitários. Sem ganho ou deslocamento, é indefinido. Mantém o
+    limite operacional de coincidência já usado no cálculo legado.
+    """
+    if incremento.is_empty or incremento.area <= 0:
+        return None
+    a = inverso.transform(anterior.centroid.x, anterior.centroid.y)
+    b = inverso.transform(incremento.centroid.x, incremento.centroid.y)
+    ang, _, distancia = geod.inv(*a, *b)
+    return ang % 360 if distancia > 1e-6 else None
+
+
 def comparar_linhas(linha_tr: dict, linha_igt: dict, *, n_reducao: int,
                     soma_reducao_erro_m2: float, az_nova_total=None) -> dict:
     """Combina valores recalculados dos mesmos GeoJSON, sem inferir causalidade."""
@@ -275,13 +291,7 @@ def executar(p1: Path, p2: Path, saida: Path) -> dict:
         if erro > 1.0:
             raise ValueError("Soma de componentes de reducao diverge acima de 1 m2")
         nova = g1.difference(g0)
-        az_nova = None
-        if nova.area > 0:
-            a = inverso.transform(g0.centroid.x, g0.centroid.y)
-            b = inverso.transform(nova.centroid.x, nova.centroid.y)
-            ang, _, distancia = geod.inv(*a, *b)
-            if distancia > 1e-6:
-                az_nova = ang % 360
+        az_nova = azimute_centroide_incremento(g0, nova, inverso, geod)
         comp = comparar_linhas(linha_tr, indice_igt[(d0,d1)],
                                n_reducao=len(componentes),
                                soma_reducao_erro_m2=erro, az_nova_total=az_nova)

@@ -109,10 +109,10 @@ class TestAtlasPatches(unittest.TestCase):
             p2 = pasta/"P2_regiao_movel_107.geojson"
             serie = pasta/"serie.csv"
             hashes = [sha256(f.read_bytes()).hexdigest() for f in (p1, p2, serie)]
-            anterior = pasta/"indicadores-retro-1"
+            anterior = pasta/"indicadores-retro-2"
             anterior.mkdir()
             legado = anterior/"indicadores.json"
-            legado.write_text('{"versao":"indicadores-retro-1","marcador":"preservar"}',
+            legado.write_text('{"versao":"indicadores-retro-2","marcador":"preservar"}',
                               encoding="utf8")
             snapshot = legado.read_bytes()
             shutil.rmtree(pasta/VERSAO)
