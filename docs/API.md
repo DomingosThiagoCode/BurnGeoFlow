@@ -42,7 +42,7 @@ Antes do início da linhagem, o endpoint geométrico P2 retorna uma coleção va
 TR/IGT somente quando há duas posições P2 consecutivas. `/analysis` retorna
 os pontos, segmentos e indicadores TR do calendário P2. Uma posição tem cinco
 pontos e zero segmentos. As análises derivadas são armazenadas em
-`indicadores-retro-1/`, vinculadas aos hashes dos GeoJSONs e da série.
+`indicadores-retro-2/`, vinculadas aos hashes dos GeoJSONs e da série.
 Exportações anteriores são analisadas sob demanda, sem GEE.
 `status_cientifico` distingue indicadores calculados de falha de análise;
 neste último caso a geometria continua disponível.

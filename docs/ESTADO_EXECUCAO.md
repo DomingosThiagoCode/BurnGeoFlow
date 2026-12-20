@@ -1,5 +1,15 @@
 # Estado de execução
 
+## 20/12/2026 · auditoria offline das execuções reais (revisão proposta)
+
+Oito IDs distintos auditados sobre as publicações atuais, com cobertura P1,
+ancestralidade P2 e D-005 recalculados. A falha de interseção no grande evento
+24194371 foi reproduzida e tratada por identidade de contenção verificada,
+sem ampliar tolerâncias; os oito cálculos locais concluíram. Ver
+[AUDITORIA_EXECUCOES_2026-12-20.md](AUDITORIA_EXECUCOES_2026-12-20.md)
+para evidências, comandos, checklist e limitações. Nesta revisão, nenhum
+issue é encerrado nem se declara homologação científica externa.
+
 ## 20/12/2026 · indicadores sobre os patches atuais
 
 A aquisição somente P1 permanece inalterada. O pipeline agora deriva
