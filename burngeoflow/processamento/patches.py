@@ -19,6 +19,42 @@ from .metodologia_v2 import _carregar, _hash, _retroceder
 VERSAO = "patches-retro-1"
 
 
+def regularizar_origem(g, dia, rank, reparos):
+    """Reparo de anéis inválidos sem buffer, snapping ou proximidade.
+    
+    Integral de anéis inválidos é só referência numérica; divergência
+    material exige revisão. A decisão e o método ficam no manifesto.
+    """
+    if g.is_valid:
+        return g
+    reparado = s.make_valid(g)
+    partes = [reparado]
+    poligonos = []
+    while partes:
+        parte = partes.pop()
+        if parte.geom_type == "Polygon" and not parte.is_empty:
+            poligonos.append(parte)
+        elif parte.geom_type in ("MultiPolygon", "GeometryCollection"):
+            partes.extend(parte.geoms)
+    if not poligonos:
+        raise ValueError(f"{dia} rank {rank}: reparo sem área")
+    novo = s.union_all(poligonos)
+    antes, depois = map(float, area([g, novo]))
+    delta = abs(depois-antes)*1e6
+    info = dict(data=dia, rank=rank, motivo=s.is_valid_reason(g),
+                metodo="make_valid_linework_partes_poligonais",
+                area_original_integral_km2=antes, area_reparada_km2=depois,
+                diferenca_m2=delta, tipo_original=g.geom_type,
+                tipo_reparado=novo.geom_type,
+                partes_originais=len(s.get_parts(g)),
+                partes_reparadas=len(s.get_parts(novo)))
+    if not novo.is_valid or novo.is_empty or not 0 < depois < float("inf") or delta > 1:
+        raise ValueError(f"{dia} rank {rank}: reparo não conservativo: {info}")
+    reparos.append(info)
+    return novo
+
+
+
 def exportar(fonte: Path, raiz: Path, incendio: int):
     chave = os.getenv("BURNGEOFLOW_JOB_ID") or uuid4().hex
     if not re.fullmatch(r"[a-f0-9-]{32,36}", chave):
@@ -30,11 +66,12 @@ def exportar(fonte: Path, raiz: Path, incendio: int):
     if ident != incendio:
         raise ValueError("O ID do P1 difere do solicitado")
     grupos = {}
+    reparos_origem = []
     k0 = total0 = 0.0
     for t, (dia, dados) in enumerate(dias.items(), 1):
         ranks, geoms = zip(*sorted(dados))
-        if not s.is_valid(geoms).all():
-            raise ValueError(f"{dia}: P1 inválido na origem. Verifique o GeoJSON.")
+        geoms = tuple(regularizar_origem(g, dia, rank, reparos_origem)
+                      for rank,g in zip(ranks,geoms))
         partes, origem = s.get_parts(geoms, return_index=True)
         componentes = []
         medidas = area(partes)
@@ -73,6 +110,7 @@ def exportar(fonte: Path, raiz: Path, incendio: int):
             ).centroid
         return item["centro"]
 
+    print(f"[P1] Reparos conservativos na origem: {len(reparos_origem)}", flush=True)
     print("[P2] Reconstruindo ancestrais do maior patch final", flush=True)
     trilha, empates = _retroceder(
         grupos, medir=lambda g: float(area(g) * 1e6), centro=centro
@@ -222,6 +260,8 @@ def exportar(fonte: Path, raiz: Path, incendio: int):
                                  if n == 1 else "Incrementos calculados apenas entre observações do P2."),
 
             empates=empates,
+            reparos_origem=reparos_origem,
+            limite_reparo_area_m2=1,
             area="WGS84, integral nas arestas lineares lon/lat",
             validacao_externa=False,
         )

@@ -106,7 +106,7 @@ página. A navegação entre módulos preserva seleção de evento e data, mante
 os jobs ativos no servidor. Use o seletor **Incêndio ativo** nas telas de análise
 para alternar entre eventos disponíveis.
 
-No catálogo, **Baixar patches** solicita a exportação de patches para QGIS.
+No catálogo, **Processar ID** solicita patches e indicadores, com ZIP para QGIS.
 No painel Processamento, use **Adicionar à fila** enquanto outro ID estiver
 rodando. A fila FIFO é persistida em SQLite, com uma única execução pesada
 local por vez; exibe a posição e permite retirar tarefas pendentes.
@@ -276,3 +276,8 @@ As datas P1 prévias ao início de P2 não recebem indicadores de P2.
 Uma posição P2 possui forma e cinco pontos, mas nenhuma transição.
 A análise não resolve calibração de tolerâncias D-013/D-014, validação
 externa, seleção definitiva de indicadores nem BIC.
+
+Polígonos inválidos na origem recebem `make_valid` somente com partes poligonais,
+sem snapping ou buffer; a diferença absoluta da integral de área deve ser
+no máximo 1 m². O manifesto registra cada intervenção. Essa tolerância
+operacional não é calibração científica de conectividade.

@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from fastapi.testclient import TestClient
-from shapely.geometry import box, mapping
+from shapely.geometry import box, mapping, Polygon
 
 from backend.app.main import criar_app
 from burngeoflow.processamento.patches import exportar
@@ -120,3 +120,16 @@ class TestAtlasPatches(unittest.TestCase):
             self.assertIsNotNone(t["tr_azimute_centroide_graus"])
             self.assertIsNotNone(t["igt_azimute_ponderado_graus"])
             self.assertEqual(len(doc["vinculos"]),2)
+ 
+    def test_reparo_de_anel_com_contato_pontual_auditado(self):
+        with TemporaryDirectory() as tmp:
+            base=Path(tmp)
+            # Dois quadrados com vértice repetido, orientação consistente.
+            g=Polygon([(0,0),(.01,0),(.01,.01),(0,.01),(0,0),
+                       (-.01,0),(-.01,-.01),(0,-.01),(0,0)])
+            self.assertFalse(g.is_valid)
+            pasta=publicar(base,105,[[g]])
+            meta=json.loads((pasta/"manifesto.json").read_text())
+            self.assertEqual(len(meta["reparos_origem"]),1)
+            self.assertLessEqual(meta["reparos_origem"][0]["diferenca_m2"],1)
+            self.assertEqual(meta["datas_p2"],1)

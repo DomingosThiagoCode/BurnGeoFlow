@@ -56,7 +56,7 @@ def calcular(p1, p2, serie):
     if ds != [d for d in dias if linhas[d]["p2_km2"] not in ("", None)]:
         raise ValueError("Datas P2 divergentes da série")
 
-    projecao, reparados = projetar_patches(patches)
+    projecao, reparados = projetar_patches(patches, permitir_partes_sem_area=True)
     crs = pyproj.CRS.from_proj4(projecao["definicao_laea_proj4"])
     inv = pyproj.Transformer.from_crs(crs, "EPSG:4326", always_xy=True)
     geod = pyproj.Geod(ellps="WGS84")
@@ -78,7 +78,7 @@ def calcular(p1, p2, serie):
             metricas_patch.append(dict(id_incendio=evento, data=d, rank=p.rank,
                 area_km2=p.area_gee_km2, area_laea_km2=p.area_m2/1e6,
                 perimetro_laea_km=p.perimetro_m/1000, indice_forma=forma,
-                reparo_projecao=p.reparado_apos_projecao))
+                reparo_projecao=p.reparado_apos_projecao, diferenca_reparo_m2=p.diferenca_reparo_m2))
         row.update(
             perimetro_p1_laea_km=sum(p.perimetro_m for p in grupo)/1000,
             indice_forma_medio_ponderado_area=sum(a*f for a,f in zip(areas,formas))/sum(areas),

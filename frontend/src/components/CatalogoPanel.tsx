@@ -97,7 +97,7 @@ export function CatalogoPanel({ abertoInicial = false }: { abertoInicial?: boole
     }catch(err){setMsg(String(err));}finally{setBusy(false);}
   }
   async function processar(e:Evento){
-    if(!window.confirm("Exportar patches P1/P2 do ID "+e.id+" ("+e.ano+")? O pedido será colocado na fila e executado automaticamente."))return;
+    if(!window.confirm("Processar patches P1/P2 e indicadores do ID "+e.id+" ("+e.ano+")? O pedido será colocado na fila e executado automaticamente."))return;
     setBusy(true);setMsg("");
     try{const job=await criarJob({id_incendio:e.id,ano:e.ano,origem:"auto",patches:true});setMsg(job.status==="queued"?"ID adicionado à fila. Acompanhe no painel de processamento.":job.status==="failed"?"Falha ao iniciar. Confira o painel de processamento.":"Execução criada. Acompanhe no painel de processamento.");}
     catch(err){setMsg(String(err));}finally{setBusy(false);}
@@ -198,7 +198,7 @@ export function CatalogoPanel({ abertoInicial = false }: { abertoInicial?: boole
           {" "}{linhas.length?inicioPagina+1:0}–{Math.min(inicioPagina+tamanhoPagina,linhas.length)} exibidos
         </p>
         {!linhas.length?<p>Nenhum evento encontrado.</p>:<div style={{overflowX:"auto"}}><table className="catalog-table"><thead><tr>{["ID / ano","Registros na região","Total ID/ano","Datas / lacunas","Primeira / última","Dias","Local","Ações"].map(t=><th key={t}>{t}</th>)}</tr></thead><tbody>
-          {visiveis.map(e=><tr key={e.ano+":"+e.id}><td>{e.id} / {e.ano}</td><td>{e.registros_na_aoi}</td><td>{e.registros_totais??"Não consultado"}</td><td>{e.datas_distintas} / {e.lacunas}</td><td>{e.primeira_data} / {e.ultima_data}</td><td>{e.dias_periodo}</td><td>{e.local.patches?"Patches prontos":e.local.serie?"Análise histórica":e.local.p1&&e.local.p2?"P1/P2":e.local.p1?"P1":e.local.p2?"P2":"Não localizado"}</td><td><button className="secondary-button" disabled={busy} onClick={()=>void total(e)}>Ver total</button> <button className="secondary-button" disabled={busy} onClick={()=>void processar(e)}>Baixar patches</button></td></tr>)}
+          {visiveis.map(e=><tr key={e.ano+":"+e.id}><td>{e.id} / {e.ano}</td><td>{e.registros_na_aoi}</td><td>{e.registros_totais??"Não consultado"}</td><td>{e.datas_distintas} / {e.lacunas}</td><td>{e.primeira_data} / {e.ultima_data}</td><td>{e.dias_periodo}</td><td>{e.local.patches?"Patches prontos":e.local.serie?"Análise histórica":e.local.p1&&e.local.p2?"P1/P2":e.local.p1?"P1":e.local.p2?"P2":"Não localizado"}</td><td><button className="secondary-button" disabled={busy} onClick={()=>void total(e)}>Ver total</button> <button className="secondary-button" disabled={busy} onClick={()=>void processar(e)}>Processar ID</button></td></tr>)}
         </tbody></table></div>}
         {linhas.length>0&&<nav className="catalog-pagination" aria-label="Paginação dos incêndios">
           <button type="button" className="secondary-button"

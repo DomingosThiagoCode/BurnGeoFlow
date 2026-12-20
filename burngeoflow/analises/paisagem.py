@@ -38,6 +38,7 @@ class Patch:
     area_m2: float = 0.0
     perimetro_m: float = 0.0
     reparado_apos_projecao: bool = False
+    diferenca_reparo_m2: float = 0.0
 
 
 CAMPOS_PATCH = [
@@ -130,7 +131,7 @@ def indice_forma_vetorial(area_m2: float, perimetro_m: float) -> float:
     return perimetro_m / (2 * sqrt(pi * area_m2))
 
 
-def projetar_patches(patches: list[Patch]) -> tuple[dict, int]:
+def projetar_patches(patches: list[Patch], *, permitir_partes_sem_area: bool = False) -> tuple[dict, int]:
     limites = [p.geometria.bounds for p in patches]
     oeste, sul = min(b[0] for b in limites), min(b[1] for b in limites)
     leste, norte = max(b[2] for b in limites), max(b[3] for b in limites)
@@ -149,7 +150,21 @@ def projetar_patches(patches: list[Patch]) -> tuple[dict, int]:
             p.geometria, transformador.transform, interleaved=False
         )
         if not metrico.is_valid:
+            area_antes = metrico.area
             metrico = make_valid(metrico)
+            if permitir_partes_sem_area and metrico.geom_type == "GeometryCollection":
+                partes = list(metrico.geoms)
+                poligonos = []
+                while partes:
+                    g = partes.pop()
+                    if g.geom_type == "Polygon":
+                        poligonos.append(g)
+                    elif g.geom_type in ("MultiPolygon","GeometryCollection"):
+                        partes.extend(g.geoms)
+                metrico = shapely.union_all(poligonos)
+            p.diferenca_reparo_m2 = abs(metrico.area-area_antes)
+            if permitir_partes_sem_area and p.diferenca_reparo_m2 > 1:
+                raise ValueError(f"{p.data} rank {p.rank}: reparo LAEA alterou área em {p.diferenca_reparo_m2} m²")
             p.reparado_apos_projecao = True
             reparados += 1
         if metrico.geom_type not in ("Polygon", "MultiPolygon") or not metrico.is_valid:
