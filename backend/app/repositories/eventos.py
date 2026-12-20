@@ -178,6 +178,19 @@ class RepositorioEventos:
         except (OSError, ValueError, KeyError, TypeError, zipfile.BadZipFile) as exc:
             raise DadosInconsistentes(f"Publicação de patches inconsistente: {exc}") from exc
 
+    def _indicadores(self, arquivos, incendio):
+        from burngeoflow.analises.indicadores_patches import obter
+        meta, linhas = self._patches(arquivos, incendio)
+        try:
+            return obter(arquivos["raiz"], incendio, meta, linhas), None
+        except Exception as exc:
+            # Uma falha de análise não impede consultar a geometria publicada.
+            return None, f"Falha nos indicadores: {exc}"
+
+    @staticmethod
+    def _linhas_api(linhas):
+        return [{k: None if v is None else str(v) for k,v in r.items()} for r in linhas]
+
     def _obrigatorios(self, incendio: int) -> dict[str, Path]:
         arquivos = self.arquivos(incendio)
         if not arquivos["p1"].is_file() or not arquivos["p2"].is_file():
@@ -257,7 +270,8 @@ class RepositorioEventos:
     def series(self, incendio: int) -> list[dict]:
         arquivos = self._obrigatorios(incendio)
         if "manifesto_patches" in arquivos:
-            return self._patches(arquivos, incendio)[1]
+            doc, _ = self._indicadores(arquivos, incendio)
+            return self._linhas_api(doc["serie"]) if doc else self._patches(arquivos, incendio)[1]
         r5, _ = self._resumos(arquivos, incendio)
         if r5:
             self._proveniencia(arquivos, r5)
@@ -274,7 +288,8 @@ class RepositorioEventos:
     def transicoes(self, incendio: int) -> list[dict]:
         arquivos = self._obrigatorios(incendio)
         if "manifesto_patches" in arquivos:
-            return []  # a série atual contém balanços P2, não TR/IGT legado
+            doc, _ = self._indicadores(arquivos, incendio)
+            return self._linhas_api(doc["transicoes"]) if doc else []
         r5, _ = self._resumos(arquivos, incendio)
         if r5:
             self._proveniencia(arquivos, r5)
@@ -295,15 +310,16 @@ class RepositorioEventos:
         if "manifesto_patches" in arquivos:
             meta, linhas = self._patches(arquivos, incendio)
             datas = [r["data"] for r in linhas]
+            doc, erro = self._indicadores(arquivos, incendio)
             return {
                 "id_incendio": incendio, "datas": datas,
                 "periodo_inicio": datas[0], "periodo_fim": datas[-1],
                 "total_datas": len(datas), "tem_series": True,
-                "tem_transicoes": False,
-                "status_cientifico": "patches_exportados",
+                "tem_transicoes": bool(doc and doc["transicoes"]),
+                "status_cientifico": "indicadores_calculados" if doc else "falha_indicadores",
                 "validacao_externa_concluida": False,
                 "dias_sobreposicao_p1_pendentes": [],
-                "observacao": "Áreas WGS84 e balanços P2 da exportação. TR/IGT e outras métricas ainda não integradas.",
+                "observacao": erro or "Áreas WGS84; forma e TR/IGT em LAEA local. Sem validação científica externa.",
                 "metodologia": meta["versao"],
                 "exportacao_id": arquivos["raiz"].name,
                 "datas_p2": meta["datas_p2"],
@@ -352,7 +368,10 @@ class RepositorioEventos:
         """
         arqs = self._obrigatorios(incendio)
         if "manifesto_patches" in arqs:
-            return {"disponivel": False, "pontos": [], "segmentos": [], "indicadores": []}
+            doc, erro = self._indicadores(arqs, incendio)
+            if erro:
+                raise DadosInconsistentes(erro)
+            return {"disponivel": True, **{k: self._linhas_api(doc[k]) for k in ("pontos", "segmentos", "indicadores")}}
         chaves = ("resumo4", "pontos_tr", "segmentos_tr", "indicadores_tr")
         if not all(arqs[k].is_file() for k in chaves):
             return {"disponivel": False, "pontos": [],

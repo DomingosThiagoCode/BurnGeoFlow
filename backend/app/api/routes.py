@@ -101,9 +101,16 @@ def geometria(
 @router.get("/events/{incendio}/downloads/series.csv")
 def baixar_serie(incendio: int, r: RepositorioEventos = Depends(repo)):
     # Verifica proveniência, ID e disponibilidade antes de devolver o arquivo.
-    if not r.series(incendio):
+    linhas = r.series(incendio)
+    if not linhas:
         raise EventoNaoEncontrado("Série temporal ainda indisponível")
-    caminho = r.arquivos(incendio)["serie"]
+    arquivos = r.arquivos(incendio)
+    caminho = arquivos["serie"]
+    if "manifesto_patches" in arquivos:
+        from burngeoflow.analises.indicadores_patches import VERSAO
+        atual = arquivos["raiz"] / VERSAO / "serie.csv"
+        if atual.is_file() and "p2_indice_forma" in linhas[0]:
+            caminho = atual
     return FileResponse(
         caminho, media_type="text/csv",
         filename=f"BurnGeoFlow_{incendio}_serie.csv",

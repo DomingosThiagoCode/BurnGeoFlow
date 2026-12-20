@@ -1,5 +1,7 @@
 """Integração da exportação atual com o Atlas, sem rede/GEE."""
 from hashlib import sha256
+import shutil
+import zipfile
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -47,13 +49,26 @@ class TestAtlasPatches(unittest.TestCase):
                     self.assertEqual(m["exportacao_id"],pasta.name)
                     self.assertEqual(m["total_datas"],n)
                     self.assertEqual(m["datas_p2"],1)
-                    self.assertEqual(client.get(prefix+"/analysis").json()["disponivel"],False)
-                    self.assertEqual(client.get(prefix+"/transitions").json(),[])
+                    self.assertEqual(m["status_cientifico"],"indicadores_calculados")
+                    analise = client.get(prefix+"/analysis").json()
+                    self.assertTrue(analise["disponivel"])
+                    self.assertEqual(len(analise["pontos"]),5)
+                    self.assertEqual(analise["segmentos"],[])
+                    self.assertEqual(analise["indicadores"],[])
+                    trans = client.get(prefix+"/transitions").json()
+                    self.assertEqual(len(trans),n-1)
+                    if trans:
+                        self.assertIsNone(trans[0].get("tr_azimute_centroide_graus"))
+                        self.assertEqual(trans[0]["eventos_surgimento_sem_sobreposicao"],"1")
                     serie=client.get(prefix+"/series").json()
                     self.assertEqual(len(serie),n)
                     self.assertEqual(serie[-1]["rank_p2"],"1")
+                    self.assertGreater(float(serie[-1]["p2_indice_forma"]),0)
+                    self.assertGreater(float(serie[-1]["p2_perimetro_laea_km"]),0)
+                    self.assertIsNone(serie[0]["jaccard_geometrico"])
+                    self.assertEqual(client.get(prefix+f"/dates/{m['datas'][-1]}").status_code,200)
                     self.assertEqual(client.get(prefix+"/downloads/series.csv").content,
-                                     (pasta/"serie.csv").read_bytes())
+                                     (pasta/"indicadores-retro-1"/"serie.csv").read_bytes())
                     for dia in m["datas"]:
                         for layer in ("p1","p2"):
                             r=client.get(prefix+f"/dates/{dia}/geometry",params={"layer":layer})
@@ -74,9 +89,34 @@ class TestAtlasPatches(unittest.TestCase):
             meta=json.loads(m.read_text())
             meta.pop("sha256_serie")
             m.write_text(json.dumps(meta),encoding="utf8")
+            # Simula pacote antigo, sem os novos indicadores auxiliares.
+            shutil.rmtree(pasta/"indicadores-retro-1")
             # Um pacote produzido na versão anterior mantém a série no ZIP.
             with TestClient(criar_app(dados_dir=base)) as client:
                 self.assertEqual(client.get("/api/events/103/series").status_code,200)
+                self.assertTrue((pasta/"indicadores-retro-1"/"serie.csv").is_file())
                 p=pasta/"serie.csv"
                 p.write_bytes(p.read_bytes()+b"\n")
                 self.assertEqual(client.get("/api/events/103/series").status_code,409)
+
+    def test_fusao_indicadores_retro_e_zip(self):
+        with TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            a = box(-56,-17,-55.99,-16.99)
+            b = box(-55.98,-17,-55.96,-16.99)
+            unido = box(-56,-17,-55.96,-16.99)
+            pasta = publicar(base,104,[[a,b],[unido]])
+            with zipfile.ZipFile(pasta/"BurnGeoFlow_104.zip") as z:
+                self.assertIn("indicadores-retro-1/segmentos.csv",z.namelist())
+                self.assertIsNone(z.testzip())
+            doc=json.loads((pasta/"indicadores-retro-1"/"indicadores.json").read_text())
+            t=doc["transicoes"][0]
+            self.assertEqual(t["eventos_convergencia"],1)
+            self.assertGreater(t["p2_incremento_ja_queimado_km2"],0)
+            self.assertGreater(t["p2_incremento_nova_area_evento_km2"],0)
+            self.assertEqual(len(doc["pontos"]),10)
+            self.assertEqual(len(doc["segmentos"]),5)
+            self.assertGreater(doc["indicadores"][0]["jaccard_geometrico"],0)
+            self.assertIsNotNone(t["tr_azimute_centroide_graus"])
+            self.assertIsNotNone(t["igt_azimute_ponderado_graus"])
+            self.assertEqual(len(doc["vinculos"]),2)

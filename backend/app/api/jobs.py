@@ -36,7 +36,7 @@ def verificacao_mutacao(request: Request):
 
 @router.get("", response_model=list[Execucao])
 def listar(serv: JobService = Depends(servico)):
-    return [dict(j, zip_disponivel=j["status"] == "completed" and
+    return [dict(j, zip_disponivel=j["status"] in ("completed", "failed") and
                  _pacote(serv,j).is_file()) for j in serv.listar()]
 
 
@@ -49,7 +49,7 @@ def _pacote(serv, job):
 def baixar_patches(job_id: str, serv: JobService = Depends(servico)):
     job = status(job_id, serv)
     pacote = _pacote(serv, job)
-    if job["status"] != "completed" or not pacote.is_file():
+    if job["status"] not in ("completed", "failed") or not pacote.is_file():
         raise HTTPException(status_code=404, detail="ZIP indisponível para esta tarefa")
     return FileResponse(pacote, media_type="application/zip", filename=pacote.name)
 

@@ -202,7 +202,7 @@ export function JobsPanel({ eventoId, onConcluiu, onAbrirEvento, abertoInicial =
       >
         <div className="jobs-head-icon"><Database size={20}/></div>
         <span className="jobs-head-copy">
-          <strong>Processamento de patches</strong>
+          <strong>Processamento de incêndios</strong>
           <small>
             P1 conectado por borda/vértice · P2 retrospectivo a partir do maior patch final
           </small>
@@ -241,7 +241,7 @@ export function JobsPanel({ eventoId, onConcluiu, onAbrirEvento, abertoInicial =
             disabled={criando}>
             {criando ? <LoaderCircle className="spin" size={16}/> :
               <Play size={15}/>}
-            {criando ? "Adicionando…" : emExecucao ? "Adicionar à fila" : "Baixar patches"}
+            {criando ? "Adicionando…" : emExecucao ? "Adicionar à fila" : "Processar ID"}
           </button>
         </form>
 
@@ -286,7 +286,7 @@ export function JobsPanel({ eventoId, onConcluiu, onAbrirEvento, abertoInicial =
               <div key={j.id} className={"jobs-history-row "+(selecionado===j.id?"job-selected":"")}>
                 <button type="button" className="jobs-row" onClick={()=>{setSelecionado(j.id);setLogAberto(false);}}>
                   <span className="jobs-row-id">ID {j.incendio}</span>
-                  <span className="jobs-row-source">{j.patches===true?"Patches":"Histórico legado"}</span>
+                  <span className="jobs-row-source">{j.patches===true?"P1/P2 + indicadores":"Histórico legado"}</span>
                   <strong className={"job-status job-status-"+j.status}>
                     {j.status==="completed"&&<CheckCircle2 size={13}/>} {NOMES[j.status]}
                   </strong>
@@ -315,8 +315,8 @@ export function JobsPanel({ eventoId, onConcluiu, onAbrirEvento, abertoInicial =
           </button>}
           {!ESTADOS_ATIVOS.has(atual.status) && !atual.zip_disponivel && <button
             type="button" className="secondary-button" disabled={criando}
-            onClick={() => {setIdDigitado(String(atual.incendio)); setAno(atual.ano ? String(atual.ano) : ""); setOrigem("auto"); setAviso("ID carregado. Clique em Baixar patches ou Adicionar à fila para exportar.");}}>
-            <RefreshCw size={15}/> Exportar patches deste ID
+            onClick={() => {setIdDigitado(String(atual.incendio)); setAno(atual.ano ? String(atual.ano) : ""); setOrigem("auto"); setAviso("ID carregado. Clique em Processar ID ou Adicionar à fila.");}}>
+            <RefreshCw size={15}/> Processar novamente este ID
           </button>}
           {atual.zip_disponivel && !(historicoAberto?historico:historico.slice(0,3)).some(j=>j.id===atual.id) && <div className="jobs-row-actions">
             <button type="button" className="secondary-button compact" onClick={()=>onAbrirEvento(atual.incendio)}><MapIcon size={14}/> Abrir evento selecionado</button>

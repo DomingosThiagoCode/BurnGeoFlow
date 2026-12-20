@@ -177,6 +177,7 @@ export default function App() {
         setSerie(rows);
         setTransicoes(trs);
         setData(info.datas[info.datas.length - 1] ?? "");
+        if(info.metodologia === "patches-retro-1") setMapaAtivo(true);
       })
       .catch((err) => {
         if (abort.signal.aborted) return;
@@ -191,7 +192,7 @@ export default function App() {
   useEffect(() => {
     if (id === null || vista !== "atlas" || carregandoEvento || resumo?.id_incendio !== id
         || (aba !== "movimento" && aba !== "direcoes" && aba !== "forma")
-        || analise !== null || resumo.metodologia === "patches-retro-1") return;
+        || analise !== null || (resumo.metodologia === "patches-retro-1" && aba === "forma")) return;
     const ctrl = new AbortController();
     setCarregandoAnalise(true);
     setErroAnalise(null);
@@ -527,6 +528,7 @@ export default function App() {
                 {resumo.total_datas === 1 ? " · Uma observação, sem transições" :
                   " · P2: " + resumo.datas_p2 + " observações"}
               </div> : <div className="patch-context patch-context-legacy">Produto histórico: não corresponde à metodologia atual.</div>}
+              {resumo.status_cientifico === "falha_indicadores" && <div role="alert" className="map-warning">{resumo.observacao} · Geometrias e áreas da exportação continuam disponíveis.</div>}
               {!resumo.tem_series && <div role="status" className="map-warning">Análise científica ainda indisponível. Valores preliminares dos atributos GeoJSON (não LAEA). {Object.entries(etapasParciais).map(([k,v])=>k+": "+v).join(" · ")}</div>}
               <div className="kpi-grid">
                 <Kpi rotulo="Área acumulada (P1)"
@@ -745,8 +747,8 @@ export default function App() {
                 </aside>
               </div>
               </>}
-              {aba !== "geral" && (patchesAtuais ?
-                <PatchPanels aba={aba} serie={serie} resumo={resumo} dia={data} selecionarData={setData}/> :
+              {aba !== "geral" && (patchesAtuais && (aba === "paisagem" || aba === "expansao" || aba === "forma") ?
+                <PatchPanels aba={aba} serie={serie} resumo={resumo} dia={data} selecionarData={setData} transicoes={transicoes}/> :
                 <ScientificPanels key={id + ":" + revisao}
                 aba={aba} serie={serie} transicoes={transicoes}
                 dia={data} selecionarData={setData}

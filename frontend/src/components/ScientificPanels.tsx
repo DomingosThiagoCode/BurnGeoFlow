@@ -294,9 +294,16 @@ export function ScientificPanels({ aba, serie, transicoes, dia, selecionarData, 
     <Aviso>Convergência é uma propriedade geométrica do produto espacial, não prova de encontro entre frentes de fogo. Confira intervalos maiores que um dia antes de interpretar picos.</Aviso>
   </>;
 
-  if (carregando) return <div className="empty-chart">Carregando os indicadores originais da Etapa 4...</div>;
+  if (carregando) return <div className="empty-chart">Carregando indicadores TR/IGT...</div>;
   if (erro) return <div className="empty-chart" role="alert">Análise da Etapa 4 indisponível: {erro}</div>;
 
+  if ((aba === "movimento" || aba === "direcoes") && analise?.disponivel && !indicadores.length) {
+    return <section className="panel patch-static">
+      <h3>{aba === "movimento" ? "Movimento e cinco trajetórias" : "Direções e rosáceas"}</h3>
+      <p>Uma posição P2: não há transições observadas para calcular deslocamento ou direção.</p>
+      {aba === "movimento" && <div className="charts-grid"><CincoTrajetorias pontos={pontos} dia={dia}/></div>}
+    </section>;
+  }
   if (aba === "movimento") return <>
     <Introducao titulo="Movimento e cinco trajetórias"
       texto="Centroide e quatro extremos cardeais da região P2. O deslocamento desses descritores registra alterações do envelope espacial, não o percurso físico de uma frente de fogo."/>

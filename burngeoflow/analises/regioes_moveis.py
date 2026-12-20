@@ -200,7 +200,7 @@ def reproduzir_rastreamento(por_data: dict[str, list[Patch]],
 
 def analisar(por_data: dict[str, list[Patch]],
             geometrias_originais: dict[str, object], ranks_p2: dict[str, int],
-            projecao: dict):
+            projecao: dict, *, conferir_rastreamento: bool = True):
     """Retorna tabelas, cinco linhas GeoJSON e contagens para auditoria."""
     dias = sorted(por_data)
     if not dias:
@@ -271,7 +271,7 @@ def analisar(por_data: dict[str, list[Patch]],
                                             "id_incendio": selecionados[dias[0]].incendio,
                                             "inicio": dias[0], "fim": dias[-1],
                                             "observacoes": len(dias)}})
-    rastreamento = reproduzir_rastreamento(por_data, ranks_p2)
+    rastreamento = reproduzir_rastreamento(por_data, ranks_p2) if conferir_rastreamento else []
     resumo = {
         "id_incendio": selecionados[dias[0]].incendio,
         "datas": len(dias), "transicoes": len(tabela_regiao),

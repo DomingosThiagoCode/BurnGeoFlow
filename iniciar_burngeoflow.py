@@ -25,10 +25,12 @@ def main(argv: list[str] | None = None) -> int:
     if not (1 <= argumentos.porta <= 65535):
         ap.error("A porta deve estar entre 1 e 65535")
     dist = ROOT / "frontend" / "dist" / "index.html"
-    if not dist.is_file():
+    frontend = ROOT / "frontend"
+    fontes = [p for p in (frontend / "src").rglob("*") if p.is_file()]
+    if not dist.is_file() or any(p.stat().st_mtime_ns > dist.stat().st_mtime_ns for p in fontes):
         ap.exit(
             2,
-            "[ERRO] Frontend compilado ausente. Execute uma vez:\n"
+            "[ERRO] Frontend compilado ausente ou desatualizado. Execute:\n"
             "  cd frontend\n"
             "  npm ci\n"
             "  npm run build\n"

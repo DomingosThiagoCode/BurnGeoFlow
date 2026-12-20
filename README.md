@@ -7,8 +7,8 @@
 O BurnGeoFlow reúne três partes distintas:
 
 1. **Pipeline Python:** busca dados GlobFire v2 pelo Google Earth Engine
-   (ou reutiliza entradas locais), exporta P1 conectado/P2 retrospectivo; mantém os indicadores
-   geoespaciais e TR/IGT históricos separados.
+   (ou reutiliza entradas locais), exporta P1 conectado/P2 retrospectivo e calcula os indicadores de paisagem,
+   expansão, forma e TR/IGT sobre esses mesmos produtos.
 2. **API FastAPI:** entrega séries e GeoJSONs por data, mantém um índice
    reconstruível e gerencia execuções com status e logs em SQLite.
 3. **Frontend React:** interface responsiva com mapa MapLibre, linha do
@@ -22,10 +22,9 @@ O BurnGeoFlow reúne três partes distintas:
 **Estado científico:** os resultados calculados são análises geométricas
 descritivas. Uma execução computacional bem-sucedida **não** significa
 validação independente de imagens, nem comprovação de propagação física do
-fogo. O painel executa exclusivamente a exportação de P1 conectado e
-P2 retrospectivo. O GEE exporta só P1 acumulado; o P2 é construído
-localmente e não há tarefa remota P2 no fluxo de patches. A integração científica completa com o Atlas permanece
-pendente; as análises históricas não são executadas pelo painel. Consulte [METODOLOGIA.md](docs/METODOLOGIA.md),
+fogo. O painel executa P1 conectado, P2 retrospectivo e seus indicadores. O GEE exporta só P1 acumulado; o P2 é construído
+localmente e não há tarefa remota P2 no fluxo de patches. As métricas são integradas ao Atlas sem executar o rastreamento legado.
+Os ZIPs anteriores são analisados localmente ao abrir o ID, sem nova consulta GEE. Consulte [METODOLOGIA.md](docs/METODOLOGIA.md),
 [ROTEIRO.md](docs/ROTEIRO.md) e [ESTADO_EXECUCAO.md](docs/ESTADO_EXECUCAO.md).
 
 ## Instalação rápida
@@ -80,7 +79,7 @@ controla observações acumuladas do ID `24340828`; não é uma simulação
 da frente ativa do fogo. O logotipo do atlas leva de volta à apresentação.
 
 A aplicação científica está em **`/`**, organizada por módulos:
-- **Visão geral** (`/#atlas`): mapa temporal sob demanda, áreas P1/P2, patches
+- **Visão geral** (`/#atlas`): mapa temporal automático para produtos atuais, áreas P1/P2, patches
   e controles de evento, data, velocidade de reprodução e camadas no
   cartão à direita. Quando ainda não há série científica, a interface
   identifica as áreas e contagens preliminares disponíveis nos atributos
@@ -98,7 +97,7 @@ A aplicação científica está em **`/`**, organizada por módulos:
   com opção explícita de atualizar. Contagens **na AOI** representam feições
   que intersectam a região, não a área recortada nem o total do evento;
   `Ver total` consulta o ID/ano completo separadamente;
-- **Processamento** (`/#processamento`): exportar patches para QGIS, acompanhar a fila, consultar histórico, erros,
+- **Processamento** (`/#processamento`): processar P1/P2 e indicadores, exportar patches para QGIS, acompanhar a fila, consultar histórico, erros,
   logs e baixar o ZIP. Um indicador de job ativo aparece na navegação.
 
 O catálogo apresenta **cinco eventos por página**, com busca por ID,
@@ -262,3 +261,18 @@ fallback durante a homologação, sem apagar funcionalidades nem histórico.
 
 Projeto acadêmico em evolução. Não substitui a aferição independente dos
 produtos GlobFire/MODIS.
+
+### Indicadores do processamento atual
+
+O diretório de cada tarefa contém `indicadores-retro-1/`: série enriquecida,
+transições P1, pontos e segmentos TR, indicadores P2, incrementos e reduções
+IGT, vínculos de sobreposição dos patches, trajetórias GeoJSON e JSON com
+proveniência. Novos ZIPs incluem esse diretório. A base métrica é explícita:
+áreas e balanço D-005 em WGS84 integral; perímetros, forma, Jaccard e
+TR/IGT em LAEA local. A divisão da paisagem é 1 − soma dos quadrados das
+frações de área; fusão é um componente atual com dois ou mais ancestrais
+de área positiva. São descritores da geometria, não de propagação física.
+As datas P1 prévias ao início de P2 não recebem indicadores de P2.
+Uma posição P2 possui forma e cinco pontos, mas nenhuma transição.
+A análise não resolve calibração de tolerâncias D-013/D-014, validação
+externa, seleção definitiva de indicadores nem BIC.

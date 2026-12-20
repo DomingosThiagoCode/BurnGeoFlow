@@ -36,12 +36,16 @@ sem hash da série são comparadas ao ZIP quando disponível.
 
 O overview informa `metodologia: patches-retro-1`, ID da exportação,
 quantidade e início das posições P2. A série mantém os nomes originais
-(WGS84) e os balanços P2; não usa campos LAEA. Antes do início da
-linhagem, o endpoint geométrico P2 retorna uma coleção vazia, sem
-inventar posição. Os endpoints TR/IGT e transições legadas não retornam
-indicadores para estes produtos. Paisagem e expansão mostram somente
-os resultados disponíveis; forma, movimento e direções ainda precisam
-da integração científica da metodologia atual.
+(WGS84) e acrescenta métricas de forma LAEA e fragmentação.
+Antes do início da linhagem, o endpoint geométrico P2 retorna uma coleção vazia.
+`/transitions` retorna transições P1 com surgimentos, fusões, divisões e
+TR/IGT somente quando há duas posições P2 consecutivas. `/analysis` retorna
+os pontos, segmentos e indicadores TR do calendário P2. Uma posição tem cinco
+pontos e zero segmentos. As análises derivadas são armazenadas em
+`indicadores-retro-1/`, vinculadas aos hashes dos GeoJSONs e da série.
+Exportações anteriores são analisadas sob demanda, sem GEE.
+`status_cientifico` distingue indicadores calculados de falha de análise;
+neste último caso a geometria continua disponível.
 
 ## Endpoints
 

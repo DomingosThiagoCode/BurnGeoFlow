@@ -8,6 +8,7 @@ type Props = {
   serie: Linha[];
   resumo: VisaoEvento;
   dia: string;
+  transicoes: Linha[];
   selecionarData: (dia: string) => void;
 };
 const verde = "#35756d", terra = "#aa4b36", azul = "#4d7088", roxo = "#786a87";
@@ -21,11 +22,12 @@ function dias(a: string, b: string) {
   return (Date.parse(b) - Date.parse(a)) / 86400000;
 }
 
-export function PatchPanels({aba, serie, resumo, dia, selecionarData}: Props) {
+export function PatchPanels({aba, serie, resumo, dia, selecionarData, transicoes}: Props) {
   const datas = serie.map(r => r.data ?? "");
   const linhaAtual = serie.find(r => r.data === dia);
   const p2obs = resumo.datas_p2 ?? 0;
   const basico = {datas, dataAtual: dia, onSelect: selecionarData};
+  const tr = {datas: transicoes.map(r=>r.data_atual ?? ""), dataAtual: dia, onSelect: selecionarData};
   if (aba === "paisagem") return <>
     <div className="analysis-intro">
       <div><h2>Paisagem e componentes</h2></div>
@@ -37,6 +39,9 @@ export function PatchPanels({aba, serie, resumo, dia, selecionarData}: Props) {
         <div><small>Maior patch</small><strong>{formatarNumero(numero(linhaAtual,"maior_km2"),4)} km²</strong></div>
         <div><small>Dominância do maior patch</small><strong>{linhaAtual ? formatarNumero(proporcao(linhaAtual,"maior_km2"),1) : "N/D"}%</strong></div>
         <div><small>Componentes P1</small><strong>{formatarNumero(numero(linhaAtual,"patches"),0)}</strong></div>
+        <div><small>Perímetro total (LAEA)</small><strong>{formatarNumero(numero(linhaAtual,"perimetro_p1_laea_km"),4)} km</strong></div>
+        <div><small>Índice de forma ponderado</small><strong>{formatarNumero(numero(linhaAtual,"indice_forma_medio_ponderado_area"),3)}</strong></div>
+        <div><small>Divisão da paisagem (0–1)</small><strong>{formatarNumero(numero(linhaAtual,"fragmentacao_divisao"),3)}</strong></div>
       </div>
       <p className="muted">Uma observação permite caracterizar a paisagem, mas não calcular evolução temporal.</p>
     </section> : <div className="charts-grid">
@@ -50,8 +55,11 @@ export function PatchPanels({aba, serie, resumo, dia, selecionarData}: Props) {
         {label:"Maior patch / P1",cor:azul,valores:serie.map(r=>proporcao(r,"maior_km2"))},
         {label:"P2 / P1",cor:verde,valores:serie.map(r=>proporcao(r,"p2_km2"))},
       ]}/>
+      <LineChart {...basico} titulo="Perímetro total dos patches" unidade="km" series={[linha("P1 (LAEA)",azul,serie,"perimetro_p1_laea_km")]}/>
+      <LineChart {...basico} titulo="Índice de forma ponderado por área" unidade="adimensional" series={[linha("P1 (LAEA)",verde,serie,"indice_forma_medio_ponderado_area")]}/>
+      <LineChart {...basico} titulo="Divisão da paisagem" unidade="0 a 1" series={[linha("1 − soma das participações ao quadrado",roxo,serie,"fragmentacao_divisao")]}/>
     </div>}
-    <p className="analysis-caution">A conectividade é uma convenção vetorial. Contagem de patches não é contagem de focos ativos. Índices de forma e fragmentação adicionais ainda não foram calculados nesta exportação.</p>
+    <p className="analysis-caution">A conectividade é uma convenção vetorial. Contagem de patches não é contagem de focos ativos. Forma: P/(2√(πA)), em LAEA local.</p>
   </>;
   if (aba === "expansao") {
     const delta = serie.map((r,i) => {
@@ -68,6 +76,16 @@ export function PatchPanels({aba, serie, resumo, dia, selecionarData}: Props) {
           <LineChart {...basico} titulo="Variação líquida de área P1" series={[{label:"A(t) − A(t−1)",cor:terra,valores:delta}]}/>
           <LineChart {...basico} titulo="Taxa líquida no intervalo real" unidade="km²/dia"
             series={[{label:"Variação / dias",cor:terra,valores:taxa}]}/>
+          <LineChart {...tr} titulo="Área nova e perda geométrica P1" series={[
+            linha("Área nova observada",terra,transicoes,"area_nova_evento_km2"),
+            linha("Perda",roxo,transicoes,"area_perdida_evento_km2"),
+          ]}/>
+          <LineChart {...tr} titulo="Surgimentos, fusões e divisões" unidade="eventos geométricos" series={[
+            linha("Surgimentos sem sobreposição",azul,transicoes,"eventos_surgimento_sem_sobreposicao"),
+            linha("Fusões",verde,transicoes,"eventos_convergencia"),
+            linha("Divisões",roxo,transicoes,"eventos_divisao"),
+          ]}/>
+          <LineChart {...tr} titulo="Taxa de área nova observada" unidade="km²/dia" series={[linha("Área nova / dias",terra,transicoes,"taxa_nova_evento_km2_dia")]}/>
           {p2obs > 1 ? <LineChart {...basico} titulo="Balanço do P2" series={[
             linha("Área nova observada",terra,serie,"nova_p2_km2"),
             linha("Área anterior incorporada",verde,serie,"incorporada_km2"),
@@ -77,9 +95,21 @@ export function PatchPanels({aba, serie, resumo, dia, selecionarData}: Props) {
       <p className="analysis-caution">O eixo representa observações; a taxa considera os dias reais. Variação líquida de P1 não equivale automaticamente à área recém-queimada quando há perdas.</p>
     </>;
   }
-  return <section className="panel patch-static">
-    <h3>{aba === "movimento" ? "Movimento" : aba === "direcoes" ? "Direções" : "Forma"}</h3>
-    <p>{p2obs < 2 ? "O P2 tem apenas uma posição. Não existem transições para analisar movimento ou direção. " : ""}
-      Os indicadores específicos de TR/IGT e de forma ainda não foram integrados à metodologia atual. Nenhum resultado legado será reutilizado para estes patches.</p>
-  </section>;
+  if (aba === "forma") return <>
+    <div className="analysis-intro"><h2>Forma e deformação do P2</h2><p>Medidas em LAEA local, sobre a linhagem do maior patch final.</p></div>
+    <section className="panel patch-static">
+      <div className="patch-metric-grid">
+        <div><small>Índice de forma</small><strong>{formatarNumero(numero(linhaAtual,"p2_indice_forma"),3)}</strong></div>
+        <div><small>Perímetro</small><strong>{formatarNumero(numero(linhaAtual,"p2_perimetro_laea_km"),4)} km</strong></div>
+      </div>
+      {p2obs < 2 && <p className="muted">Uma posição P2: forma estática válida; deformação temporal não aplicável.</p>}
+    </section>
+    {p2obs > 1 && <div className="charts-grid">
+      <LineChart {...basico} titulo="Índice de forma P2" unidade="adimensional" series={[linha("Forma",verde,serie,"p2_indice_forma")]}/>
+      <LineChart {...basico} titulo="Perímetro P2" unidade="km" series={[linha("Perímetro",terra,serie,"p2_perimetro_laea_km")]}/>
+      <LineChart {...basico} titulo="Similaridade de Jaccard" unidade="0 a 1" series={[linha("Interseção / união",azul,serie,"jaccard_geometrico")]}/>
+      <LineChart {...basico} titulo="Variação do índice de forma" unidade="adimensional" series={[linha("Δ forma",roxo,serie,"delta_indice_forma")]}/>
+    </div>}
+  </>;
+  return null;
 }

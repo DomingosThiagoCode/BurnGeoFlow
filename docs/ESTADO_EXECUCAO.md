@@ -1,4 +1,14 @@
-# Estado de execução e mapa anti-retrabalho — BurnGeoFlow
+# Estado de execução
+
+## 20/12/2026 · indicadores sobre os patches atuais
+
+A aquisição somente P1 permanece inalterada. O pipeline agora deriva
+paisagem, vínculos temporais, forma e TR/IGT do P1 por contato e do P2
+retrospectivo, sem reproduzir o rastreamento progressivo. Uma posição P2
+é uma análise espacial válida, sem transição. Os produtos anteriores
+podem ser analisados localmente ao abrir o ID. O mapa abre por padrão
+para os novos produtos. Isso não equivale à homologação científica
+externa nem à conclusão de D-011–D-016.
 
 ## 20/12/2026 · exportações atuais visíveis no Atlas
 

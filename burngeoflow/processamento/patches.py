@@ -229,12 +229,22 @@ def exportar(fonte: Path, raiz: Path, incendio: int):
         manifesto.write_text(
             json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf8"
         )
+        print("[ANÁLISE] Calculando paisagem, linhagens, forma e TR/IGT do P2 retrospectivo", flush=True)
+        from burngeoflow.analises.indicadores_patches import obter, VERSAO as VERSAO_INDICADORES
+        erro_analise = None
+        try:
+            with serie.open(encoding="utf8", newline="") as f:
+                obter(pasta, incendio, meta, list(csv.DictReader(f)))
+        except Exception as exc:
+            erro_analise = exc
         zipnome = f"BurnGeoFlow_{incendio}.zip"
         with zipfile.ZipFile(
             pasta / zipnome, "w", zipfile.ZIP_DEFLATED, compresslevel=1
         ) as z:
             for item in (p1, p2, serie, manifesto):
                 z.write(item, item.name)
+            for item in (pasta / VERSAO_INDICADORES).glob("*"):
+                z.write(item, str(item.relative_to(pasta)))
         with zipfile.ZipFile(pasta / zipnome) as z:
             if z.testzip():
                 raise ValueError("ZIP inválido")
@@ -242,4 +252,7 @@ def exportar(fonte: Path, raiz: Path, incendio: int):
     if n == 1:
         print("[PATCHES] Uma posição P2: exportação espacial válida, sem transições temporais.", flush=True)
     print(f"[PATCHES] {destino / zipnome}", flush=True)
+    if erro_analise:
+        raise RuntimeError(f"Geometrias publicadas; falha no cálculo de indicadores: {erro_analise}") from erro_analise
+    print("[ANÁLISE] Indicadores disponíveis no Atlas", flush=True)
     return destino / zipnome

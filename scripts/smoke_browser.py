@@ -119,7 +119,7 @@ def responder_api(route):
             dados.update(datas=DATAS[:1], periodo_fim=DATAS[0], total_datas=1,
                          metodologia="patches-retro-1", exportacao_id="3"*32,
                          datas_p2=1, inicio_p2=DATAS[0], tem_transicoes=False,
-                         status_cientifico="patches_exportados")
+                         status_cientifico="indicadores_calculados")
     elif caminho.endswith("/series"):
         dados = [{
             "id_incendio": str(evento), "data": d,
@@ -134,7 +134,7 @@ def responder_api(route):
             dados = [{"id_incendio":str(evento), "data":DATAS[0], "patches":"1",
                       "total_km2":"0.213858", "maior_km2":"0.213858",
                       "rank_p2":"1", "p2_km2":"0.213858", "dias":"",
-                      "nova_p2_km2":"", "incorporada_km2":"", "perda_p2_km2":""}]
+                      "nova_p2_km2":"", "incorporada_km2":"", "perda_p2_km2":"", "p2_indice_forma":"1.16", "p2_perimetro_laea_km":"1.89"}]
     elif caminho.endswith("/analysis"):
         nomes = ("centroide", "norte", "sul", "leste", "oeste")
         dados = {
@@ -163,6 +163,10 @@ def responder_api(route):
                 "perimetro_atual_km": "10.0", "jaccard_geometrico": "0.7",
             } for i in range(1, len(DATAS))],
         }
+        if evento == PATCH_EVENTO:
+            dados["pontos"] = [p for p in dados["pontos"] if p["data"] == DATAS[0]]
+            dados["segmentos"] = []
+            dados["indicadores"] = []
     elif caminho.endswith("/transitions"):
         dados = [{
             "id_incendio": str(evento),
@@ -177,6 +181,8 @@ def responder_api(route):
             "igt_azimute_ponderado_graus": "55",
             "p2_incremento_geometrico_km2": "2",
         } for i in range(1, len(DATAS))]
+        if evento == PATCH_EVENTO:
+            dados = []
     elif caminho.endswith("/geometry"):
         dia = caminho.split("/")[-2]
         layer = "p2" if "layer=p2" in uri.query else "p1"
@@ -253,7 +259,7 @@ def testar() -> None:
             page.get_by_role("button", name="Buscar incêndios").click()
             page.locator(".catalog-table").get_by_text(str(EVENTO)+" / 2020", exact=True).wait_for()
             page.once("dialog", lambda dialog: dialog.accept())
-            page.get_by_role("button", name="Baixar patches").first.click()
+            page.get_by_role("button", name="Processar ID").first.click()
             page.get_by_text("Execução criada. Acompanhe no painel de processamento.").wait_for()
             barra.get_by_role("button", name="Processamento").click()
             page.get_by_role("heading", name="Processamento de eventos").wait_for()
@@ -394,9 +400,12 @@ def testar() -> None:
             page.get_by_role("tab",name="Expansão").click()
             page.get_by_text("Sem transições: o incêndio possui uma única data.",exact=True).wait_for()
             page.get_by_role("tab",name="Forma").click()
-            page.get_by_text("Os indicadores específicos de TR/IGT",exact=False).wait_for()
-            assert not any(f"/api/events/{PATCH_EVENTO}/analysis" in url for url in assets)
+            page.get_by_text("forma estática válida",exact=False).wait_for()
+            page.get_by_role("tab",name="Movimento").click()
+            page.get_by_text("Uma posição P2: não há transições observadas",exact=False).wait_for()
+            assert any(f"/api/events/{PATCH_EVENTO}/analysis" in url for url in assets)
             assert not errors, errors
+            page.get_by_role("tab",name="Forma").click()
             page.get_by_label("Incêndio ativo",exact=True).select_option(str(EVENTO))
             page.get_by_role("heading",name="Forma e deformação").wait_for()
             page.set_viewport_size({"width": 390, "height": 840})
