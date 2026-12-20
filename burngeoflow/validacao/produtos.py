@@ -77,10 +77,10 @@ def conferir_colecao(dados: object, caminho: Path, obrigatorios: set[str]) -> li
     return feicoes
 
 
-def verificar(p1_path: Path, p2_path: Path, *, metodologia_v2: bool = False) -> dict:
+def verificar(p1_path: Path, p2_path: Path | None = None, *, metodologia_v2: bool = False) -> dict:
     comuns, campos_p2 = campos_produtos(metodologia_v2)
     p1 = carregar(p1_path, comuns)
-    p2 = carregar(p2_path, campos_p2)
+    p2 = carregar(p2_path, campos_p2) if p2_path is not None else None
     return verificar_feicoes(p1, p2, metodologia_v2=metodologia_v2)
 
 
@@ -94,8 +94,9 @@ def campos_produtos(metodologia_v2: bool) -> tuple[set[str], set[str]]:
     return comuns, comuns | campos_p2
 
 
-def verificar_feicoes(p1: list[dict], p2: list[dict], *, metodologia_v2: bool) -> dict:
+def verificar_feicoes(p1: list[dict], p2: list[dict] | None, *, metodologia_v2: bool) -> dict:
     if metodologia_v2:
+        exigir(p2 is not None, "A validação da metodologia v2 exige P1 e P2.")
         versao = p1[0]["properties"]["metodologia"]
         fonte_area = "WGS84_integral" if versao == "patches-retro-1" else "LAEA_local"
         exigir(versao in (*VERSOES_EXPERIMENTAIS, "patches-retro-1"), "Versão de metodologia v2 incompatível")
@@ -134,6 +135,20 @@ def verificar_feicoes(p1: list[dict], p2: list[dict], *, metodologia_v2: bool) -
         exigir(proximo(numero(next(p for p in props if inteiro(p["rank"], "rank") == 1)["area_km2"], "area_km2"), max(areas)),
                f"{dia}: rank 1 não possui a maior área")
         areas_p1[dia] = total
+
+    # A aquisição da fase atual valida P1 sem depender de um P2 remoto.
+    if p2 is None:
+        dias = sorted(grupos_p1)
+        return {
+            "id_incendio": next(iter(ids)),
+            "datas": len(dias),
+            "inicio": dias[0],
+            "fim": dias[-1],
+            "registros_p1": len(p1),
+            "max_componentes_dia": max(len(g) for g in grupos_p1.values()),
+            "area_total_final_km2": round(areas_p1[dias[-1]], 4),
+            "aviso": "Validação estrutural e numérica do P1, não topológica ou científica",
+        }
 
     grupos_p2 = defaultdict(list)
     for feicao in p2:

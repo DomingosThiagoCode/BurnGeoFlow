@@ -1,13 +1,14 @@
 """Aquisição automática de áreas queimadas acumuladas pelo Earth Engine.
 
-Replica as seções 5-12 do script GEE do projeto CDG_incendio:
+A fase de exportação de patches usa apenas P1 remoto.
+O modo histórico, separado, replica as seções 5-12 do script GEE CDG_incendio:
 - união acumulada dos perímetros diários;
 - P1: todos os componentes da geometria acumulada;
 - P2: maior componente inicial, seguido pelo maior overlap com o anterior;
   distância ao anterior somente quando não existe overlap.
 
 A aquisição usa ee.data.computeFeatures com paginação. Não exige Drive.
-A rotina só substitui P1/P2 depois de validar ambos os GeoJSONs.
+A rotina só publica os GeoJSONs solicitados depois de validá-los.
 """
 from __future__ import annotations
 
@@ -116,9 +117,9 @@ def localizar_evento(
 
 def construir_produtos(
     ee: Any, evento: Any, id_incendio: int, ano: int,
-    *, erro_m: int = ERRO_GEOMETRICO_M,
-) -> tuple[Any, Any, int]:
-    """Traduz a lógica de P1/P2 do JavaScript GEE para API Python."""
+    *, erro_m: int = ERRO_GEOMETRICO_M, somente_p1: bool = False,
+) -> tuple[Any, Any | None, int]:
+    """Constrói P1 acumulado, com P2 progressivo apenas no modo histórico."""
     if erro_m <= 0:
         raise ErroAquisicao("erro_m deve ser positivo.")
     datas = ee.List(evento.aggregate_array("IDate")).distinct().sort()
@@ -180,40 +181,54 @@ def construir_produtos(
     primeira = ee.Number(datas.get(0))
     acumulado_inicial = geometria_diaria(primeira)
     p1_inicial = componentes(acumulado_inicial, primeira)
-    rm_base = ee.Feature(p1_inicial.filter(ee.Filter.eq("rank", 1)).first())
-    area_inicial = ee.Number(rm_base.get("area_km2"))
-    total_inicial = ee.Number(rm_base.get("area_total_km2"))
-    n_inicial = ee.Number(rm_base.get("numero_componentes"))
-    rm_inicial = rm_base.set({
-        "ordem_temporal": 1, "rank_global": 1,
-        "metodo_continuidade": "inicial_maior_area",
-        "overlap_prev_km2": 0, "overlap_prev_pct": 0,
-        "overlap_candidato_pct": 0, "distancia_prev_m": 0,
-        "delta_area_km2": 0, "delta_area_pct": 0,
-        "delta_area_total_km2": 0, "delta_num_componentes": 0,
-        "rm_eh_maior": True,
-        "proporcao_rm_pct": area_inicial.divide(total_inicial).multiply(100),
-    })
-    estado_inicial = ee.Dictionary({
-        "geom_acumulada": acumulado_inicial,
-        "geom_rm_anterior": rm_inicial.geometry(),
-        "area_rm_anterior": area_inicial,
-        "area_total_anterior": total_inicial,
-        "numero_componentes_anterior": n_inicial,
-        "lista_rm": ee.List([rm_inicial]),
-        "lista_componentes": p1_inicial.toList(p1_inicial.size()),
-    })
+    if somente_p1:
+        estado_inicial = ee.Dictionary({
+            "geom_acumulada": acumulado_inicial,
+            "lista_componentes": p1_inicial.toList(p1_inicial.size()),
+        })
+    else:
+        rm_base = ee.Feature(p1_inicial.filter(ee.Filter.eq("rank", 1)).first())
+        area_inicial = ee.Number(rm_base.get("area_km2"))
+        total_inicial = ee.Number(rm_base.get("area_total_km2"))
+        n_inicial = ee.Number(rm_base.get("numero_componentes"))
+        rm_inicial = rm_base.set({
+            "ordem_temporal": 1, "rank_global": 1,
+            "metodo_continuidade": "inicial_maior_area",
+            "overlap_prev_km2": 0, "overlap_prev_pct": 0,
+            "overlap_candidato_pct": 0, "distancia_prev_m": 0,
+            "delta_area_km2": 0, "delta_area_pct": 0,
+            "delta_area_total_km2": 0, "delta_num_componentes": 0,
+            "rm_eh_maior": True,
+            "proporcao_rm_pct": area_inicial.divide(total_inicial).multiply(100),
+        })
+        estado_inicial = ee.Dictionary({
+            "geom_acumulada": acumulado_inicial,
+            "geom_rm_anterior": rm_inicial.geometry(),
+            "area_rm_anterior": area_inicial,
+            "area_total_anterior": total_inicial,
+            "numero_componentes_anterior": n_inicial,
+            "lista_rm": ee.List([rm_inicial]),
+            "lista_componentes": p1_inicial.toList(p1_inicial.size()),
+        })
 
     def transicao(data: Any, estado_bruto: Any) -> Any:
         estado = ee.Dictionary(estado_bruto)
         data = ee.Number(data)
         geom_anterior = ee.Geometry(estado.get("geom_acumulada"))
+        geometria_atual = geom_anterior.union(geometria_diaria(data), erro_m)
+        atuais = componentes(geometria_atual, data)
+        lista_componentes = ee.List(estado.get("lista_componentes")).cat(
+            atuais.toList(atuais.size())
+        )
+        if somente_p1:
+            return ee.Dictionary({
+                "geom_acumulada": geometria_atual,
+                "lista_componentes": lista_componentes,
+            })
         rm_anterior = ee.Geometry(estado.get("geom_rm_anterior"))
         area_rm_anterior = ee.Number(estado.get("area_rm_anterior"))
         total_anterior = ee.Number(estado.get("area_total_anterior"))
         n_anterior = ee.Number(estado.get("numero_componentes_anterior"))
-        geometria_atual = geom_anterior.union(geometria_diaria(data), erro_m)
-        atuais = componentes(geometria_atual, data)
         n = atuais.size()
         total = ee.Number(atuais.aggregate_sum("area_km2"))
 
@@ -274,9 +289,7 @@ def construir_produtos(
             "area_total_anterior": total,
             "numero_componentes_anterior": n,
             "lista_rm": ee.List(estado.get("lista_rm")).add(rm_atual),
-            "lista_componentes": ee.List(estado.get("lista_componentes")).cat(
-                atuais.toList(atuais.size())
-            ),
+            "lista_componentes": lista_componentes,
         })
 
     estado_final = ee.Dictionary(
@@ -285,7 +298,7 @@ def construir_produtos(
     p1 = ee.FeatureCollection(
         ee.List(estado_final.get("lista_componentes"))
     ).sort("data_millis")
-    p2 = ee.FeatureCollection(
+    p2 = None if somente_p1 else ee.FeatureCollection(
         ee.List(estado_final.get("lista_rm"))
     ).sort("data_millis")
     return p1, p2, qtd_datas
@@ -411,17 +424,25 @@ def _ler_bruto(caminho: Path) -> tuple[dict, dict[str, str]]:
 
 
 def preparar_e_publicar(
-    pasta: Path, id_incendio: int, bruto_p1: dict, bruto_p2: dict,
+    pasta: Path, id_incendio: int, bruto_p1: dict, bruto_p2: dict | None = None,
     informar: Callable[[str], None] = informar_terminal,
     *, _assinaturas_brutos: dict[str, dict[str, str]] | None = None,
-) -> tuple[Path, Path, dict, dict]:
+    datas_esperadas: int | None = None,
+) -> tuple[Path, Path | None, dict, dict]:
     """Registra diagnóstico e só publica produtos validados, preservando brutos."""
     p1_bruto, p2_bruto, diagnostico_path = pastas_brutas(pasta, id_incendio)
-    caminhos_brutos = {'P1': p1_bruto, 'P2': p2_bruto}
+    somente_p1 = bruto_p2 is None
+    caminhos_brutos = {'P1': p1_bruto}
+    produtos = {'P1': bruto_p1}
+    if somente_p1:
+        diagnostico_path = diagnostico_path.with_name('diagnostico_geometrias_p1.json')
+    else:
+        caminhos_brutos['P2'] = p2_bruto
+        produtos['P2'] = bruto_p2
     if _assinaturas_brutos is None:
         _assinaturas_brutos = {}
         produtos_lidos = []
-        for nome, produto in (('P1', bruto_p1), ('P2', bruto_p2)):
+        for nome, produto in produtos.items():
             caminho = caminhos_brutos[nome]
             if not caminho.exists():
                 salvar_bruto(pasta, id_incendio, nome, produto)
@@ -430,7 +451,8 @@ def preparar_e_publicar(
                 raise ErroAquisicao(f'Proveniência divergente para {nome} bruto: {caminho}.')
             _assinaturas_brutos[nome] = assinatura
             produtos_lidos.append(lido)
-        bruto_p1, bruto_p2 = produtos_lidos
+        bruto_p1 = produtos_lidos[0]
+        bruto_p2 = None if somente_p1 else produtos_lidos[1]
 
     def conferir_brutos():
         for nome, caminho in caminhos_brutos.items():
@@ -446,9 +468,10 @@ def preparar_e_publicar(
         'versao_proveniencia': 1,
         'geojsons_brutos': _assinaturas_brutos,
         'P1': diagnosticar(bruto_p1, 'P1'),
-        'P2': diagnosticar(bruto_p2, 'P2'),
         'status': 'em_analise',
     }
+    if not somente_p1:
+        diagnostico['P2'] = diagnosticar(bruto_p2, 'P2')
     salvar_json_atomico(diagnostico_path, diagnostico)
     informar(f'[GEE] Diagnóstico geométrico salvo em {diagnostico_path}')
     try:
@@ -469,23 +492,33 @@ def preparar_e_publicar(
         f'e {len(auditoria["sem_area_excluidos"])} feições sem área (ver diagnóstico).'
     )
     try:
+        if somente_p1:
+            datas_brutas = {f["properties"]["data"] for f in bruto_p1["features"]}
+            datas_normalizadas = {f["properties"]["data"] for f in p1["features"]}
+            if datas_brutas != datas_normalizadas:
+                raise ErroAquisicao("A normalização do P1 eliminou uma observação inteira.")
+            if datas_esperadas is not None and len(datas_normalizadas) != datas_esperadas:
+                raise ErroAquisicao(
+                    f"P1 contém {len(datas_normalizadas)} datas; esperadas {datas_esperadas}."
+                )
         caminho1, caminho2, resumo = publicar_geojsons(
             pasta, id_incendio, p1, p2, conferir_entradas=conferir_brutos
         )
-    except (OSError, ValueError, ErroAquisicao) as exc:
+    except (OSError, ValueError, KeyError, TypeError, ErroAquisicao) as exc:
         diagnostico['status'] = 'falha_validacao'
         diagnostico['erro'] = str(exc)
         salvar_json_atomico(diagnostico_path, diagnostico)
         raise ErroAquisicao(
-            f'Validação final rejeitou P1/P2: {exc}. '
+            f'Validação final rejeitou {"P1" if somente_p1 else "P1/P2"}: {exc}. '
             f'Os GeoJSONs brutos e o relatório estão em {diagnostico_path.parent}'
         ) from exc
     diagnostico['status'] = 'validado'
     diagnostico['verificacao'] = resumo
     diagnostico['geojsons_publicados'] = {
         'P1': identificar_geojson(caminho1),
-        'P2': identificar_geojson(caminho2),
     }
+    if caminho2 is not None:
+        diagnostico['geojsons_publicados']['P2'] = identificar_geojson(caminho2)
     salvar_json_atomico(diagnostico_path, diagnostico)
     return caminho1, caminho2, resumo, auditoria
 
@@ -493,14 +526,20 @@ def preparar_e_publicar(
 def reprocessar_brutos(
     id_incendio: int, pasta: Path, *,
     informar: Callable[[str], None] = informar_terminal,
-) -> tuple[Path, Path, dict]:
+    somente_p1: bool = False,
+) -> tuple[Path, Path | None, dict]:
     """Revalida GeoJSONs baixados anteriormente SEM acessar o Earth Engine."""
     p1_path, p2_path, diag = pastas_brutas(pasta, id_incendio)
-    if not p1_path.is_file() or not p2_path.is_file():
+    if not p1_path.is_file() or (not somente_p1 and not p2_path.is_file()):
         raise ErroAquisicao(
             f'Brutos ausentes em {diag.parent}; é preciso completar a aquisição GEE.'
         )
-    informar('[GEE] Reprocessando P1/P2 brutos em disco (sem requisições GEE).')
+    if somente_p1:
+        novo_diag = diag.with_name('diagnostico_geometrias_p1.json')
+        # Uma aquisição histórica pode ter só o diagnóstico assinado do par.
+        if novo_diag.is_file():
+            diag = novo_diag
+    informar(f'[GEE] Reprocessando {"P1" if somente_p1 else "P1/P2"} brutos em disco (sem requisições GEE).')
     try:
         anterior = json.loads(diag.read_text(encoding='utf-8'))
     except FileNotFoundError:
@@ -514,13 +553,14 @@ def reprocessar_brutos(
     assinado = 'versao_proveniencia' in anterior or 'geojsons_brutos' in anterior
     produtos = []
     assinaturas_lidas = {}
-    for nome, caminho in (('P1', p1_path), ('P2', p2_path)):
+    fontes = [('P1', p1_path)] if somente_p1 else [('P1', p1_path), ('P2', p2_path)]
+    for nome, caminho in fontes:
         produto, atual = _ler_bruto(caminho)
         if assinado and (not isinstance(assinaturas, dict) or assinaturas.get(nome) != atual):
             raise ErroAquisicao(f'Proveniência divergente para {nome} bruto: {caminho}.')
         produtos.append(produto)
         assinaturas_lidas[nome] = atual
-    p1, p2 = produtos
+    p1, p2 = produtos[0], None if somente_p1 else produtos[1]
     destino1, destino2, resumo, auditoria = preparar_e_publicar(
         pasta, id_incendio, p1, p2, informar=informar,
         _assinaturas_brutos=assinaturas_lidas,
@@ -530,12 +570,12 @@ def reprocessar_brutos(
         'origem': 'brutos_gee_em_disco',
         'datas': resumo['datas'],
         'componentes_p1': resumo['registros_p1'],
-        'regioes_p2': resumo['registros_p2'],
+        **({'regioes_p2': resumo['registros_p2']} if not somente_p1 else {}),
         'modificacoes': {
             'colecoes': len(auditoria['geometrias_convertidas']),
             'sem_area': len(auditoria['sem_area_excluidos']),
         },
-        'diagnostico': str(diag),
+        'diagnostico': str(diag.with_name('diagnostico_geometrias_p1.json') if somente_p1 else diag),
     }
 
 def obter_geojson(
@@ -640,18 +680,19 @@ def obter_geojson(
 
 
 def publicar_geojsons(
-    pasta: Path, id_incendio: int, p1: dict, p2: dict,
+    pasta: Path, id_incendio: int, p1: dict, p2: dict | None,
     *, conferir_entradas: Callable[[], None] | None = None,
-) -> tuple[Path, Path, dict]:
-    """Valida P1/P2 e publica sem deixar par incompleto na falha."""
+) -> tuple[Path, Path | None, dict]:
+    """Valida e publica apenas os produtos solicitados, atomicamente."""
     pasta.mkdir(parents=True, exist_ok=True)
-    destinos = [
-        pasta / f"P1_componentes_{id_incendio}.geojson",
-        pasta / f"P2_regiao_movel_{id_incendio}.geojson",
-    ]
+    destinos = [pasta / f"P1_componentes_{id_incendio}.geojson"]
+    entradas = [p1]
+    if p2 is not None:
+        destinos.append(pasta / f"P2_regiao_movel_{id_incendio}.geojson")
+        entradas.append(p2)
     with TemporaryDirectory(prefix=".gee-", dir=pasta) as temp:
         temporarios = [Path(temp) / d.name for d in destinos]
-        for entrada, caminho in zip((p1, p2), temporarios):
+        for entrada, caminho in zip(entradas, temporarios):
             caminho.write_text(
                 json.dumps(entrada, ensure_ascii=False, separators=(",", ":")) + "\n",
                 encoding="utf-8",
@@ -660,7 +701,7 @@ def publicar_geojsons(
             resumo = verificar(*temporarios)
         except (OSError, ValueError, KeyError, TypeError) as exc:
             raise ErroAquisicao(
-                f"P1/P2 exportados reprovados pelo validador: {exc}"
+                f"Produtos exportados reprovados pelo validador: {exc}"
             ) from exc
         if resumo["id_incendio"] != id_incendio:
             raise ErroAquisicao("ID obtido diverge do solicitado.")
@@ -683,7 +724,7 @@ def publicar_geojsons(
                 elif not tinha and destino.exists():
                     destino.unlink()
             raise
-    return destinos[0], destinos[1], resumo
+    return destinos[0], destinos[1] if p2 is not None else None, resumo
 
 
 def adquirir(
@@ -695,8 +736,9 @@ def adquirir(
     modo_gee: str = "auto",
     ee_modulo: Any | None = None,
     informar: Callable[[str], None] = informar_terminal,
-) -> tuple[Path, Path, dict]:
-    """Exporta P1/P2: modo automático usa batch em eventos extensos.
+    somente_p1: bool = False,
+) -> tuple[Path, Path | None, dict]:
+    """Exporta P1 (ou o par histórico): modo automático usa batch em eventos extensos.
 
     Batch materializa a expressão em asset EE e só depois lê as páginas.
     A integridade geométrica continua condicionada ao validador existente.
@@ -714,13 +756,19 @@ def adquirir(
     )
     informar(f"[GEE] ID={id_incendio}, ano={ano_usado}, registros={n_registros}")
     p1_ee, p2_ee, n_datas = construir_produtos(
-        ee_modulo, evento, id_incendio, ano_usado
+        ee_modulo, evento, id_incendio, ano_usado, somente_p1=somente_p1
     )
-    informar(f"[GEE] {n_datas} datas; exportando P1 e P2")
+    colecoes = {"P1": p1_ee}
+    if not somente_p1:
+        colecoes["P2"] = p2_ee
+    informar(f"[GEE] {n_datas} datas; exportando " + ("apenas P1 acumulado" if somente_p1 else "P1 e P2"))
+
     bruto1, bruto2, diagnostico_path = pastas_brutas(pasta, id_incendio)
     raiz_brutos = diagnostico_path.parent
+    if somente_p1:
+        diagnostico_path = diagnostico_path.with_name("diagnostico_geometrias_p1.json")
     assinatura_base = (
-        f"{ASSET}/{ano_usado}:id={id_incendio}:alg=acumulado_v1:"
+        f"{ASSET}/{ano_usado}:id={id_incendio}:alg={'acumulado_p1_v1' if somente_p1 else 'acumulado_v1'}:"
         f"max_erro={ERRO_GEOMETRICO_M}:pagina={pagina}"
     )
     # Em auto, o corte de 20 observações é apenas uma heurística de custo:
@@ -730,17 +778,17 @@ def adquirir(
     assets_batch = None
     checkpoint_batch = None
 
-    def baixar_duas(colecoes: dict[str, Any], *, metodo: str) -> tuple[dict, dict]:
+    def baixar_produtos(colecoes: dict[str, Any], *, metodo: str) -> tuple[dict, dict | None]:
         pasta_metodo = raiz_brutos / ("paginas_interativas" if metodo == "interativo"
                                       else "paginas_batch")
         bruto = {}
-        for nome in ("P1", "P2"):
+        for nome in colecoes:
             # Pastas por asset/session evitam misturar paginação de tarefas distintas.
             assinatura = (assinatura_base + ":" + nome if metodo == "interativo"
                           else assinatura_base + ":batch:" + nome + ":"
                           + str(assets_batch[nome]))
             pasta_atual = (pasta_metodo / str(assets_batch[nome]).rsplit("/", 1)[-1]
-                           if assets_batch else raiz_brutos / f"paginas_{nome}")
+                           if assets_batch else raiz_brutos / (f"paginas_{nome}_apenas" if somente_p1 else f"paginas_{nome}"))
             bruto[nome] = obter_geojson(
                 ee_modulo, colecoes[nome], pagina=pagina,
                 rotulo=f"{nome} ({'asset batch' if metodo == 'lote' else 'componentes'})",
@@ -748,13 +796,13 @@ def adquirir(
                 chave_cache=assinatura,
             )
             salvar_bruto(pasta, id_incendio, nome, bruto[nome])
-            if nome == "P1":
+            if nome == "P1" and not somente_p1:
                 informar("[GEE] P1 bruto salvo; iniciando leitura de P2.")
-        return bruto["P1"], bruto["P2"]
+        return bruto["P1"], bruto.get("P2")
 
     if estrategia == "interativo":
         try:
-            p1, p2 = baixar_duas({"P1": p1_ee, "P2": p2_ee}, metodo="interativo")
+            p1, p2 = baixar_produtos(colecoes, metodo="interativo")
         except ErroAquisicao as exc:
             msg = str(exc).lower()
             if modo_gee != "auto" or not any(
@@ -771,28 +819,31 @@ def adquirir(
                 "Exportação batch exige projeto Google Cloud real e permissão em assets."
             )
         try:
+            produtos_batch = dict(colecoes)
+            if not somente_p1:
+                produtos_batch["P2"] = preparar_p2_exportacao(ee_modulo, p2_ee)
             assets_batch, checkpoint_batch = materializar(
-                ee_modulo, {"P1": p1_ee,
-                            "P2": preparar_p2_exportacao(ee_modulo, p2_ee)},
+                ee_modulo, produtos_batch,
                 projeto=projeto_usado, incendio=id_incendio, ano=ano_usado,
                 assinatura=assinatura_base + ":batch_v1",
                 pasta=raiz_brutos, informar=informar,
             )
         except ErroLote as exc:
             raise ErroAquisicao(f"Falha no processamento GEE em lote: {exc}") from exc
-        p1, p2 = baixar_duas({
-            "P1": ee_modulo.FeatureCollection(assets_batch["P1"]),
-            "P2": ee_modulo.FeatureCollection(assets_batch["P2"]),
+        p1, p2 = baixar_produtos({
+            nome: ee_modulo.FeatureCollection(assets_batch[nome])
+            for nome in colecoes
         }, metodo="lote")
-    informar("[GEE] P2 bruto salvo. Diagnosticando geometrias...")
-    if len(p2["features"]) != n_datas:
+    informar("[GEE] " + ("P1 bruto salvo." if somente_p1 else "P2 bruto salvo.") + " Diagnosticando geometrias...")
+    if not somente_p1 and len(p2["features"]) != n_datas:
         raise ErroAquisicao(
             f"P2 contém {len(p2['features'])} geometrias e eram esperadas {n_datas}."
         )
     caminho_p1, caminho_p2, resumo, auditoria = preparar_e_publicar(
-        pasta, id_incendio, p1, p2, informar=informar
+        pasta, id_incendio, p1, p2, informar=informar,
+        datas_esperadas=n_datas if somente_p1 else None,
     )
-    informar("[GEE] P1 e P2 validados e gravados no disco.")
+    informar("[GEE] " + ("P1 validado e gravado" if somente_p1 else "P1 e P2 validados e gravados") + " no disco.")
     metadados = {
         "id_incendio": id_incendio,
         "ano_dataset": ano_usado,
@@ -800,7 +851,7 @@ def adquirir(
         "registros_fonte": n_registros,
         "datas": n_datas,
         "componentes_p1": len(p1["features"]),
-        "regioes_p2": len(p2["features"]),
+        **({"regioes_p2": len(p2["features"])} if not somente_p1 else {}),
         "pagina": pagina,
         "estrategia_gee": estrategia,
         "assets_batch_temporarios": list(assets_batch.values()) if assets_batch else [],
@@ -809,7 +860,7 @@ def adquirir(
         "momento_utc": datetime.now(timezone.utc).isoformat(),
         "validacao_estrutura": resumo,
         "validacao_independente": False,
-        "metodo": "acumulado_union__p2_overlap_e_distancia_fallback",
+        "metodo": ("acumulado_union__somente_p1" if somente_p1 else "acumulado_union__p2_overlap_e_distancia_fallback"),
         "assinatura_aquisicao": assinatura_base,
         "brutos_gee": str(raiz_brutos),
         "diagnostico_geometrias": str(diagnostico_path),

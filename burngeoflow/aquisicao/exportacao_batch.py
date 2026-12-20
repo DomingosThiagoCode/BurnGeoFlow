@@ -194,13 +194,15 @@ def materializar(
     """Materializa produtos em assets batch e permite retomada por checkpoint.
 
     Retorna IDs dos assets. Eles só devem ser apagados DEPOIS da validação
-    e gravação local dos dois GeoJSONs.
+    e gravação local dos GeoJSONs solicitados.
     """
-    if set(produtos) != {"P1", "P2"}:
-        raise ErroLote("É necessário fornecer exatamente P1 e P2.")
+    if set(produtos) not in ({"P1"}, {"P1", "P2"}):
+        raise ErroLote("É necessário fornecer P1 ou P1 e P2.")
     if not assinatura:
         raise ErroLote("A assinatura de aquisição é obrigatória.")
-    path = pasta / f"estado_batch_{incendio}.json"
+    # Checkpoints legados ficam intactos; um lote P1 não retoma tarefas P2.
+    sufixo = "_p1" if set(produtos) == {"P1"} else ""
+    path = pasta / f"estado_batch{sufixo}_{incendio}.json"
     if path.is_file():
         estado = json.loads(path.read_text(encoding="utf-8"))
         if estado.get("assinatura") != assinatura:
@@ -221,8 +223,12 @@ def materializar(
             "tarefas": {},
         }
         salvar_estado(path, estado)
+    if not set(estado["tarefas"]).issubset(produtos):
+        raise ErroLote("Checkpoint contém produtos não solicitados.")
     assets: dict[str, str] = {}
     for nome in ("P1", "P2"):
+        if nome not in produtos:
+            continue
         registro = iniciar_ou_retomar(
             ee, nome, produtos[nome], estado=estado, caminho=path,
             projeto=projeto, incendio=incendio, ano=ano, informar=informar,
@@ -244,7 +250,7 @@ def limpar_apos_validacao(
     """Apaga apenas assets identificados no checkpoint desta aquisição."""
     estado = json.loads(path.read_text(encoding="utf-8"))
     previstos = {nome: r["asset"] for nome, r in estado["tarefas"].items()}
-    if previstos != assets or set(previstos) != {"P1", "P2"}:
+    if previstos != assets or set(previstos) not in ({"P1"}, {"P1", "P2"}):
         raise ErroLote("Não é seguro limpar: assets não correspondem ao checkpoint.")
     estado["finalizado"] = True
     estado["validado_localmente_utc"] = datetime.now(timezone.utc).isoformat()

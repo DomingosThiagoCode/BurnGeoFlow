@@ -86,3 +86,46 @@ class TestPatches(unittest.TestCase):
                     if n == 2:
                         self.assertEqual(linhas[1]["dias"], "2")
                         self.assertGreater(float(linhas[1]["nova_p2_km2"]), 0)
+
+    def test_cli_aquisicao_remota_exclusiva_p1_e_reuso_brutos(self):
+        from unittest.mock import patch, Mock
+        from executar_pipeline import main
+        from burngeoflow.aquisicao import earth_engine as gee
+        from test_aquisicao_p1 import amostra, fake_gee
+
+        with tempfile.TemporaryDirectory() as d:
+            raiz = Path(d)
+            incendio = 24340828
+            ee, _ = fake_gee()
+            fc = amostra(2)
+            ee.data.computeFeatures = Mock(return_value=fc)
+            # O modo antigo, se existir, continua intacto e não é lido.
+            legado = raiz / "patches" / "aquisicao"
+            legado.mkdir(parents=True)
+            p2_antigo = legado / f"P2_regiao_movel_{incendio}.geojson"
+            p2_antigo.write_text("legado", encoding="utf8")
+            with patch.object(gee, "inicializar", return_value=ee), \
+                 patch.object(gee, "localizar_evento", return_value=("evento",2020,2)), \
+                 patch.object(gee,"construir_produtos", return_value=("p1",None,2)) as construir, \
+                 patch.object(gee, "preparar_p2_exportacao", side_effect=AssertionError("P2 remoto")):
+                self.assertEqual(main(["--id", str(incendio), "--patches", "--origem", "gee",
+                                       "--projeto", "meu-projeto-gee", "--ano", "2020",
+                                       "--saida", str(raiz)]), 0)
+                self.assertTrue(construir.call_args.kwargs["somente_p1"])
+                ee.data.computeFeatures.assert_called_once()
+            remoto = raiz/"patches"/"aquisicao_p1"
+            self.assertFalse(list(remoto.rglob("*P2*")))
+            self.assertEqual(p2_antigo.read_text(), "legado")
+            with patch.object(gee,"inicializar", side_effect=AssertionError("Sem rede")):
+                self.assertEqual(main(["--id", str(incendio), "--patches", "--origem", "brutos",
+                                       "--saida", str(raiz)]), 0)
+            zips = list(raiz.glob(f"patches/*/BurnGeoFlow_{incendio}.zip"))
+            self.assertEqual(len(zips), 2)
+            for caminho in zips:
+                with zipfile.ZipFile(caminho) as z:
+                    self.assertIsNone(z.testzip())
+                    meta = json.loads(z.read("manifesto.json"))
+                    self.assertEqual(meta["datas_p2"], 2)
+                    p2 = json.loads(z.read(f"P2_regiao_movel_{incendio}.geojson"))
+                    self.assertEqual(len(p2["features"]), 2)
+                    self.assertEqual(p2["features"][-1]["properties"]["rank"], 1)

@@ -25,6 +25,7 @@ def baixar():
         pasta = ROOT / "execucoes" / numero
         nome = "P1_componentes_" + numero + ".geojson"
         cache = [
+            pasta / "patches" / "aquisicao_p1" / nome,
             pasta / "patches" / "aquisicao" / nome,
             pasta / "dados" / ("estudo_caso_" + numero) / nome,
             ROOT / "dados" / ("estudo_caso_" + numero) / nome,

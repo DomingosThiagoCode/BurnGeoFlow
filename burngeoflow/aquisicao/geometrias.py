@@ -62,13 +62,15 @@ def diagnosticar(fc: dict, rotulo: str) -> dict:
     }
 
 
-def normalizar_produtos(p1: dict, p2: dict) -> tuple[dict, dict, dict]:
+def normalizar_produtos(p1: dict, p2: dict | None = None) -> tuple[dict, dict | None, dict]:
     """Normaliza ou exclui apenas artefatos sem dimensão de área.
 
     Ranks e número de componentes são corrigidos após eventuais exclusões.
     Se uma feição não poligonal tiver área positiva, ABORTA sem alterar dados.
     """
-    originais = {"P1": p1, "P2": p2}
+    originais = {"P1": p1}
+    if p2 is not None:
+        originais["P2"] = p2
     relatorio = {
         "inspecao_brutos": {nome: diagnosticar(fc, nome) for nome, fc in originais.items()},
         "geometrias_convertidas": [],
@@ -151,38 +153,39 @@ def normalizar_produtos(p1: dict, p2: dict) -> tuple[dict, dict, dict]:
                     "proporcao_area_pct": 100 * float(prop["area_km2"]) / total,
                 })
             correspondencia[data] = mapping
-        for feat in normalizados["P2"]["features"]:
-            prop = feat["properties"]
-            data = prop["data"]
-            antigo = int(prop["rank_global"])
-            if data not in correspondencia or antigo not in correspondencia[data]:
-                raise ErroGeometria(
-                    f"P2 em {data} nao possui componente areal correspondente no P1."
+        if p2 is not None:
+            for feat in normalizados["P2"]["features"]:
+                prop = feat["properties"]
+                data = prop["data"]
+                antigo = int(prop["rank_global"])
+                if data not in correspondencia or antigo not in correspondencia[data]:
+                    raise ErroGeometria(
+                        f"P2 em {data} nao possui componente areal correspondente no P1."
+                    )
+                novo = correspondencia[data][antigo]
+                prop.update({
+                    "rank": novo,
+                    "rank_global": novo,
+                    "rm_eh_maior": novo == 1,
+                    "numero_componentes": len(por_data[data]),
+                    "area_total_km2": totais[data],
+                    "proporcao_rm_pct": 100 * float(prop["area_km2"]) / totais[data],
+                })
+            datas = sorted(por_data)
+            for indice, data in enumerate(datas):
+                prev = datas[indice - 1] if indice else None
+                prop = next(
+                    f["properties"] for f in normalizados["P2"]["features"]
+                    if f["properties"]["data"] == data
                 )
-            novo = correspondencia[data][antigo]
-            prop.update({
-                "rank": novo,
-                "rank_global": novo,
-                "rm_eh_maior": novo == 1,
-                "numero_componentes": len(por_data[data]),
-                "area_total_km2": totais[data],
-                "proporcao_rm_pct": 100 * float(prop["area_km2"]) / totais[data],
-            })
-        datas = sorted(por_data)
-        for indice, data in enumerate(datas):
-            prev = datas[indice - 1] if indice else None
-            prop = next(
-                f["properties"] for f in normalizados["P2"]["features"]
-                if f["properties"]["data"] == data
-            )
-            prop["delta_area_total_km2"] = totais[data] - (totais[prev] if prev else totais[data])
-            prop["delta_num_componentes"] = (
-                len(por_data[data]) - (len(por_data[prev]) if prev else len(por_data[data]))
-            )
+                prop["delta_area_total_km2"] = totais[data] - (totais[prev] if prev else totais[data])
+                prop["delta_num_componentes"] = (
+                    len(por_data[data]) - (len(por_data[prev]) if prev else len(por_data[data]))
+                )
         relatorio["ranks_atualizados"] = True
     else:
         relatorio["ranks_atualizados"] = False
     relatorio["quantidades_finais"] = {
         nome: len(fc["features"]) for nome, fc in normalizados.items()
     }
-    return normalizados["P1"], normalizados["P2"], relatorio
+    return normalizados["P1"], normalizados.get("P2"), relatorio

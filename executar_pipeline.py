@@ -419,9 +419,10 @@ def main(argv: list[str] | None = None) -> int:
             return (a, b) if a.is_file() and b.is_file() else None
 
         # Produtos auxiliares GEE não sobrescrevem os GeoJSONs lidos pelo Atlas.
-        pasta_patches = raiz / "patches" / "aquisicao"
+        pasta_patches = raiz / "patches" / "aquisicao_p1"
+        pasta_patches_legada = raiz / "patches" / "aquisicao"
         if args.patches and args.origem in ("auto","local") and not args.p1:
-            for base in (pasta_patches, cache_execucao, cache_referencia):
+            for base in (pasta_patches, pasta_patches_legada, cache_execucao, cache_referencia):
                 fonte = base / f"P1_componentes_{args.id}.geojson"
                 if fonte.is_file():
                     from burngeoflow.processamento.patches import exportar
@@ -454,16 +455,26 @@ def main(argv: list[str] | None = None) -> int:
             return 0
 
         if args.patches:
-            print("[PATCHES] Aquisição de P1 acumulado. O P2 GEE intermediário não será usado no ZIP; "
-                  "o P2 publicado é reconstruído retrospectivamente a partir de P1.", flush=True)
+            print("[PATCHES] Aquisição exclusivamente de P1 acumulado. "
+                  "P2 será reconstruído localmente a partir do maior patch final.", flush=True)
         from burngeoflow.aquisicao.earth_engine import adquirir, reprocessar_brutos
         if modo == "brutos":
             if args.patches:
                 bruto = pasta_patches / "brutos_gee"
-                if not bruto.exists() and (cache_execucao / "brutos_gee").is_dir():
-                    shutil.copytree(cache_execucao / "brutos_gee", bruto)
+                nome_p1 = f"P1_componentes_{args.id}.geojson"
+                if not (bruto / nome_p1).is_file():
+                    for base in (pasta_patches_legada, cache_execucao):
+                        fonte = base / "brutos_gee"
+                        if (fonte / nome_p1).is_file():
+                            bruto.mkdir(parents=True, exist_ok=True)
+                            for nome in (nome_p1, "diagnostico_geometrias.json",
+                                         "diagnostico_geometrias_p1.json"):
+                                if (fonte / nome).is_file():
+                                    shutil.copy2(fonte / nome, bruto / nome)
+                            break
             p1, p2, metadata = reprocessar_brutos(
                 args.id, pasta_patches if args.patches else cache_execucao,
+                somente_p1=args.patches,
             )
         else:
             p1, p2, metadata = adquirir(
@@ -474,6 +485,7 @@ def main(argv: list[str] | None = None) -> int:
                 autenticar=args.autenticar,
                 pagina=args.pagina_gee,
                 modo_gee=args.modo_gee,
+                somente_p1=args.patches,
             )
         if args.patches:
             from burngeoflow.processamento.patches import exportar

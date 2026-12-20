@@ -23,7 +23,8 @@ O BurnGeoFlow reúne três partes distintas:
 descritivas. Uma execução computacional bem-sucedida **não** significa
 validação independente de imagens, nem comprovação de propagação física do
 fogo. O painel executa exclusivamente a exportação de P1 conectado e
-P2 retrospectivo. A integração científica completa com o Atlas permanece
+P2 retrospectivo. O GEE exporta só P1 acumulado; o P2 é construído
+localmente e não há tarefa remota P2 no fluxo de patches. A integração científica completa com o Atlas permanece
 pendente; as análises históricas não são executadas pelo painel. Consulte [METODOLOGIA.md](docs/METODOLOGIA.md),
 [ROTEIRO.md](docs/ROTEIRO.md) e [ESTADO_EXECUCAO.md](docs/ESTADO_EXECUCAO.md).
 

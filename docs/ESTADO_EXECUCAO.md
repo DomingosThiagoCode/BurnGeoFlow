@@ -1,5 +1,15 @@
 # Estado de execução e mapa anti-retrabalho — BurnGeoFlow
 
+## 20/12/2026 · aquisição remota exclusivamente P1 no fluxo de patches
+
+A CLI --patches solicita somente P1 remoto, nos modos interativo, lote
+e fallback após timeout. O grafo remoto não cria estados do rastreador
+progressivo; o P2 é calculado somente após a construção local dos patches
+conectados. A revalidação de brutos aceita exclusivamente P1, incluindo
+os P1 históricos assinados. Checkpoints e diagnósticos P1-only separados
+evitam misturar sessões legadas. Não altera os produtos históricos ou
+a CLI científica antiga. A homologação GEE autenticada permanece pendente.
+
 ## 20/12/2026 · painel exclusivamente de aquisição
 
 Painel e API executam apenas --patches. As tarefas pendentes antigas
