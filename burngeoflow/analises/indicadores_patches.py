@@ -9,7 +9,9 @@ import csv
 from datetime import date
 from hashlib import sha256
 import json
+from io import StringIO
 from pathlib import Path
+import platform
 from tempfile import TemporaryDirectory
 from threading import RLock
 
@@ -20,11 +22,46 @@ from shapely.geometry import shape
 from burngeoflow.analises.paisagem import carregar_p1, indice_forma_vetorial, projetar_patches
 from burngeoflow.analises.regioes_moveis import analisar
 from burngeoflow.analises.incrementos import calcular_incremento
-from burngeoflow.analises.tr_igt import comparar_linhas, direcoes_reducao
+from burngeoflow.analises.tr_igt import (azimute_centroide_incremento, comparar_linhas,
+                                            direcoes_reducao)
 from burngeoflow.processamento.medida import area
 
-VERSAO = "indicadores-retro-2"
+VERSAO = "indicadores-retro-3"
 _LOCK = RLock()
+
+
+
+def razoes_tr(linha, segmentos):
+    """Razões da dissertação (2024, pp. 39–41, Eq. 3.2–3.3).
+
+    Usa diferenças de coordenadas dos descritores TR projetados em LAEA,
+    não as amplitudes da caixa envolvente do polígono integral. Norte e
+    leste são positivos; sul e oeste mantêm o sinal da coordenada, não
+    o sinal de avanço para fora. Denominador zero resulta em None, sem
+    inventar limiar de proximidade; valores próximos de zero são expostos.
+    Razões entre datas seguem a convenção explícita atual/anterior.
+    """
+    direcoes = {r["ponto"]: r for r in segmentos}
+    n = direcoes["norte"]["delta_y_laea_km"]
+    sul = direcoes["sul"]["delta_y_laea_km"]
+    e = direcoes["leste"]["delta_x_laea_km"]
+    w = direcoes["oeste"]["delta_x_laea_km"]
+    ns, lo = abs(n-sul), abs(e-w)
+
+    def dividir(num, den):
+        return num/den if den != 0 else None
+
+    escala = dividir(linha["area_atual_km2"], linha["area_anterior_km2"])
+    return dict(
+        tr_extent_ns_km=ns, tr_extent_lo_km=lo,
+        tr_relativo_norte=dividir(n, ns), tr_relativo_sul=dividir(sul, ns),
+        tr_relativo_leste=dividir(e, lo), tr_relativo_oeste=dividir(w, lo),
+        tr_assimetria_ns_lo=dividir(ns, lo),
+        tr_razao_area_atual_anterior=escala,
+        tr_variacao_area_pct=(100*(escala-1) if escala is not None else None),
+        tr_razao_forma_atual_anterior=dividir(linha["indice_forma_atual"],
+                                             linha["indice_forma_anterior"]),
+    )
 
 
 def calcular(p1, p2, serie):
@@ -65,6 +102,11 @@ def calcular(p1, p2, serie):
         {d: grupos[d] for d in ds}, geometrias, ranks, projecao,
         conferir_rastreamento=False,
     )
+    seg_por_data = defaultdict(list)
+    for seg in segmentos:
+        seg_por_data[seg["data_atual"]].append(seg)
+    for tr in indicadores:
+        tr.update(razoes_tr(tr, seg_por_data[tr["data_atual"]]))
     transicoes, incrementos, reducoes, metricas_patch, vinculos = [], [], [], [], []
     ant = None
     tr_por_data = {r["data_atual"]: r for r in indicadores}
@@ -86,6 +128,8 @@ def calcular(p1, p2, serie):
             area_secundaria_km2=total-float(row["maior_km2"]),
             densidade_patches_por_km2=len(grupo)/total,
             p2_perimetro_laea_km=None, p2_indice_forma=None,
+            representatividade_p2_pct=None,
+            dominancia_maior_pct=100*float(row["maior_km2"])/total,
             jaccard_geometrico=None, delta_indice_forma=None,
             area_nova_evento_km2=None, area_perdida_evento_km2=None,
             taxa_nova_evento_km2_dia=None, eventos_convergencia=None,
@@ -94,7 +138,8 @@ def calcular(p1, p2, serie):
         if d in ranks:
             p = indice[d,ranks[d]]
             row.update(p2_perimetro_laea_km=p.perimetro_m/1000,
-                       p2_indice_forma=indice_forma_vetorial(p.area_m2,p.perimetro_m))
+                       p2_indice_forma=indice_forma_vetorial(p.area_m2,p.perimetro_m),
+                       representatividade_p2_pct=100*float(row["p2_km2"])/total)
         atual = [originais[d,p.rank] for p in grupo]
         uniao = s.union_all(atual)
         if ant:
@@ -127,12 +172,15 @@ def calcular(p1, p2, serie):
                 row.update(jaccard_geometrico=tr["jaccard_geometrico"], delta_indice_forma=tr["delta_indice_forma"])
                 p0 = indice[d0,ranks[d0]].geometria
                 p1m = indice[d,ranks[d]].geometria
-                igt, componentes, _ = calcular_incremento(
+                igt, componentes, ganho = calcular_incremento(
                     p0,p1m,inv,geod,evento=evento,dia0=d0,dia1=d,descartar_sem_area=True)
                 perdas, _, erro = direcoes_reducao(p0,p1m,inv,geod,
                     evento=evento,dia0=d0,dia1=d,descartar_sem_area=True)
                 comp = comparar_linhas(tr,igt,n_reducao=len(perdas),
-                                       soma_reducao_erro_m2=erro)
+                                       soma_reducao_erro_m2=erro,
+                                       az_nova_total=azimute_centroide_incremento(p0, ganho, inv, geod))
+                comp.update(igt_erro_fechamento_area_m2=igt["erro_fechamento_area_m2"],
+                            igt_erro_soma_componentes_m2=igt["erro_soma_componentes_m2"])
                 incrementos.extend(componentes)
                 reducoes.extend(perdas)
                 t.update(comp)
@@ -148,6 +196,9 @@ def calcular(p1, p2, serie):
 
     return dict(versao=VERSAO, id_incendio=evento, projecao=projecao,
                 reparos_projecao=reparados,
+                ambiente=dict(python=platform.python_version(), shapely=s.__version__,
+                              geos=s.geos_version_string, pyproj=pyproj.__version__,
+                              proj=pyproj.proj_version_str),
                 medida_areas="WGS84 integral; TR/IGT e forma em LAEA local; resíduos de dimensão 0/1 não compõem incrementos areais",
                 validacao_externa=False,
                 serie=list(linhas.values()), transicoes=transicoes,
@@ -169,8 +220,23 @@ def _csv(caminho, rows):
 def obter(pasta: Path, evento: int, meta: dict, serie: list):
     """Cache versionado, vinculado aos hashes dos produtos já verificados."""
     assinatura = {k: meta[k] for k in ("sha256_p1", "sha256_p2")}
-    assinatura["sha256_serie"] = sha256((pasta/"serie.csv").read_bytes()).hexdigest()
+    serie_bytes = (pasta/"serie.csv").read_bytes()
+    assinatura["sha256_serie"] = sha256(serie_bytes).hexdigest()
+    if meta.get("sha256_serie") and meta["sha256_serie"] != assinatura["sha256_serie"]:
+        raise ValueError("SHA-256 da série diverge do manifesto")
     destino = pasta / VERSAO
+    p1 = pasta/f"P1_componentes_{evento}.geojson"
+    p2 = pasta/f"P2_regiao_movel_{evento}.geojson"
+
+    def conferir_fontes():
+        for chave, caminho in (("sha256_p1",p1),("sha256_p2",p2),
+                               ("sha256_serie",pasta/"serie.csv")):
+            with caminho.open("rb") as arq:
+                h = sha256()
+                for bloco in iter(lambda: arq.read(1024**2), b""):
+                    h.update(bloco)
+            if h.hexdigest() != assinatura[chave]:
+                raise ValueError(f"Fonte alterada durante geração de indicadores: {chave}")
     with _LOCK:
         arq = destino/"indicadores.json"
         if arq.is_file():
@@ -179,8 +245,11 @@ def obter(pasta: Path, evento: int, meta: dict, serie: list):
                     and doc.get("id_incendio") == evento):
                 return doc
             raise ValueError("Indicadores incompatíveis com os produtos publicados")
-        doc = calcular(pasta/f"P1_componentes_{evento}.geojson",
-                       pasta/f"P2_regiao_movel_{evento}.geojson", serie)
+        conferir_fontes()
+        # A série usada corresponde aos mesmos bytes assinados, não a uma
+        # lista que outro chamador possa ter modificado após ler o arquivo.
+        canonica = list(csv.DictReader(StringIO(serie_bytes.decode("utf8"), newline="")))
+        doc = calcular(p1, p2, canonica)
         doc["assinatura"] = assinatura
         with TemporaryDirectory(dir=pasta) as tmp:
             base = Path(tmp)
@@ -188,5 +257,6 @@ def obter(pasta: Path, evento: int, meta: dict, serie: list):
             for nome in ("serie","transicoes","pontos","segmentos","indicadores","incrementos","reducoes","metricas_patch","vinculos"):
                 _csv(base/f"{nome}.csv",doc[nome])
             (base/"trajetorias.geojson").write_text(json.dumps(doc["trajetorias"],allow_nan=False),encoding="utf8")
+            conferir_fontes()
             base.rename(destino)
         return doc

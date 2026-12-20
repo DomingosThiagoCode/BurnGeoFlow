@@ -1,5 +1,17 @@
 # Estado de execução
 
+## 20/12/2026 · segunda auditoria offline (revisão proposta)
+
+PR #62 integrada em b7d5b367a1105cee473860d255720577eb2623aa.
+Repetição integral offline dos oito IDs na versão retro-2 com hashes
+idênticos; 8.855 vínculos WGS84 conferidos independentemente. Revisão
+retro-3 propõe razões TR, direção do centroide do ganho, resíduos IGT,
+proveniência e painel de forma. Comparação de reparos LAEA identifica
+367 reparos, 204 acima do limiar preexistente e sensibilidade de perímetro
+no P2 de 24194371 (29/10/2020). Evidências e próximos passos em
+[AUDITORIA_INDICADORES_2026-12-20.md](AUDITORIA_INDICADORES_2026-12-20.md).
+Nenhuma nova tolerância ou política de reparo foi aprovada.
+
 ## 20/12/2026 · auditoria offline das execuções reais (revisão proposta)
 
 Oito IDs distintos auditados sobre as publicações atuais, com cobertura P1,

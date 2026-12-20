@@ -24,6 +24,7 @@ DIST = ROOT / "frontend" / "dist"
 EVENTO = 24340828
 OUTRO_EVENTO = 24194371
 PATCH_EVENTO = 24777166
+PATCH_MULTI = 99999999  # ID sintético, exclusivo do smoke
 DATAS = ["2020-09-10", "2020-09-11", "2020-09-12"]
 JOBS = []
 
@@ -70,7 +71,7 @@ def responder_api(route):
     caminho = uri.path
     evento = int(caminho.split("/")[3]) if caminho.startswith("/api/events/") else EVENTO
     if caminho == "/api/events":
-        dados = [{"id_incendio": EVENTO}, {"id_incendio": OUTRO_EVENTO}, {"id_incendio": PATCH_EVENTO}]
+        dados = [{"id_incendio": EVENTO}, {"id_incendio": OUTRO_EVENTO}, {"id_incendio": PATCH_EVENTO}, {"id_incendio": PATCH_MULTI}]
     elif caminho == "/api/catalogo/regioes":
         dados = {"biomas":["Pantanal","Amazônia","Cerrado","Caatinga","Mata Atlântica","Pampa"],
                  "pais":"Brasil",
@@ -122,6 +123,10 @@ def responder_api(route):
                          metodologia="patches-retro-1", exportacao_id="3"*32,
                          datas_p2=1, inicio_p2=DATAS[0], tem_transicoes=False,
                          status_cientifico="indicadores_calculados")
+        elif evento == PATCH_MULTI:
+            dados.update(metodologia="patches-retro-1",exportacao_id="4"*32,
+                         datas_p2=3,inicio_p2=DATAS[0],
+                         status_cientifico="indicadores_calculados")
     elif caminho.endswith("/series"):
         dados = [{
             "id_incendio": str(evento), "data": d,
@@ -137,6 +142,12 @@ def responder_api(route):
                       "total_km2":"0.213858", "maior_km2":"0.213858",
                       "rank_p2":"1", "p2_km2":"0.213858", "dias":"",
                       "nova_p2_km2":"", "incorporada_km2":"", "perda_p2_km2":"", "p2_indice_forma":"1.16", "p2_perimetro_laea_km":"1.89"}]
+        elif evento == PATCH_MULTI:
+            dados = [{"id_incendio":str(evento),"data":d,"patches":"1",
+                      "total_km2":str(i+1),"maior_km2":str(i+1),"rank_p2":"1",
+                      "p2_km2":str(i+1),"dias":str(1) if i else "",
+                      "p2_indice_forma":"1.16","p2_perimetro_laea_km":str(i+1)}
+                     for i,d in enumerate(DATAS)]
     elif caminho.endswith("/analysis"):
         nomes = ("centroide", "norte", "sul", "leste", "oeste")
         dados = {
@@ -169,6 +180,12 @@ def responder_api(route):
             dados["pontos"] = [p for p in dados["pontos"] if p["data"] == DATAS[0]]
             dados["segmentos"] = []
             dados["indicadores"] = []
+        elif evento == PATCH_MULTI:
+            for i,r in enumerate(dados["indicadores"]):
+                r.update(tr_razao_area_atual_anterior="2" if i==0 else "1.5",
+                         tr_razao_forma_atual_anterior="1",
+                         tr_extent_ns_km="0.2",tr_extent_lo_km="0" if i==0 else "0.4",
+                         tr_assimetria_ns_lo=None if i==0 else "0.5")
     elif caminho.endswith("/transitions"):
         dados = [{
             "id_incendio": str(evento),
@@ -416,6 +433,10 @@ def testar() -> None:
             assert any(f"/api/events/{PATCH_EVENTO}/analysis" in url for url in assets)
             assert not errors, errors
             page.get_by_role("tab",name="Forma").click()
+            page.get_by_label("Incêndio ativo",exact=True).select_option(str(PATCH_MULTI))
+            page.get_by_role("heading",name="Escala e razão de forma (atual/anterior)").wait_for()
+            page.get_by_role("heading",name="Assimetria da variação dos eixos TR").wait_for()
+            page.get_by_role("heading",name="Extensões projetadas dos descritores TR").wait_for()
             page.get_by_label("Incêndio ativo",exact=True).select_option(str(EVENTO))
             page.get_by_role("heading",name="Forma e deformação").wait_for()
             page.set_viewport_size({"width": 390, "height": 840})

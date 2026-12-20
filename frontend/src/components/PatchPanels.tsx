@@ -1,6 +1,6 @@
 import { LineChart, type SerieGrafico } from "./LineChart";
 import { formatarNumero, nomeDia, numero } from "../services/api";
-import type { Linha, VisaoEvento } from "../types";
+import type { AnaliseEtapa4, Linha, VisaoEvento } from "../types";
 import type { AbaCientifica } from "./ScientificPanels";
 
 type Props = {
@@ -10,6 +10,9 @@ type Props = {
   dia: string;
   transicoes: Linha[];
   selecionarData: (dia: string) => void;
+  analise: AnaliseEtapa4 | null;
+  carregandoAnalise: boolean;
+  erroAnalise: string | null;
 };
 const verde = "#35756d", terra = "#aa4b36", azul = "#4d7088", roxo = "#786a87";
 const linha = (label: string, cor: string, serie: Linha[], campo: string): SerieGrafico =>
@@ -22,12 +25,14 @@ function dias(a: string, b: string) {
   return (Date.parse(b) - Date.parse(a)) / 86400000;
 }
 
-export function PatchPanels({aba, serie, resumo, dia, selecionarData, transicoes}: Props) {
+export function PatchPanels({aba, serie, resumo, dia, selecionarData, transicoes, analise, carregandoAnalise, erroAnalise}: Props) {
   const datas = serie.map(r => r.data ?? "");
   const linhaAtual = serie.find(r => r.data === dia);
   const p2obs = resumo.datas_p2 ?? 0;
   const basico = {datas, dataAtual: dia, onSelect: selecionarData};
   const tr = {datas: transicoes.map(r=>r.data_atual ?? ""), dataAtual: dia, onSelect: selecionarData};
+  const relativos = analise?.indicadores ?? [];
+  const trRelativos = {datas: relativos.map(r => r.data_atual ?? ""), dataAtual: dia, onSelect: selecionarData};
   if (aba === "paisagem") return <>
     <div className="analysis-intro">
       <div><h2>Paisagem e componentes</h2></div>
@@ -109,7 +114,24 @@ export function PatchPanels({aba, serie, resumo, dia, selecionarData, transicoes
       <LineChart {...basico} titulo="Perímetro P2" unidade="km" series={[linha("Perímetro",terra,serie,"p2_perimetro_laea_km")]}/>
       <LineChart {...basico} titulo="Similaridade de Jaccard" unidade="0 a 1" series={[linha("Interseção / união",azul,serie,"jaccard_geometrico")]}/>
       <LineChart {...basico} titulo="Variação do índice de forma" unidade="adimensional" series={[linha("Δ forma",roxo,serie,"delta_indice_forma")]}/>
+      {carregandoAnalise && <div className="empty-chart">Carregando razões TR…</div>}
+      {erroAnalise && <div role="alert" className="empty-chart">{erroAnalise}</div>}
+      {!carregandoAnalise && !erroAnalise && analise && !relativos.some(r => r.tr_razao_area_atual_anterior != null) &&
+        <div className="empty-chart">Razões TR indisponíveis nessa versão dos indicadores.</div>}
+      {relativos.some(r => r.tr_razao_area_atual_anterior != null) && <>
+        <LineChart {...trRelativos} titulo="Escala e razão de forma (atual/anterior)" unidade="adimensional" series={[
+          linha("Área",terra,relativos,"tr_razao_area_atual_anterior"),
+          linha("Fator de forma",verde,relativos,"tr_razao_forma_atual_anterior"),
+        ]}/>
+        <LineChart {...trRelativos} titulo="Assimetria da variação dos eixos TR" unidade="adimensional" series={[
+          linha("Extensão N–S / L–O",azul,relativos,"tr_assimetria_ns_lo"),
+        ]}/>
+        <LineChart {...trRelativos} titulo="Extensões projetadas dos descritores TR" unidade="km" series={[
+          linha("Norte–Sul",azul,relativos,"tr_extent_ns_km"), linha("Leste–Oeste",roxo,relativos,"tr_extent_lo_km"),
+        ]}/>
+      </>}
     </div>}
+    {p2obs > 1 && <p className="analysis-caution">As razões de área e de forma comparam a data atual com a anterior. A assimetria usa diferenças dos extremos TR projetados, em valor absoluto; o denominador zero é indefinido, não zero.</p>}
   </>;
   return null;
 }
