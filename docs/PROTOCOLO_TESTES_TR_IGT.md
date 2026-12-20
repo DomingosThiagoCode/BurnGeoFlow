@@ -76,7 +76,7 @@ científica, inclusive na comparação com o método publicado.
 | --- | --- |
 | Distância e azimute entre extremos ou centroides | Inverso geodésico WGS84; km e graus a partir do norte, no sentido horário. A distância em km dividida por dias decorridos é a taxa de deslocamento do descritor. O azimute sem deslocamento é indefinido. |
 | Avanço e extensão em eixos | A rotina exporta as diferenças de extremos da geometria integral no plano LAEA (km) e, separadamente, diferenças projetadas dos vértices de WGS84 escolhidos pelas trajetórias. Uma diferença de sinal entre as convenções de sul/oeste altera a forma da equação de extensão: com avanços orientados para fora, a variação da amplitude é a soma dos dois avanços. |
-| Área, escala, mudança de forma e assimetria | Diferença de área em km² e diferença de índice de forma calculadas no comparador. Razão entre áreas, razão de fatores de forma e razões normalizadas pelos deslocamentos nos eixos ainda precisam de contratos explícitos de exportação e denominador. Quando a extensão de referência é nula, a razão fica indefinida. |
+| Área, escala, mudança de forma e assimetria | Diferença de área em km² e diferença de índice de forma calculadas no comparador. Na versão indicadores-retro-3, as razões de área e forma são atual/anterior; os relativos dos extremos dividem deslocamentos com sinal pela extensão absoluta do eixo. Extensão exatamente nula implica razão indefinida. A homologação científica da seleção dos indicadores permanece pendente. |
 | IGT, ganho e perda | Diferenças R1 ∖ R0 e R0 ∖ R1 em LAEA, com m² convertidos em km². A coluna legada `area_nova_km2` significa expansão geométrica bruta. A área recém-observada no P2 é uma medida distinta em D-005, calculada em relação à união de P1 anterior. |
 | Direção IGT de ganho e de perda | O vetor de ganho parte do centroide anterior em direção ao centroide da parte acrescida. A rotina de perdas usa o sentido inverso, da parte perdida para o centroide anterior. A concentração de ganho é o módulo do vetor resultante ponderado por área, dividido pela área bruta do ganho, e é adimensional. A ausência de ganho deixa a concentração indefinida. |
 
@@ -131,3 +131,8 @@ P1. Definir como registrar intervalos de P2 que cruzem uma transição entre
 fases. Reportar sensibilidade à família, autocorrelação e restrições.
 Quando o BIC preferir o modelo sem mudanças, preservar esse resultado.
 A validação E5 usa incêndios independentes selecionados por protocolo.
+
+A comparação exploratória implementada e os resultados dos oito IDs estão em
+[AVALIACAO_EXPLORATORIA_BIC_2026-12-20.md](AVALIACAO_EXPLORATORIA_BIC_2026-12-20.md).
+A rotina independente não altera o segmentador legado nem a saída do Atlas;
+restrições e hipótese de independência ainda não aprovadas.
