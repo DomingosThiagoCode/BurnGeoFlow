@@ -1,0 +1,196 @@
+{
+  "versao": "pantanal-2020-confirmacao-1",
+  "plano_piloto": "9658a2eacfad5eefe32c5603b685087790e75c6bacd7d49b3430e815b6162e8c",
+  "colecao": "JRC/GWIS/GlobFire/v2/DailyPerimeters/2020",
+  "aoi_sha256": "b43181807cd87f68419b3334dff09258b4d417b78d467a4ea3666b1d751cdcf8",
+  "eventos_sha256": "06e625762ee23f8960c3094d3141da0f2afffa63daef5fdf4337a16b60bc6ac4",
+  "consulta_utc": "2026-12-20T16:27:22.663224+00:00",
+  "universo": 2468,
+  "desenvolvimento": [
+    24194371,
+    24194951,
+    24340828,
+    24478568,
+    24612885,
+    24613294,
+    24777162,
+    24777166
+  ],
+  "piloto": [
+    23872332,
+    23963822,
+    23963872,
+    23964116,
+    24106573,
+    24341273,
+    24341960,
+    24477569,
+    24477718,
+    24477909,
+    24478264,
+    24478472
+  ],
+  "excluidos_menos_de_25_datas": 2432,
+  "candidatos": [
+    {
+      "id": 24478532,
+      "ano": 2020,
+      "rodada": 1,
+      "datas_aoi": 25,
+      "registros_aoi": 72,
+      "inicio_aoi": "2020-09-12",
+      "fim_aoi": "2020-10-08",
+      "estrato": "25-30"
+    },
+    {
+      "id": 24194735,
+      "ano": 2020,
+      "rodada": 1,
+      "datas_aoi": 26,
+      "registros_aoi": 224,
+      "inicio_aoi": "2020-07-29",
+      "fim_aoi": "2020-08-25",
+      "estrato": "25-30"
+    },
+    {
+      "id": 23767802,
+      "ano": 2020,
+      "rodada": 1,
+      "datas_aoi": 26,
+      "registros_aoi": 209,
+      "inicio_aoi": "2020-02-29",
+      "fim_aoi": "2020-03-27",
+      "estrato": "25-30"
+    },
+    {
+      "id": 24194348,
+      "ano": 2020,
+      "rodada": 1,
+      "datas_aoi": 27,
+      "registros_aoi": 559,
+      "inicio_aoi": "2020-08-10",
+      "fim_aoi": "2020-09-05",
+      "estrato": "25-30"
+    },
+    {
+      "id": 23872356,
+      "ano": 2020,
+      "rodada": 2,
+      "datas_aoi": 26,
+      "registros_aoi": 681,
+      "inicio_aoi": "2020-03-02",
+      "fim_aoi": "2020-03-28",
+      "estrato": "25-30"
+    },
+    {
+      "id": 24477538,
+      "ano": 2020,
+      "rodada": 2,
+      "datas_aoi": 39,
+      "registros_aoi": 193,
+      "inicio_aoi": "2020-09-19",
+      "fim_aoi": "2020-11-03",
+      "estrato": "31+"
+    },
+    {
+      "id": 24194973,
+      "ano": 2020,
+      "rodada": 2,
+      "datas_aoi": 27,
+      "registros_aoi": 306,
+      "inicio_aoi": "2020-07-28",
+      "fim_aoi": "2020-08-24",
+      "estrato": "25-30"
+    },
+    {
+      "id": 23872348,
+      "ano": 2020,
+      "rodada": 2,
+      "datas_aoi": 50,
+      "registros_aoi": 267,
+      "inicio_aoi": "2020-03-19",
+      "fim_aoi": "2020-05-10",
+      "estrato": "31+"
+    },
+    {
+      "id": 23662682,
+      "ano": 2020,
+      "rodada": 3,
+      "datas_aoi": 35,
+      "registros_aoi": 519,
+      "inicio_aoi": "2020-01-03",
+      "fim_aoi": "2020-02-11",
+      "estrato": "31+"
+    },
+    {
+      "id": 24340779,
+      "ano": 2020,
+      "rodada": 3,
+      "datas_aoi": 28,
+      "registros_aoi": 271,
+      "inicio_aoi": "2020-08-28",
+      "fim_aoi": "2020-09-26",
+      "estrato": "25-30"
+    },
+    {
+      "id": 24478420,
+      "ano": 2020,
+      "rodada": 3,
+      "datas_aoi": 36,
+      "registros_aoi": 447,
+      "inicio_aoi": "2020-09-20",
+      "fim_aoi": "2020-10-29",
+      "estrato": "31+"
+    },
+    {
+      "id": 24194892,
+      "ano": 2020,
+      "rodada": 3,
+      "datas_aoi": 28,
+      "registros_aoi": 416,
+      "inicio_aoi": "2020-07-15",
+      "fim_aoi": "2020-08-15",
+      "estrato": "25-30"
+    },
+    {
+      "id": 24194679,
+      "ano": 2020,
+      "rodada": 4,
+      "datas_aoi": 43,
+      "registros_aoi": 784,
+      "inicio_aoi": "2020-07-12",
+      "fim_aoi": "2020-08-26",
+      "estrato": "31+"
+    },
+    {
+      "id": 24340873,
+      "ano": 2020,
+      "rodada": 4,
+      "datas_aoi": 29,
+      "registros_aoi": 273,
+      "inicio_aoi": "2020-08-24",
+      "fim_aoi": "2020-09-25",
+      "estrato": "25-30"
+    },
+    {
+      "id": 24194761,
+      "ano": 2020,
+      "rodada": 4,
+      "datas_aoi": 25,
+      "registros_aoi": 72,
+      "inicio_aoi": "2020-07-29",
+      "fim_aoi": "2020-08-25",
+      "estrato": "25-30"
+    },
+    {
+      "id": 24194399,
+      "ano": 2020,
+      "rodada": 4,
+      "datas_aoi": 31,
+      "registros_aoi": 263,
+      "inicio_aoi": "2020-07-06",
+      "fim_aoi": "2020-08-07",
+      "estrato": "31+"
+    }
+  ]
+}

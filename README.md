@@ -6,6 +6,8 @@
 
 **21/12/2026 · 12/12 itens técnicos verificados offline.** Oito eventos de desenvolvimento passaram nos testes aplicáveis. A homologação do catálogo com o Earth Engine foi concluída. O [piloto com 12 novos incêndios](docs/RESULTADOS_PILOTO.md) foi concluído nas três rodadas. A comparação das direções foi possível em 158 de 163 pares P2. Apenas três eventos permitiram comparar os modelos por blocos, com resultados diferentes entre eles. O [protocolo de confirmação](docs/PROTOCOLO_VALIDACAO_E5.md) separa os casos já observados de uma futura amostra.
 
+O [guia da confirmação interna](docs/PROTOCOLO_VALIDACAO_E5.md#como-preparar-e-executar-a-confirmação) inclui diagnóstico offline, congelamento anterior à aquisição e processamento em quatro lotes. Os [16 IDs](docs/amostra_confirmacao_e5.json) já estão definidos. As aquisições do teste ainda não começaram.
+
 Para conferir as três rodadas salvas, use o [consolidador offline](docs/RESULTADOS_PILOTO.md#conferência-de-relatórios-recebidos). O atalho `HOMOLOGAR_GEE.cmd` serve para iniciar o piloto em uma nova instalação e pode usar a quota do projeto. Veja [limites e retomada](docs/CATALOGO_E_PILOTO.md#rodada-assistida-em-21122026).
 
 O BurnGeoFlow reúne três partes distintas:
