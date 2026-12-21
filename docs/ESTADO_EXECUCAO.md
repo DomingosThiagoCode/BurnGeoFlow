@@ -1,5 +1,11 @@
 # Estado de execução
 
+## 21/12/2026 · quatro lotes conferidos
+
+A recuperação da [#78](https://github.com/DomingosThiagoCode/BurnGeoFlow/pull/78) foi confirmada na execução real. Revisão `93f958bdc93e` com [CI aprovado](https://github.com/DomingosThiagoCode/BurnGeoFlow/actions/runs/50873165216). Os dois arquivos recebidos coincidem com o manifesto registrado antes das aquisições. O [relatório da #48](RESULTADOS_E5.md) documenta 16/16 eventos, 103.573 verificações sem divergência registrada, 11 comparações e cinco séries sem cobertura suficiente. Os dados sustentam vantagem descritiva sobre P1 com representatividade em dez casos e resultado misto frente à média de treino.
+
+Não refazer aquisições nem alterar o protocolo congelado para reproduzir a síntese. Usar o [procedimento offline](RESULTADOS_E5.md#reprodução). A #4 requer definição de licença, conferência dos materiais autorizados e preparação da distribuição com a revisão final testada. Registros anteriores abaixo.
+
 ## 21/12/2026 · primeiro lote da confirmação em andamento
 
 [PR #77](https://github.com/DomingosThiagoCode/BurnGeoFlow/pull/77) integrado em `df78b7191620` com [CI da main aprovado](https://github.com/DomingosThiagoCode/BurnGeoFlow/actions/runs/50844576287). A execução na origem avançou pelos dois primeiros IDs e salvou o P1 de 23767802. O Windows negou acesso ao renomear a publicação e, na tentativa seguinte, ao atualizar o estado da retomada. Um ZIP de geometrias ficou sem indicadores. O log não estabelece qual programa ou permissão causou a falha.

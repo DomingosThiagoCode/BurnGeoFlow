@@ -1,7 +1,7 @@
 # Roteiro do BurnGeoFlow
 
 ## Diretriz
-A fonte de verdade científica é [METODOLOGIA.md](METODOLOGIA.md), decisões D-001 a D-016. Este roteiro organiza execução e dependências; não substitui decisões científicas. Em 21/12/2026 a implementação e a regressão local atingiram [12/12 no checklist técnico](HOMOLOGACAO_TECNICA.md). A avaliação exploratória [E4](AVALIACAO_TR_IGT_E4.md) e o [confronto de hipóteses](CONFRONTO_IGT_E_BIC.md) foram executados. As [três rodadas](RESULTADOS_PILOTO.md) verificaram o catálogo autenticado e os 12 eventos do piloto. E5 segue pendente de confirmação em amostra separada. A #31 foi encerrada. Permanecem #48 e #4. A lista de etapas descreve dependências e critérios, incluindo os já atendidos.
+A fonte de verdade científica é [METODOLOGIA.md](METODOLOGIA.md), decisões D-001 a D-016. Este roteiro organiza execução e dependências; não substitui decisões científicas. Em 21/12/2026 a implementação e a regressão local atingiram [12/12 no checklist técnico](HOMOLOGACAO_TECNICA.md). A avaliação exploratória [E4](AVALIACAO_TR_IGT_E4.md) e o [confronto de hipóteses](CONFRONTO_IGT_E_BIC.md) foram executados. As [três rodadas](RESULTADOS_PILOTO.md) verificaram o catálogo autenticado e os 12 eventos do piloto. A [confirmação E5](RESULTADOS_E5.md) abrangeu os 16 casos separados e delimitou a aplicabilidade dos indicadores. A #31 foi encerrada. A distribuição da #4 depende dos termos de uso do código e dos materiais. A lista de etapas descreve dependências e critérios, incluindo os já atendidos.
 
 ## Prioridades
 - P0: bloqueadores científicos e de aquisição.
