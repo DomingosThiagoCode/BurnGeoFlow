@@ -122,7 +122,7 @@ def exportar(fonte: Path, raiz: Path, incendio: int):
     print(f"[P1] Reparos auditados na origem: {len(reparos_origem)}", flush=True)
     print("[P2] Reconstruindo ancestrais do maior patch final", flush=True)
     trilha, empates = _retroceder(
-        grupos, medir=lambda g: float(area(g) * 1e6), centro=centro
+        grupos, medir=lambda g: float(area(g) * 1e6), centro=centro, desempate_canonico=True
     )
     selecao = {x["data"]: x for x in trilha}
     with tempfile.TemporaryDirectory(dir=destino.parent) as temp:
@@ -269,6 +269,8 @@ def exportar(fonte: Path, raiz: Path, incendio: int):
                                  if n == 1 else "Incrementos calculados apenas entre observações do P2."),
 
             empates=empates,
+            versao_desempate="sha256_wkb_normalizado_v1",
+            linhagem_ambigua=any(e["criterio"]=="sha256_wkb_normalizado_v1" for e in empates),
             reparos_origem=reparos_origem,
             limiar_revisao_reparo_area_m2=1,
             area="WGS84, integral nas arestas lineares lon/lat",
@@ -283,7 +285,8 @@ def exportar(fonte: Path, raiz: Path, incendio: int):
         erro_analise = None
         try:
             with serie.open(encoding="utf8", newline="") as f:
-                obter(pasta, incendio, meta, list(csv.DictReader(f)))
+                obter(pasta, incendio, meta, list(csv.DictReader(f)),
+                      retomada=destino.parent/".retomada")
         except Exception as exc:
             erro_analise = exc
         zipnome = f"BurnGeoFlow_{incendio}.zip"

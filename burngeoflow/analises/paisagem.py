@@ -81,14 +81,11 @@ def inteiro_positivo(valor: object, contexto: str) -> int:
 
 
 def carregar_p1(caminho: Path) -> list[Patch]:
-    with caminho.open(encoding="utf-8") as arquivo:
-        produto = json.load(arquivo)
-    if produto.get("type") != "FeatureCollection" or not produto.get("features"):
-        raise ValueError("P1 deve ser FeatureCollection com feicoes")
+    from burngeoflow.processamento.leitura import feicoes
     patches = []
     ids = set()
     por_data = defaultdict(list)
-    for indice, feicao in enumerate(produto["features"]):
+    for indice, feicao in enumerate(feicoes(caminho)):
         propriedades = feicao.get("properties") or {}
         try:
             data = propriedades["data"]
@@ -109,6 +106,8 @@ def carregar_p1(caminho: Path) -> list[Patch]:
         patches.append(p)
         ids.add(incendio)
         por_data[data].append((p, numero_componentes, area_total_gee))
+    if not patches:
+        raise ValueError("P1 deve ser FeatureCollection com feicoes")
     if len(ids) != 1:
         raise ValueError(f"P1 mistura eventos GlobFire: {sorted(ids)}")
     for dia, registros in por_data.items():

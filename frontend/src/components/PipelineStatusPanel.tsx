@@ -16,6 +16,7 @@ type Publicacao = {
   datas_p1:number|null;
   datas_p2:number|null;
   inicio_p2:string|null;
+  resumo_p1?:{data:string;componentes:number;area_km2:number;fonte:string};
   estado_indicadores:string;
   indicadores_erro:string|null;
   arquivos:Record<string,EstadoArquivo>;
@@ -148,6 +149,11 @@ export function PipelineStatusPanel({ incendio }: { incendio:number|null }) {
           {dados.publicacao_atual.datas_p1 !== null && " P1: "+dados.publicacao_atual.datas_p1+" datas."}
           {dados.publicacao_atual.datas_p2 !== null && " P2: "+dados.publicacao_atual.datas_p2+" datas."}
         </p>
+        {dados.publicacao_atual.resumo_p1&&<p className="catalog-note">
+          P1 em {dados.publicacao_atual.resumo_p1.data} · {dados.publicacao_atual.resumo_p1.componentes} componentes
+          {" · "}{dados.publicacao_atual.resumo_p1.area_km2.toLocaleString("pt-BR",{maximumFractionDigits:4})} km²
+          {" · "}Resumo da geometria publicada ({dados.publicacao_atual.resumo_p1.fonte}).
+        </p>}
         {dados.publicacao_atual.erro&&<p className="job-error">{dados.publicacao_atual.erro}</p>}
         {dados.publicacao_atual.indicadores_erro&&<p className="job-error">{dados.publicacao_atual.indicadores_erro}</p>}
         {dados.alertas.map((a,i)=><p key={i} className="catalog-note">{a}</p>)}

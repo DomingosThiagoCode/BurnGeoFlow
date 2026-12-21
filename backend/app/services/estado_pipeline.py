@@ -84,7 +84,12 @@ def _publicacao_atual(repo, arquivos, incendio: int) -> dict:
         if not meta.get("sha256_serie") and not (pasta / f"BurnGeoFlow_{incendio}.zip").is_file():
             raise DadosInconsistentes("Série sem SHA-256 e sem ZIP de referência")
         pub.update(estado="disponivel", datas_p1=meta["datas_p1"],
-                   datas_p2=meta["datas_p2"], inicio_p2=meta["inicio_p2"])
+                   datas_p2=meta["datas_p2"], inicio_p2=meta["inicio_p2"],
+                   resumo_p1=dict(data=linhas[-1]["data"], componentes=int(linhas[-1]["patches"]),
+                                  area_km2=float(linhas[-1]["total_km2"]), fonte="serie.csv"),
+                   linhagem_ambigua=bool(meta.get("linhagem_ambigua")))
+        if pub["linhagem_ambigua"]:
+            alertas.append("Empate residual no P2. Seleção operacional por chave geométrica. Consulte os candidatos no manifesto.")
     except (DadosInconsistentes, OSError, ValueError, KeyError, TypeError) as exc:
         pub["erro"] = str(exc)
         alertas.append("Publicação atual inconsistente; não usar resultados dependentes.")
