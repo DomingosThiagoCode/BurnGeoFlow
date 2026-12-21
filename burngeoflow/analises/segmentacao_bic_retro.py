@@ -77,7 +77,15 @@ def _matriz(t, cortes, familia):
     return np.column_stack(colunas)
 
 
-def _ajuste(t, y, cortes, familia):
+def _inovacoes(valores, phi):
+    saida=valores.copy()
+    if phi is not None:
+        pesos=phi if valores.ndim==1 else phi[:,None]
+        saida[1:]=(valores[1:]-pesos*valores[:-1])/np.sqrt(1.-pesos**2)
+    return saida
+
+
+def _ajuste(t, y, cortes, familia, phi=None):
     """MMQ em coordenadas normalizadas; nenhuma alteração da SSE.
 
     Var. gaussiana comum desconhecida. O critério de precisão de ponto
@@ -97,23 +105,31 @@ def _ajuste(t, y, cortes, familia):
     if escala == 0:
         return dict(n=n,k=k,status="variancia_residual_degenerada",sse_km4=0.)
     yy = (y-y0)/escala
-    beta, _, posto, sing = np.linalg.lstsq(X,yy,rcond=None)
+    # A primeira observação tem distribuição estacionária marginal.
+    # As demais são condicionais ao resíduo da observação anterior.
+    Z=_inovacoes(X,phi)
+    alvo=_inovacoes(yy,phi)
+    beta, _, posto, sing = np.linalg.lstsq(Z,alvo,rcond=None)
     if posto != p:
         return dict(n=n,k=k,status="matriz_sem_posto_completo",posto=int(posto))
     ajustado = X@beta
     res = yy-ajustado
-    sse = float(np.dot(res,res)*escala**2)
+    inovacoes = _inovacoes(res,phi)
+    sse = float(np.dot(inovacoes,inovacoes)*escala**2)
     # Escala de erro numérico do problema normalizado, exposta no relatório.
     # Não transforma SSE pequeno em valor positivo arbitrário.
     limite = (np.finfo(float).eps * max(X.shape) *
-              (np.linalg.norm(yy)+np.linalg.norm(X,ord=2)*np.linalg.norm(beta)))
-    if np.linalg.norm(res) <= limite or sse == 0:
+              (np.linalg.norm(alvo)+np.linalg.norm(Z,ord=2)*np.linalg.norm(beta)))
+    if np.linalg.norm(inovacoes) <= limite or sse == 0:
         return dict(n=n,k=k,status="variancia_residual_degenerada_ou_numerica",
                     sse_km4=sse,limite_numerico_norma_residuo=float(limite))
     sigma2 = sse/n
     loglike = -0.5*n*(log(2*pi)+1+log(sigma2))
+    logdet = float(np.log1p(-phi**2).sum()) if phi is not None else 0.
+    loglike -= 0.5*logdet
     bic = k*log(n)-2*loglike
-    return dict(n=n,k=k,status="comparavel",sse_km4=sse,
+    return dict(n=n,k=k,status="comparavel",sse_km4=float(np.dot(res,res)*escala**2),
+                soma_quadrados_inovacoes_km4=sse,log_determinante_correlacao=logdet,
                 variancia_mle_km4=sigma2,log_verossimilhanca=loglike,bic=bic,
                 _ajustado=ajustado*escala+y0,_residuos=res*escala,
                 _beta=beta*escala)
@@ -134,14 +150,17 @@ def _diagnostico_residuos(res, x):
 
 
 def comparar(linhas: Iterable[dict], *, min_observacoes: int,
-             min_dias: int, max_quebras: int, limite_candidatos: int=100_000):
+             min_dias: int, max_quebras: int, limite_candidatos: int=100_000, rho_diario: float=0.):
     """Compara famílias na mesma série de áreas WGS84, sem usar P2."""
     if (type(min_observacoes) is not int or min_observacoes<2 or
         type(min_dias) is not int or min_dias<0 or
         type(max_quebras) is not int or max_quebras<0 or
         type(limite_candidatos) is not int or limite_candidatos<1):
         raise ValueError("Restrições de candidatos inválidas")
+    if type(rho_diario) not in (int,float) or not 0 <= rho_diario < 1:
+        raise ValueError("Correlação diária fixa deve estar em [0,1)")
     dias,x,y = _serie(linhas)
+    phi=rho_diario**np.diff(x) if rho_diario else None
     n=len(dias)
     resposta=dict(versao=VERSAO,status="observacoes_insuficientes",
                   interpretacao="Exploratória; fases não são regimes físicos do fogo.",
@@ -151,6 +170,10 @@ def comparar(linhas: Iterable[dict], *, min_observacoes: int,
                                   min_dias_entre_primeira_ultima_observacao=min_dias,
                                   max_quebras=max_quebras,limite_candidatos_com_quebra=limite_candidatos),
                   candidatos=[],melhor_comparavel=None,selecionado=None)
+    resposta["parametros"]["rho_diario_fixo"]=rho_diario
+    if phi is not None:
+        resposta.update(versao="bic-p1-ar1-exploratorio-1",
+                        modelo_erro="gaussiano_estacionario_ar1_tempo_em_dias_rho_fixo")
     if n<=3:
         return resposta
     t=x/x[-1]
@@ -160,7 +183,7 @@ def comparar(linhas: Iterable[dict], *, min_observacoes: int,
         # O modelo sem quebra é matematicamente comum às duas famílias.
         # Avaliar uma única vez evita duplicar a mesma hipótese no ranking.
         for familia in (MODELOS if cortes else ("continuo",)):
-            fit=_ajuste(t,y,cortes,familia)
+            fit=_ajuste(t,y,cortes,familia,phi)
             c=dict(familia=("linear_sem_quebra" if not cortes else familia),
                    indices_quebra=list(cortes),quebras=[dias[i].isoformat() for i in cortes],
                    **{k:v for k,v in fit.items() if not k.startswith("_")})
@@ -203,6 +226,7 @@ def comparar(linhas: Iterable[dict], *, min_observacoes: int,
     resposta["status"]="exploratorio_selecionado"
     resposta["selecionado"]={**c,"fases":fases,
                             "diagnostico_residuos":_diagnostico_residuos(fit["_residuos"],x),
+                            "diagnostico_inovacoes":_diagnostico_residuos(_inovacoes(fit["_residuos"],phi),x),
                             "ajustados":[dict(data=d.isoformat(),area_km2=float(aa),residuo_km2=float(rr))
                                           for d,aa,rr in zip(dias,fit["_ajustado"],fit["_residuos"])]}
     return resposta

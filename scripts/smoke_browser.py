@@ -258,7 +258,17 @@ def testar() -> None:
             )
             assert not errors, f"Falhas JavaScript na página inicial: {errors}"
             barra = page.locator(".atlas-rail-links")
-            barra.get_by_role("button", name="Explorar incêndios").click()
+
+            def abrir_modulo(nome):
+                barra.get_by_role("button", name=nome).click()
+                # O seletor nativo do Playwright não desloca o ponteiro da barra.
+                page.mouse.move(page.viewport_size["width"] // 2, 140)
+                page.wait_for_function(
+                    "() => document.activeElement === document.querySelector('main h1')"
+                    " && document.querySelector('.atlas-rail').offsetWidth <= 69"
+                )
+
+            abrir_modulo("Explorar incêndios")
             page.get_by_role("heading", name="Catálogo GlobFire").wait_for()
             page.get_by_label("Bioma", exact=True).select_option("Pantanal")
             page.get_by_label("Ano", exact=True).select_option("2020")
@@ -284,7 +294,7 @@ def testar() -> None:
             page.once("dialog", lambda dialog: dialog.accept())
             page.get_by_role("button", name="Processar ID").first.click()
             page.get_by_text("Execução criada. Acompanhe no painel de processamento.").wait_for()
-            barra.get_by_role("button", name="Processamento").click()
+            abrir_modulo("Processamento")
             page.get_by_role("heading", name="Processamento de eventos").wait_for()
             page.get_by_label("ID GlobFire").wait_for()
             assert page.locator("#processamento input[type=checkbox]").count() == 0
@@ -298,7 +308,7 @@ def testar() -> None:
             page.get_by_role("button", name="Retirar da fila").click()
             page.get_by_text("Tarefa retirada da fila.", exact=True).wait_for()
             assert not errors, f"Falhas JavaScript no catálogo/jobs: {errors}"
-            barra.get_by_role("button", name="Visão geral").click()
+            abrir_modulo("Visão geral")
             page.get_by_role("heading", name="Explorador de incêndios").wait_for()
             page.get_by_role(
                 "button", name="Abrir mapa do evento",
@@ -355,7 +365,7 @@ def testar() -> None:
             page.get_by_role("button", name="Limpar destaque TR").wait_for()
             assert page.locator(".map-legend").get_by_text("TR ·",exact=False).count()>=1
             page.get_by_role("button", name="Limpar destaque TR").click()
-            barra.get_by_role("button", name="Direções").click()
+            abrir_modulo("Direções")
             rosa = page.locator(".rose-card").first
             rosa.locator("path.rose-sector").first.click()
             rosa.get_by_role("button", name="Limpar seleção").click()
@@ -412,7 +422,7 @@ def testar() -> None:
                 "ano":2020,"patches":True,"zip_disponivel":True,"status":"completed",
                 "pid":None,"created_at":"2020-12-31T00:00:00Z","started_at":None,
                 "finished_at":None,"heartbeat_at":None,"exit_code":0,"error":None})
-            barra.get_by_role("button", name="Processamento").click()
+            abrir_modulo("Processamento")
             page.get_by_role("button", name="Abrir no Atlas", exact=True).wait_for()
             assert page.locator(".job-logs").count() == 0
             page.get_by_role("button", name="Abrir no Atlas", exact=True).click()

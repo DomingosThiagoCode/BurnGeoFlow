@@ -1,5 +1,9 @@
 # Estado de execução
 
+## 20/12/2026 · confronto científico e instalação
+
+#70 em da7582991760 e #71 em 28f414fbe6de. O atalho Windows foi testado em ambiente limpo no CI. Em Linux, ambiente compacto vazio, pip check, cinco testes e ZIP do 24340828 concluídos. O [confronto IGT e BIC](CONFRONTO_IGT_E_BIC.md) registra a Figura 3, 96 cenários e a sensibilidade a reparos. A avaliação não sustentou adotar fases oficiais. O Atlas explicita a concentração por data e a revisão de reparos. O piloto em novos eventos aguarda fonte compatível e autenticação.
+
 ## 20/12/2026 · catálogo e piloto
 
 #69 integrada em 38dac53f014a, #47 encerrada. #31 e #48 têm [evidências de recorte, cache e seleção](CATALOGO_E_PILOTO.md). Faltam consultas autenticadas de UF, Brasil e AOI e dados diários dos novos IDs. Não usar os oito casos como validação independente. #46 e #4 continuam em andamento.
