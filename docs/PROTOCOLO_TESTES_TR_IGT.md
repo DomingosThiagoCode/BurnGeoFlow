@@ -145,3 +145,10 @@ documentadas por álgebra independente: 141.457 verificações de campos,
 oito IDs, nenhuma divergência no comparador. O script pode ser repetido
 para qualquer publicação v3. Não autoriza os parâmetros operacionais, não
 substitui a leitura integral da fonte original IGT, a avaliação E4 nem E5.
+
+### Execução de E4 em 20/12/2026
+
+A [avaliação por evento](AVALIACAO_TR_IGT_E4.md) quantifica cobertura,
+discordância circular, perturbação dos pesos, dependência dos cortes
+e reconstrução em blocos temporais. Os controles e resultados adversos
+integram a análise. Não fixam critérios para a etapa confirmatória.
