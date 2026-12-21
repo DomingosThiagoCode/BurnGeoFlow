@@ -1,5 +1,7 @@
 # Homologação matemática offline dos indicadores retrospectivos
 
+**Registro histórico da auditoria.** Em 21/12/2026, consultar a [homologação consolidada](HOMOLOGACAO_TECNICA.md) para a situação das issues e o [confronto com o artigo completo](CONFRONTO_IGT_E_BIC.md) para a conferência posterior da Figura 3.
+
 Base integrada: `f7bedb06f7c6086a97029a614eb37595021750ae` (PR #65).
 Produtos: `patches-retro-1` e `indicadores-retro-3`.
 A auditoria não modifica cálculo, cache, P1/P2, ZIP, API ou parâmetros

@@ -92,3 +92,26 @@ inspecionado traz uma camada com geometria, início, fim e área, com IDs
 entre 16.783.145 e 17.645.818. Ele não contém os IDs do manifesto nem
 os perímetros diários necessários. Não o reutilizar como se fosse a
 mesma coleção.
+
+## Rodada assistida em 21/12/2026
+
+Na raiz do projeto atualizado, em uma máquina Windows com Python 3.11 ou superior, `EE_PROJECT_ID` configurado no `.env` e OAuth do Earth Engine já ativo, execute uma vez no PowerShell.
+
+```powershell
+.\HOMOLOGAR_GEE.cmd
+```
+
+O atalho instala o ambiente compacto, verifica os três recortes do catálogo em 01/09/2020 e a releitura de cada resposta sem rede. Em seguida processa apenas a primeira rodada, até quatro IDs, um por vez. Pode consumir a quota do projeto e usar assets temporários de lote. Não é necessário disponibilizar credenciais ou a pasta de execução. Se o OAuth ainda não existir, siga o [guia de configuração](../README.md) na própria máquina.
+
+O relatório local fica em `execucoes/homologacao_piloto/rodada-1.json`. Uma consulta autêntica deve registrar `origem` igual a `GEE`, SHA da AOI e dos eventos e `cache_identico` verdadeiro em cada área. O modo local pode informar `cache local`, que só documenta a releitura. O relatório registra os IDs planejados mesmo em interrupções. Um evento conferido passou por verificação de aquisição gravada, geometria, linhagem, fórmulas e ZIP. O resumo informa pares com e sem comparação direcional por evento. A memória RSS é amostrada a cada 0,2 s no processo de Python. A duração inclui o processamento e as auditorias. Páginas e estratégia indicam volume de trabalho, sem estimar cobrança do servidor.
+
+A CLI usa `--consultar` para permitir a aquisição. Sem a opção, exige insumos locais. Com o ambiente compacto ativo, estes comandos exercitam, respectivamente, o modo local e a primeira rodada com acesso remoto.
+
+```bash
+python -m scripts.homologar_piloto --rodada 1
+python -m scripts.homologar_piloto --consultar --rodada 1
+```
+
+Em falha, confira a chave `interrupcao` e a mensagem no terminal antes de repetir. Se o ambiente for interrompido abruptamente, consulte a última gravação. Não apague a aquisição nem os checkpoints. A repetição preserva o relatório parcial e verifica o cache já obtido. Publicações completas são reutilizadas e auditadas. O controle local impede duas rodadas simultâneas. Uma rodada concluída verifica a integridade dos arquivos e retorna sem nova aquisição.
+
+Depois de revisar os resultados, a mesma CLI permite `--rodada 2` e posteriormente `--rodada 3`, sempre exigindo sucesso das anteriores com o mesmo plano e código. Não existe avanço automático. Dentro do PowerShell, pode-se usar `.\.venv-patches\Scripts\python.exe` no lugar de `python`. Mudança de código, corrupção, interrupção ou alteração do plano exige revisão antes de prosseguir. Um resultado `concluida` indica a conclusão operacional da rodada. Os limites científicos da [validação E5](PROTOCOLO_VALIDACAO_E5.md) continuam valendo.

@@ -57,6 +57,14 @@ def verificar(raiz):
             cwd=base,
             check=True,
         )
+        subprocess.run(
+            [str(base / ".venv-patches/Scripts/python.exe"), "-m", "unittest",
+             "discover", "-s", "tests", "-p", "test_homologar_piloto.py", "-v"],
+            cwd=raiz,
+            env=env,
+            check=True,
+            timeout=120,
+        )
         with zipfile.ZipFile(base / "Downloads/BurnGeoFlow_123.zip") as z:
             if z.testzip():
                 raise ValueError("Falha no CRC do ZIP")

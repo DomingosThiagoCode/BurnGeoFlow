@@ -2,7 +2,9 @@
 
 Este documento registra as decisões acordadas da pesquisa, independentemente da implementação. Em caso de divergência entre código e decisão registrada, investigar e corrigir a implementação, não alterar silenciosamente a metodologia. Novas decisões devem ser acrescentadas com justificativa e estado de validação.
 
-## Estado operacional (20/12/2026)
+## Estado operacional (21/12/2026)
+
+O [checklist técnico](HOMOLOGACAO_TECNICA.md) reúne a evidência atual. O [piloto](CATALOGO_E_PILOTO.md) preserva uma amostra separada.
 
 Fluxo atual: `--patches` → P1 conectado/P2 retrospectivo em
 `patches-retro-1` → derivados `indicadores-retro-3` → Atlas.
@@ -115,7 +117,7 @@ Para selecionar um ancestral do P2, exigir área de interseção positiva entre 
 
 ## D-008 — Preservação da geometria científica e simplificação visual
 
-**Estado:** Decisão aprovada; geometrias científicas e visuais separadas. Auditoria de reparos LAEA e critérios quantitativos ainda pendentes de homologação integral.
+**Estado:** Decisão aprovada; geometrias científicas e visuais separadas. [Sensibilidade aos reparos LAEA](CONFRONTO_IGT_E_BIC.md) medida. Falta estabelecer critérios quantitativos confirmatórios.
 
 - Preservar geometrias originais válidas como referência científica, sem simplificação automática motivada somente pelo desempenho.
 - Reparar geometrias inválidas quando necessário, mantendo os dados brutos imutáveis e registrando método, alterações de área, perímetro, topologia e eventuais perdas. Reparos que alterem substancialmente a geometria exigem investigação, não aceitação silenciosa.
@@ -149,7 +151,7 @@ Avaliar inicialmente o conjunto de indicadores originais TR/IGT documentados nas
 
 **Resultados admissíveis:** a metodologia pode revelar-se pouco útil ou inadequada para áreas queimadas; pode ser parcialmente aplicável; ou pode permitir consolidar um conjunto de indicadores, requisitos de dados, condições de validade e regras de interpretação capaz de sustentar afirmações verificáveis sobre a evolução geométrica observada. Não pressupor resultado positivo, nem confundir caracterização geométrica com inferência sobre dinâmica física do fogo (D-009).
 
-**Pendências:** estabelecer critérios verificáveis de utilidade, robustez e informação adicional; distinguir análise exploratória de validação em outros eventos; documentar resultados negativos e justificar qualquer seleção final de indicadores.
+**Pendência.** Confirmar em eventos inéditos as limitações observadas em E4 e justificar qualquer seleção final de indicadores.
 
 ## D-011 — Critérios de avaliação científica dos indicadores
 
@@ -164,7 +166,7 @@ Avaliar os indicadores TR/IGT segundo:
 
 **Justificativa:** a seleção final deve decorrer da avaliação científica, não da aparência dos gráficos nem da expectativa de resultado positivo (D-010). Registrar resultados negativos, limitações e situações de aplicabilidade parcial.
 
-**Pendências:** definir procedimentos quantitativos, casos sintéticos e reais, critérios de comparação, controles e evidências mínimas para cada dimensão. Não estabelecer limiares arbitrários nem tratar os cinco critérios como testes já executados.
+**Pendência.** Definir as evidências mínimas da avaliação confirmatória antes de acessar os desfechos. Usar os [procedimentos de E4](AVALIACAO_TR_IGT_E4.md) apenas dentro do escopo exploratório já verificado.
 
 ## D-012 — Segmentação temporal de referência pelo P1 e BIC
 
@@ -188,19 +190,19 @@ Não adotar limiar fixo arbitrário nem usar a resolução nominal de 500 m como
 
 ## D-014 — Política de reparação e inconsistências topológicas
 
-**Estado:** política conceitual aprovada; critérios quantitativos, implementação e validação pendentes.
+**Estado:** política conceitual aprovada. O registro de reparos e a análise de sensibilidade foram testados nos oito IDs. A aceitação quantitativa para novos dados continua em aberto.
 
 1. Preservar geometrias válidas e topologicamente consistentes como referência científica.
 2. Reparar geometrias inválidas somente quando o procedimento for justificável e rastreável, preservando os dados brutos e registrando método, alterações geométricas, área, perímetro, conectividade e efeitos sobre os indicadores (D-008 e D-013).
 3. Diante de inconsistência significativa ou sem explicação, interromper a análise afetada, emitir diagnóstico contextual e não produzir resultados artificialmente corrigidos. Preservar e disponibilizar resultados de etapas independentes cuja validade esteja demonstrada; marcar produtos dependentes como indisponíveis ou comprometidos.
 
-**Caso de investigação:** evento 24194371, patch de 10/09/2020 rank 97, falha na soma das interseções na etapa de linhagens (issue #44). Comparar soma e união das interseções, áreas originais e processadas, sobreposições entre componentes e efeitos de reparação/reprojeção. Não presumir dupla contagem sem verificar os dados.
+**Caso investigado.** A [auditoria da #44](DIAGNOSTICO_TOPOLOGIA_LINHAGENS.md) encontrou cerca de 1,19 m² de dupla contagem na soma das interseções do rank 97 em 10/09/2020 no 24194371. A sobreposição já estava presente na exportação. O cálculo atual usa a união para o balanço de área.
 
-**Pendências:** justificar critérios de aceitação dos reparos, calibrar tolerâncias e testar casos sintéticos e reais. Validar dependências entre produtos antes de reutilizar resultados parciais. Não suprimir exceções ou aumentar tolerâncias apenas para completar o pipeline.
+**Pendências.** Justificar critérios de aceitação dos reparos em novas geometrias e calibrar tolerâncias. Preservar a conferência das dependências e o registro de exceções.
 
 ## D-015 — Avaliação por geometrias sintéticas e eventos reais
 
-**Estado:** abordagem conceitual aprovada; protocolo quantitativo e execução pendentes.
+**Estado:** testes sintéticos e exploração em oito casos concluídos. Confirmação fora do conjunto de desenvolvimento pendente.
 
 Combinar duas frentes complementares para avaliar os cinco critérios da D-011:
 
@@ -215,7 +217,7 @@ Os casos sintéticos devem respeitar, quando pertinentes, a natureza acumulativa
 
 ## D-016 — Validação em eventos distintos após estabilização do pipeline
 
-**Estado:** estratégia conceitual aprovada; seleção de amostra, implementação e avaliação pendentes.
+**Estado:** 12 candidatos do [piloto operacional](CATALOGO_E_PILOTO.md) selecionados em três rodadas. A aquisição, a avaliação e a confirmação em amostra independente estão pendentes.
 
 Selecionar eventos GlobFire com diferentes dimensões, durações, formas, fragmentação e frequência de fusões. Distinguir casos de desenvolvimento (diagnóstico, calibração e aperfeiçoamento) de casos de validação (aplicação da metodologia consolidada, sem ajuste oportunista aos resultados). Documentar critérios de seleção antes da avaliação confirmatória. Os eventos 24340828 e 24194371 já utilizados para desenvolvimento não devem ser tratados como validação independente.
 
@@ -229,7 +231,7 @@ Inicialmente, a avaliação pode ser interna ao GlobFire, explicitando as limita
 
 Discutir individualmente, sem antecipar consenso:
 - Calibração das tolerâncias e sensibilidade a quase empates (D-013).
-- Investigação do issue #44 e critérios quantitativos de aceitação dos reparos (D-014).
+- Critérios quantitativos de aceitação dos reparos em novos dados (D-014).
 - Detalhamento quantitativo do protocolo de avaliação D-011/D-015.
 - Reavaliação independente da estabilidade de D-012 antes de propor fases oficiais.
 - Protocolo de seleção e validação de eventos D-016, após estabilização do pipeline.
