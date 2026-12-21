@@ -106,11 +106,35 @@ A revisão de 20/12 substitui somente o produto visual derivado pela
 publicação retrospectiva, com proveniência acima e indicação de que
 se trata de um caso de desenvolvimento. A rota da home permanece separada.
 
-### Homologação visual ainda necessária
+### Revisão visual e decisão de rota em 20/12/2026
 
-`python scripts/smoke_story.py` gera capturas das oito cenas em
-`artifacts/story/` nos viewports 1440 × 900 e 390 × 844. O teste verifica
-se o título da cena fica visível abaixo do mapa no layout móvel.
-A aferição de FPS e memória no equipamento do operador, a validação científica independente e a decisão sobre a rota da página inicial seguem pendentes na issue #50.
+O atlas continua em `/`. A narrativa permanece em `/apresentacao/` como
+introdução opcional. Nenhum redirecionamento foi instalado.
 
+Comparamos as oito cenas antes e depois em 1440 × 900 e 390 × 844.
+As capturas da [linha de base](https://github.com/DomingosThiagoCode/BurnGeoFlow/actions/runs/50687232875)
+e as do CI da revisão ficam nos artefatos temporários da respectiva execução.
+Para reproduzir em cada revisão com backend e frontend compilados, execute
+`python scripts/smoke_story.py`. As 16 imagens ficam em `artifacts/story/`.
 
+A comparação entre as cenas 4 e 5 agora fixa a mesma observação de
+03/09/2020, com 16 componentes. Antes, o avanço da data confundia a
+mudança de recorte com a expansão do incêndio. A cena 6 passa a abrir
+com as cinco linhas desenhadas. No celular, a legenda e os controles
+ganharam espaço e o número de cena deixou de competir com o título.
+Verificamos rolagem nos dois sentidos, teclado, pausa e redução de movimento.
+O mapa continua uma representação derivada do caso de desenvolvimento.
+
+Referência de desempenho local em Linux, Chromium 158.0.8127.0 sem janela,
+241 quadros com rolagem de ida e volta pelas oito cenas. Para repetir com o
+frontend compilado, use `python scripts/perfil_apresentacao.py`, opcionalmente
+com `--chromium CAMINHO`.
+
+| Janela | Quadros/s (rAF) | p95 entre quadros | Tempo de tarefas do renderizador | Heap JS final |
+|---|---:|---:|---:|---:|
+| 1440 × 900 | 60,00 | 16,7 ms | 0,863 s | 7,89 MiB |
+| 390 × 844 | 59,27 | 16,8 ms | 0,646 s | 7,82 MiB |
+
+O perfil mede callbacks do navegador e a memória JavaScript. A janela
+estreita é emulada. Esses números não medem quadros físicos da GPU,
+memória total do dispositivo ou desempenho num telefone real.
