@@ -69,6 +69,7 @@ export default function App() {
   const [revisao, setRevisao] = useState(0);
   const [buscaId, setBuscaId] = useState("");
   const [buscando, setBuscando] = useState(true);
+  const tituloModulo = useRef<HTMLHeadingElement>(null);
   const [painelAberto, setPainelAberto] = useState(false);
   const [vista, setVista] = useState<Vista>(() => rotaInicial().vista);
   const [aba, setAba] = useState<Aba>(() => rotaInicial().aba);
@@ -407,7 +408,12 @@ export default function App() {
 
       <div className="page-layout">
         <aside className={"sidebar atlas-rail " + (painelAberto ? "sidebar-open" : "")} aria-label="Navegação do BurnGeoFlow">
-          <nav className="atlas-rail-links" aria-label="Módulos">
+          <nav className="atlas-rail-links" aria-label="Módulos"
+            onClick={e => {
+              if (e.target instanceof Element && e.target.closest("button")) {
+                requestAnimationFrame(() => tituloModulo.current?.focus({preventScroll:true}));
+              }
+            }}>
             <button type="button" title="Visão geral" aria-label="Visão geral"
               aria-current={vista==="atlas"&&aba==="geral"?"page":undefined}
               className={vista==="atlas"&&aba==="geral"?"rail-active":""}
@@ -446,7 +452,7 @@ export default function App() {
         <main className="main-content">
           <div className="workspace-heading">
             <div className="workspace-copy">
-              <h1>{vista==="catalogo"?"Catálogo GlobFire":vista==="jobs"?"Processamento de eventos":"Explorador de incêndios"}</h1>
+              <h1 ref={tituloModulo} tabIndex={-1}>{vista==="catalogo"?"Catálogo GlobFire":vista==="jobs"?"Processamento de eventos":"Explorador de incêndios"}</h1>
             </div>
             <div className="workspace-actions">
               <span className="workspace-stamp">GLOBFIRE V2 <b>·</b> DADOS HISTÓRICOS</span>
