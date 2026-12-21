@@ -12,9 +12,19 @@ e migrado para um pacote Python com responsabilidades modulares.
 - P2 retrospectivo parte do maior componente final e seleciona um ancestral por área positiva nas observações anteriores. A linhagem termina se a interseção positiva faltar.
 - Dados: JRC/GWIS GlobFire v2, derivados do MODIS MCD64A1.
 
-O código original de experimentação (JavaScript GEE e SQLs PostGIS)
-permanece disponível no CDG_incendio para rastreabilidade, mas não é
-dependência do produto computacional.
+### Origem dos SQLs e implementação dos cálculos
+
+O estudo do furacão Beryl, de Priscila Backes de Oliveira, usou SQL e PostGIS. Os três arquivos originais do [projeto Trajetoria-furacao](https://github.com/Priscila-IME/Trajetoria-furacao) foram identificados pelos mesmos hashes de objetos Git registrados no [inventário histórico do CDG_incendio](https://github.com/DomingosThiagoCode/CDG_incendio/blob/323d1d07598f436b7f6347dec027b8318e9f6fb1/sql/README.md).
+
+| Original | Função no estudo de referência | Objeto Git |
+|---|---|---|
+| `20240822 vertices.sql` | Vértices extremos e centroide | `4af62be9da521d17987c5949ef8141be08b52848` |
+| `20240823criatraj.sql` | Cinco linhas de trajetória | `e41a920bdf7cf950799b91164e9ebaa48937f3ce` |
+| `20240823 metricas.sql` | Distâncias, azimutes e variações | `a644be8a5921837a04d88fa0dc641ec79c78c988` |
+
+O CDG_incendio mantém [adaptações históricas em SQL](https://github.com/DomingosThiagoCode/CDG_incendio/blob/323d1d07598f436b7f6347dec027b8318e9f6fb1/docs/fechamento_etapa4.md). O processamento retrospectivo do BurnGeoFlow usa [trajetórias](../burngeoflow/analises/regioes_moveis.py), [incrementos](../burngeoflow/analises/incrementos.py) e [indicadores](../burngeoflow/analises/indicadores_patches.py) implementados em Python. Esse fluxo dispensa o servidor PostGIS e a execução dos SQLs de Beryl. O [download opcional do exemplo histórico](../burngeoflow/aquisicao/dados_referencia.py) usa dois GeoJSON do CDG e confere os hashes dos arquivos.
+
+Os originais da orientadora são referências do método. Esta documentação registra autoria e localização. A escolha de uma licença para o código próprio é uma decisão separada da autorização para redistribuir SQLs de terceiros, artigos, mapas e dados.
 
 A interpretação dos indicadores está restrita à evolução geométrica das
 áreas queimadas; testes internos não equivalem à validação de campo.
@@ -69,4 +79,4 @@ Antes de um release, vincular a revisão exata do código e o CI, registrar os r
 
 ### Texto técnico proposto para divulgação, sem publicação externa
 
-> O BurnGeoFlow acompanha como a área queimada mapeada pelo GlobFire se acumula no tempo. No incêndio 24340828, o mapa percorre 57 observações e mostra como a maior mancha final se formou. O programa distingue a superfície recém-observada de áreas que já apareciam em outras manchas antes de uma fusão. Em oito casos de desenvolvimento, verificamos a reprodução dos cálculos e encontramos limites para interpretar direções e dividir as séries em fases. A próxima etapa investiga se esses resultados se mantêm em outros incêndios. As trajetórias descrevem mudanças nos polígonos observados. A velocidade da frente de fogo exige outras medições.
+> O BurnGeoFlow acompanha como a área queimada mapeada pelo GlobFire se acumula no tempo. No incêndio 24340828, o mapa percorre 57 observações e mostra como a maior mancha final se formou. O programa distingue a superfície recém-observada de áreas que já apareciam em outras manchas antes de uma fusão. Em oito casos de desenvolvimento, verificamos a reprodução dos cálculos e encontramos limites para interpretar direções e dividir as séries em fases. Em um piloto com 12 novos incêndios, 158 de 163 intervalos permitiram comparar direções. Só três eventos ofereceram observações suficientes para testar o que o movimento e a forma acrescentam. A melhora média dependeu de um desses casos. As trajetórias descrevem mudanças nos polígonos observados. A velocidade da frente de fogo exige outras medições.

@@ -1,5 +1,11 @@
 # Estado de execução
 
+## 21/12/2026 · preparação da confirmação interna
+
+[PR #76](https://github.com/DomingosThiagoCode/BurnGeoFlow/pull/76) integrado em `9fed909c0bca` com [CI da main aprovado](https://github.com/DomingosThiagoCode/BurnGeoFlow/actions/runs/50842462859). Piloto encerrado nos 12 casos. A #48 segue aberta. O [procedimento de confirmação](PROTOCOLO_VALIDACAO_E5.md#como-preparar-e-executar-a-confirmação) foi ensaiado com quatro lotes sintéticos e respostas GEE simuladas. No catálogo original o diagnóstico contou 16 séries longas entre os 2.448 IDs restantes. A preparação dos quatro lotes e da comparação por evento foi autorizada, sem iniciar aquisições. A [lista e a ordem dos 16 casos](amostra_confirmacao_e5.json) estão fixadas antes da observação dos desfechos. Nenhum dos 16 foi adquirido nesta etapa.
+
+Quando o estudo for iniciado na instalação da pesquisa, registrar o manifesto local com as versões do ambiente e anotar o hash antes da primeira aquisição. Os lotes seguintes exigem conferência dos anteriores. Basta um relatório acumulado para a revisão. A #4 aguarda o encerramento científico e a indicação de licença para distribuição. Os SQLs históricos de autoria externa foram rastreados na [proveniência](PROVENIENCIA.md). Não publicar um release enquanto essas pendências existirem.
+
 ## 21/12/2026 · piloto concluído
 
 #75 integrada em `2577358a3601`, [CI da main aprovado](https://github.com/DomingosThiagoCode/BurnGeoFlow/actions/runs/50811237092). [Relatório dos 12 incêndios](RESULTADOS_PILOTO.md) com as três rodadas completas, 30.073 verificações de campos sem divergências, 175 posições P2, 158 direções comparáveis em 163 pares e três casos de data única. A rodada 3 teve 9.430 verificações e quatro intervalos sem ganho. O resultado dos modelos por blocos é sensível à retirada de um dos três casos elegíveis. Não tratar a média como demonstração de benefício universal.

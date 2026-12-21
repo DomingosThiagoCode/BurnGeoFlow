@@ -65,6 +65,15 @@ before retrying an interrupted job.
 The atlas uses connected P1 and reconstructs P2 backwards from the largest
 final component through positive area overlap. P2 may start later than P1.
 A single observation has no temporal transitions.
+The [12-event pilot](RESULTADOS_PILOTO.md) found 158 comparable directions
+in 163 P2 intervals. Only three fires supported the temporal block comparison.
+The mean improvement changed sign when one fire was left out.
+The [proposed confirmation](PROTOCOLO_VALIDACAO_E5.md) excludes all 20
+events seen during development and the pilot. The [16 selected events](amostra_confirmacao_e5.json) are fixed in four
+batches. Run `python -m scripts.confirmar_e5 --diagnostico` to check
+the list offline and reproduce it when the original catalogue is available.
+No new acquisition was started during preparation.
+
 The indicators describe observed burned-area geometry. External sensor
 validation and independent confirmation are pending. Review the full
 operating instructions, scientific decisions and validation protocol.
