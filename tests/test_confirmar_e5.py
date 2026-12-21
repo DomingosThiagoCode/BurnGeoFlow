@@ -22,7 +22,7 @@ class Confirmacao(unittest.TestCase):
     def setUp(self):
         tmp = TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        self.base = Path(tmp.name)
+        self.base = Path(tmp.name).resolve()
         self.rel = self.base / "confirmacao_e5" / "confirmacao.json"
         self.candidatos = e.selecionar(inventario())
         self.ids = [r["id"] for r in self.candidatos]
@@ -202,7 +202,7 @@ class Confirmacao(unittest.TestCase):
         pasta = self.base / str(terceiro) / "patches"
         temporario = TemporaryDirectory()
         self.addCleanup(temporario.cleanup)
-        raiz_local = Path(temporario.name) / "base com espaços"
+        raiz_local = Path(temporario.name).resolve() / "base com espaços"
         rename, replace = Path.rename, Path.replace
 
         def bloquear_publicacao(path, alvo):
