@@ -1,4 +1,6 @@
 import json
+from copy import deepcopy
+from math import nextafter, inf
 from pathlib import Path
 import sqlite3
 from tempfile import TemporaryDirectory
@@ -9,6 +11,7 @@ from shapely.geometry import box, mapping
 
 from burngeoflow.processamento.patches import exportar
 from scripts import homologar_piloto as piloto
+from scripts import consolidar_piloto as consolidacao
 
 
 class Piloto(unittest.TestCase):
@@ -133,3 +136,84 @@ class Piloto(unittest.TestCase):
         self.destino.write_text(json.dumps(d))
         with self.assertRaisesRegex(ValueError, "integridade"):
             piloto.executar(self.base, 1, False)
+
+    def gerar_relatorio(self):
+        self.preparar()
+        catalogo = dict(
+            origem="cache local", inicio="2020-09-01", fim="2020-09-01",
+            ids_distintos=0, eventos_ano=0, registros=0, recortes=1,
+            cache_identico=True, eventos_sha256=consolidacao.digest([]),
+            hash_aoi=consolidacao.digest(piloto.DESENHO["geometria"]),
+        )
+
+        def conferencia(pasta, eid):
+            meta = json.loads((pasta / f"aquisicao_{eid}.json").read_bytes())
+            return dict(
+                id_incendio=eid, datas=meta["datas"], paginas=1,
+                sha256_p1_original=piloto.hash_file(pasta / f"P1_componentes_{eid}.geojson"),
+                equivalente_apos_normalizar_fim_de_linha=True,
+            )
+
+        with patch.object(piloto, "homologar", return_value=catalogo), \
+             patch.object(piloto, "conferir", side_effect=conferencia):
+            piloto.executar(self.base, 1, False)
+        return consolidacao.ler(self.destino)
+
+    def test_consolidacao_portatil_e_rodada_parcial(self):
+        d = self.gerar_relatorio()
+        self.assertFalse(consolidacao.consolidar([self.destino])["catalogo_gee_registrado"])
+        with self.assertRaisesRegex(ValueError, "Ordem"):
+            consolidacao.consolidar([self.destino, self.destino])
+        arquivos = [self.destino]
+        for n in (2, 3):
+            rodada = deepcopy(d)
+            rodada.update(rodada=n, catalogo={},
+                          candidatos=[c for c in self.candidatos if c["rodada"] == n])
+            for item, candidato in zip(rodada["resultados"], rodada["candidatos"]):
+                item["id"] = item["avaliacao"]["id"] = candidato["id"]
+                item["conferencia"]["id_incendio"] = candidato["id"]
+                item["segmentacao"]["id_incendio"] = candidato["id"]
+                item["diferenca_datas_aoi"] = item["datas_p1"] - candidato["datas_aoi"]
+            arquivos.append(self.pasta / f"rodada-{n}.json")
+            piloto.registrar(arquivos[-1], rodada)
+        resumo = consolidacao.consolidar(arquivos)
+        self.assertEqual(resumo["conferidos"], 12)
+        self.assertEqual(resumo["totais"]["pares_p2"], 15)
+        self.assertFalse(resumo["validacao_externa"])
+        rodada.update(concluida=False, resultados=rodada["resultados"][:1])
+        piloto.registrar(arquivos[-1], rodada)
+        resumo = consolidacao.consolidar(arquivos)
+        self.assertEqual(resumo["conferidos"], 9)
+        self.assertEqual(len(resumo["pendentes_na_rodada"]), 3)
+        self.assertFalse(resumo["ultima_rodada_concluida"])
+
+    def test_inconsistencias_com_sha_recalculado(self):
+        original = self.gerar_relatorio()
+        for campo in ("codigo", "data", "cobertura", "catalogo", "id", "bic", "concentracao"):
+            with self.subTest(campo=campo):
+                d = deepcopy(original)
+                item = d["resultados"][1]
+                if campo == "codigo":
+                    d["codigo"]["executar_pipeline.py"] = "0"*64
+                elif campo == "data":
+                    item["inicio_p1"] = "2022-01-01"
+                elif campo == "cobertura":
+                    d["cobertura"]["pares_p2"] += 1
+                elif campo == "catalogo":
+                    d["catalogo"]["Brasil"]["cache_identico"] = False
+                elif campo == "id":
+                    item["id"] = 24194371
+                elif campo == "bic":
+                    item["segmentacao"]["cenarios"].pop()
+                else:
+                    item["avaliacao"]["concentracao"]["maximo"] = 1.1
+                piloto.gravar(self.destino, {**d, "sha256_relatorio": consolidacao.digest(d)})
+                with self.assertRaises(ValueError):
+                    consolidacao.consolidar([self.destino])
+        original["resultados"][1]["avaliacao"]["concentracao"]["maximo"] = nextafter(1.0, inf)
+        piloto.registrar(self.destino, original)
+        resumo = consolidacao.consolidar([self.destino])
+        self.assertTrue(resumo["eventos"][1]["alerta_arredondamento"])
+        self.destino.write_text('{"rodada": 1, "rodada": 2}')
+        with self.assertRaisesRegex(ValueError, "duplicada"):
+            consolidacao.ler(self.destino)

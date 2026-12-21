@@ -5,6 +5,10 @@ A execução começa após estabilização E2, regressão E3 e avaliação explo
 E4. Revisar e aprovar a especificação quantitativa antes de selecionar e
 processar a amostra confirmatória. [Roteiro](ROTEIRO.md) · [D-010 a D-016](METODOLOGIA.md#d-010--avaliação-exploratória-da-aplicabilidade-dos-indicadores-trigt)
 
+## Situação em 21/12/2026
+
+[Primeira rodada do piloto](RESULTADOS_PILOTO.md) concluída com 4 dos 12 candidatos. O [manifesto de seleção](candidatos_e5.json) continua imutável. A revisão dos resultados manteve critérios, estratos e ordem das próximas rodadas. A análise tem caráter exploratório e preserva no denominador os casos curtos e as ausências de direção. A decisão sobre o protocolo confirmatório permanece separada do piloto.
+
 ## Seleção e congelamento
 
 1. Registrar universo de seleção com versão GlobFire, coleções, regiões,

@@ -1,6 +1,12 @@
 # Estado de execução
 
-## 21/12/2026 · situação operacional
+## 21/12/2026 · primeira rodada autenticada
+
+#73 integrada em `34ce0f306712`, [CI da main aprovado](https://github.com/DomingosThiagoCode/BurnGeoFlow/actions/runs/50787887581). [Evidência do operador e análise da rodada](RESULTADOS_PILOTO.md). A #31 foi encerrada após conferir as três consultas e releituras. Restam #48 e #4. O piloto tem quatro eventos conferidos, 8.355 comparações sem divergência, 46 pares direcionais e uma ausência por ganho vazio. Os relatórios ficam fora do Git. A conferência dos ZIPs foi executada na origem. O registro do catálogo autenticado também atende à pendência operacional de GEE da #4. Faltam validação científica e confirmação da licença.
+
+A próxima ação é [executar a rodada 2](CATALOGO_E_PILOTO.md#continuação-do-piloto) na mesma instalação, mantendo o controle SQLite, a primeira rodada e as publicações. A ferramenta de consolidação é separada e não modifica o código assinado pelo piloto. O campo `execucoes_iniciadas` no manifesto registra a situação no sorteio. Não atualizar o manifesto em função dos resultados. Os registros abaixo são históricos.
+
+## 21/12/2026 · situação antes da primeira rodada
 
 [Checklist técnico offline concluído](HOMOLOGACAO_TECNICA.md), 12/12 no lote fornecido. Integrações na main de #67 (`72f099164bf9`), #68 (`2f71820a545b`), #69 (`38dac53f014a`), #70 (`da7582991760`), #71 (`28f414fbe6de`) e #72 (`f083fc6a7067`). A última corrigiu o foco do menu e passou nas quatro verificações do [CI](https://github.com/DomingosThiagoCode/BurnGeoFlow/actions/runs/50786373696). Encerradas #2, #34, #44, #45, #46, #47 e #50. Os registros abaixo desta seção são históricos.
 

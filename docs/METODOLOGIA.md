@@ -217,7 +217,7 @@ Os casos sintéticos devem respeitar, quando pertinentes, a natureza acumulativa
 
 ## D-016 — Validação em eventos distintos após estabilização do pipeline
 
-**Estado:** 12 candidatos do [piloto operacional](CATALOGO_E_PILOTO.md) selecionados em três rodadas. A aquisição, a avaliação e a confirmação em amostra independente estão pendentes.
+**Estado:** 12 candidatos do [piloto operacional](CATALOGO_E_PILOTO.md) selecionados em três rodadas. [Primeira rodada concluída](RESULTADOS_PILOTO.md) com quatro aquisições verificadas na origem. As outras duas rodadas e a confirmação em amostra independente estão pendentes.
 
 Selecionar eventos GlobFire com diferentes dimensões, durações, formas, fragmentação e frequência de fusões. Distinguir casos de desenvolvimento (diagnóstico, calibração e aperfeiçoamento) de casos de validação (aplicação da metodologia consolidada, sem ajuste oportunista aos resultados). Documentar critérios de seleção antes da avaliação confirmatória. Os eventos 24340828 e 24194371 já utilizados para desenvolvimento não devem ser tratados como validação independente.
 

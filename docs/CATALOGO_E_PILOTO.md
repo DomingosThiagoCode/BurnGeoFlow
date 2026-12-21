@@ -30,7 +30,7 @@ de entrada foi 3,27 × 10⁻¹⁷ grau². É um diagnóstico numérico no plano
 de recorte. A verificação utilizou a serialização do cliente Python EE
 com catálogo de algoritmos local e resposta simulada, em 01/09/2020.
 O servidor pode impor outros limites. A homologação remota de UF, país
-e desenho manual exige projeto autenticado e continua em #31.
+e desenho manual foi concluída na [primeira rodada autenticada](RESULTADOS_PILOTO.md).
 
 Na consulta **real** do Pantanal preservada em 20/12/2026, o cache local
 reproduziu 2.468 IDs e 41.652 registros em 2020. O 24194371 tem 18.152
@@ -86,12 +86,22 @@ apenas verificações espaciais. Para as demais, apenas pares P2 observados.
 As comparações de E4 são exploratórias. O piloto não estipula poder
 estatístico nem aprova uma seleção científica definitiva.
 
-**Execuções novas até este registro: zero.** O arquivo público anual
+O sorteio antecedeu as aquisições. [Quatro eventos foram conferidos na rodada 1](RESULTADOS_PILOTO.md). O arquivo público anual
 [GWIS de 2020](https://gwis.jrc.ec.europa.eu/apps/country.profile/downloads)
 inspecionado traz uma camada com geometria, início, fim e área, com IDs
 entre 16.783.145 e 17.645.818. Ele não contém os IDs do manifesto nem
 os perímetros diários necessários. Não o reutilizar como se fosse a
 mesma coleção.
+
+## Continuação do piloto
+
+A [rodada 1](RESULTADOS_PILOTO.md) foi concluída. Para a segunda rodada, use o PowerShell na mesma raiz e preserve o ambiente, o plano, os ZIPs, as pastas de aquisição e o relatório anterior.
+
+```powershell
+.\.venv-patches\Scripts\python.exe -m scripts.homologar_piloto --consultar --rodada 2
+```
+
+O comando verifica a primeira rodada e processa até quatro novos IDs. O relatório fica em `execucoes/homologacao_piloto/rodada-2.json`. Depois de conferir o resultado, a rodada 3 usa o mesmo comando com `--rodada 3`. Não repita o atalho da rodada 1 para avançar.
 
 ## Rodada assistida em 21/12/2026
 
