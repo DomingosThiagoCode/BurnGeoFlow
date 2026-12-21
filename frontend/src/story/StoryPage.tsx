@@ -42,7 +42,7 @@ const CENAS: Cena[] = [
   {
     label: "02 / PRIMEIRO REGISTRO",
     title: "Toda mudança deixa uma geometria.",
-    text: "O primeiro perímetro mapeado registra uma parcela da área queimada. É uma observação histórica, não a posição exata da frente de chamas.",
+    text: "Em 9 de agosto, o satélite registrou duas manchas separadas. Juntas, elas ocupavam cerca de 1,9 km².",
     detail: "09 de agosto de 2020 · primeira observação",
   },
   {
@@ -54,13 +54,13 @@ const CENAS: Cena[] = [
   {
     label: "04 / P1",
     title: "Um incêndio. Diferentes componentes.",
-    text: "P1 representa todos os componentes da área queimada acumulada. A extensão total não revela, sozinha, sua fragmentação e organização espacial.",
+    text: "Em 3 de setembro, a área queimada acumulada estava dividida em 16 componentes. O P1 reúne todos eles, inclusive as pequenas manchas isoladas.",
     detail: "P1 · evento completo",
   },
   {
     label: "05 / P2",
     title: "Uma região acompanhada ao longo do tempo.",
-    text: "P2 parte do maior componente na última observação e retrocede pela maior interseção positiva. A continuidade geométrica define a linhagem, não o maior componente em cada data.",
+    text: "Na mesma data, o verde destaca o P2. Partimos do maior componente final e voltamos no tempo, escolhendo a cada passo o ancestral com maior área em comum.",
     detail: "P2 · linhagem retrospectiva",
   },
   {
@@ -130,7 +130,9 @@ export default function StoryPage() {
     fetch("/story/24340828.json", { signal: ctrl.signal })
       .then(res => { if (!res.ok) throw new Error("Falha na leitura"); return res.json() as Promise<Estudo>; })
       .then(dados => {
-        if (dados.metodologia !== "patches-retro-1" || dados.versao_indicadores !== "indicadores-retro-3")
+        if (dados.id !== 24340828 || !Array.isArray(dados.frames) || dados.frames.length !== 57 ||
+            !dados.frames.some(f => f.date === "2020-09-03" && f.componentes === 16) ||
+            dados.metodologia !== "patches-retro-1" || dados.versao_indicadores !== "indicadores-retro-3")
           throw new Error("Versão narrativa incompatível");
         setEstudo(dados);
       })
@@ -192,10 +194,13 @@ export default function StoryPage() {
   const cena = limitar(Math.floor(etapa), 0, CENAS.length - 1);
   const fracao = etapa - Math.floor(etapa);
   const n = estudo?.frames.length ?? 57;
+  const comparacao = useMemo(() => {
+    const dia = estudo?.frames.findIndex(f => f.date === "2020-09-03") ?? -1;
+    return dia < 0 ? 0 : dia;
+  }, [estudo]);
   const indiceScroll = cena < 2 ? 0 : cena === 2 ? Math.round(fracao * (n - 1))
-    : cena === 3 ? Math.round((n - 1) * 0.70)
-    : cena === 4 ? Math.round((n - 1) * 0.82)
-    : cena === 5 ? Math.round(fracao * (n - 1))
+    : cena === 3 || cena === 4 ? comparacao
+    : cena === 5 ? Math.round(comparacao + fracao * (n - 1 - comparacao))
     : cena === 6 ? Math.round((n - 1) * (0.40 + 0.60 * fracao)) : n - 1;
   const indice = limitar(quadroPlay ?? indiceScroll, 0, n - 1);
   const preludio = cena === 0 && quadroPlay === null;
@@ -242,7 +247,7 @@ export default function StoryPage() {
         <aside className={"story-visual scene-" + cena} aria-label="Mapa temporal do estudo de caso">
           <div className="story-map-top">
             <div className="story-map-id"><span className="story-map-dot"/> PANTANAL / BRASIL</div>
-            <span className="story-scene-status" aria-live="polite">{CENAS[cena].label} · GLOBFIRE V2</span>
+            <span className="story-scene-status" aria-live="polite">{CENAS[cena].label}</span>
           </div>
           <div className="story-map-plate">
             <svg viewBox={viewBox} role="img" aria-label={atual
@@ -328,9 +333,7 @@ export default function StoryPage() {
           {CENAS.map((item, i) => <article key={item.label} className={"story-step" + (cena === i ? " is-current" : "")}
             id={i === 7 ? "story-final" : undefined} aria-label={item.label}>
             <div className="story-step-inner">
-              <div className="story-numeral">{String(i + 1).padStart(2, "0")} <span>/ 08</span></div>
               <div className="story-overline">{item.label}</div>
-              {i === 0 && <div className="story-kicker">UMA HISTÓRIA DESENHADA PELO TERRITÓRIO</div>}
               {i === 0 ? <h1>{item.title}</h1> : <h2>{item.title}</h2>}
               <p>{item.text}</p>
               <div className="story-detail">{item.detail}</div>

@@ -140,6 +140,7 @@ def testar() -> None:
                              wait_until="networkidle")
                 captura.locator(".story-map-loading").wait_for(state="hidden")
                 captura.evaluate("document.fonts.ready")
+                observacao_p1 = None
                 for cena in range(8):
                     passo = captura.locator(".story-step").nth(cena)
                     passo.evaluate("el => el.scrollIntoView({block: 'start', behavior: 'instant'})")
@@ -151,7 +152,25 @@ def testar() -> None:
                         topo_texto = passo.get_by_role("heading").bounding_box()["y"]
                         mapa = captura.locator(".story-visual").bounding_box()
                         assert mapa["y"] + mapa["height"] <= topo_texto < altura, (cena, mapa, topo_texto, altura)
+                    assert captura.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                    if cena == 3:
+                        observacao_p1 = captura.locator(".story-clock").inner_text()
+                        assert captura.locator(".story-stats strong").nth(1).inner_text() == "16"
+                    if cena == 4:
+                        assert captura.locator(".story-clock").inner_text() == observacao_p1
+                        assert captura.locator("path.story-p2").count() == 1
+                    if cena == 5:
+                        curvas = captura.locator(".story-visual svg g path")
+                        assert curvas.count() == 5
+                        assert all("L" in (curva.get_attribute("d") or "") for curva in curvas.all())
                     captura.screenshot(path=str(pasta / f"cena-{cena + 1:02d}-{tipo}.png"))
+                for cena in reversed(range(7)):
+                    captura.locator(".story-step").nth(cena).evaluate(
+                        "el => el.scrollIntoView({block: 'start', behavior: 'instant'})")
+                    captura.wait_for_function(
+                        "n => document.querySelector('.story-visual').classList.contains('scene-'+n)",
+                        arg=cena)
+                assert captura.locator("path.story-p1").count() == 0
                 captura.close()
             page.evaluate("window.scrollTo(0, 0)")
             page.get_by_role("button", name="Pular narrativa").press("Enter")

@@ -47,8 +47,6 @@ html, body, #story-root { margin: 0; min-height: 100%; }
   border-bottom: 1px solid #ded9cd; position: relative;
 }
 .story-step-inner { width: 100%; max-width: 670px; }
-.story-numeral { font: 400 clamp(35px, 5vw, 82px)/1 var(--story-serif); color: var(--story-green); letter-spacing: -.08em; margin-bottom: clamp(25px, 6vh, 76px); }
-.story-numeral span { font: 700 10px var(--story-ui); color: #a7a392; letter-spacing: .2em; vertical-align: middle; margin-left: 12px; }
 .story-overline, .story-kicker, .story-section-index {
   font-size: 10px; font-weight: 800; letter-spacing: .17em; text-transform: uppercase; color: var(--story-red);
 }
@@ -150,7 +148,6 @@ html, body, #story-root { margin: 0; min-height: 100%; }
  .story-steps { order: 1; position: relative; z-index: 1; width: 100%; }
  .story-step { min-height: 70svh; scroll-margin-top: 52svh; align-items: start; padding: 8svh 25px 45px; background: var(--story-paper); }
  .story-step-inner { max-width: 590px; margin: 0 auto; }
- .story-numeral { font-size: 38px; margin-bottom: 25px; }
  .story-step :is(h1, h2) { font-size: clamp(44px, 10.5vw, 65px); margin-top: 22px; }
  .story-step p { font-size: 15px; line-height: 1.6; margin-top: 21px; }
  .story-detail { margin-top: 24px; }
@@ -205,4 +202,29 @@ html, body, #story-root { margin: 0; min-height: 100%; }
 @media (prefers-reduced-motion: reduce){
  .story-map-plate svg .story-p1,.story-map-plate svg .story-p2,
  .story-map-plate svg .story-igt {transition:none;}
+}
+
+/* Legenda e controles continuam legíveis sobre a cartografia em telas estreitas. */
+.story-map-disclaimer { font-size: 11px; }
+.story-legend span { font-size: 11px; }
+.story-clock > span, .story-stats > div > span { font-size: 10px; }
+.story-map-top { color: #c4d8cc; }
+@media (max-width: 720px) {
+ .story-step { padding-top: 5svh; }
+ .story-step :is(h1, h2) { font-size: clamp(35px, 9.7vw, 55px); margin-top: 16px; }
+ .story-step p { margin-top: 15px; }
+ .story-buttons { flex-wrap: nowrap; }
+ .story-buttons button { width: 34px; height: 34px; }
+ .story-legend span { font-size: 10px; }
+ .story-map-bottom { margin-bottom: 24px; }
+ .story-map-disclaimer { font-size: 9px; bottom: 4px; right: 12px; }
+ .story-clock > span, .story-stats > div > span { font-size: 8px; }
+ .story-map-controls { align-items: center; gap: 8px; }
+ .story-scene-status { max-width: 58%; letter-spacing: .07em; }
+ .story-map-top { font-size: 9px; }
+}
+@media (max-height: 640px) and (max-width: 720px) {
+ .story-visual { height: 58svh; }
+ .story-step { scroll-margin-top: 58svh; }
+ .story-legend span { font-size: 9px; }
 }
