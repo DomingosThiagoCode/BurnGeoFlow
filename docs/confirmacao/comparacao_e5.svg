@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="638" viewBox="0 0 1080 638">
+<title>Diferença de erro absoluto médio por incêndio</title>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<g font-family="DejaVu Sans, sans-serif" fill="#183249">
+<text x="25" y="38" font-size="26" font-weight="700" text-anchor="start">Quanto muda o erro ao usar movimento e forma?</text>
+<text x="25" y="69" font-size="17" font-weight="400" text-anchor="start">Erro do modelo ampliado menos o da referência. À esquerda do zero, o erro diminui.</text>
+<text x="25" y="114" font-size="17" font-weight="700" text-anchor="start">Incêndio</text>
+<rect x="16" y="130" width="1048" height="37" fill="#f0f5f8"/>
+<text x="25" y="154" font-size="16" font-weight="400" text-anchor="start">24194399</text>
+<text x="25" y="192" font-size="16" font-weight="400" text-anchor="start">23662682</text>
+<rect x="16" y="206" width="1048" height="37" fill="#f0f5f8"/>
+<text x="25" y="230" font-size="16" font-weight="400" text-anchor="start">23872356</text>
+<text x="25" y="268" font-size="16" font-weight="400" text-anchor="start">24340873</text>
+<rect x="16" y="282" width="1048" height="37" fill="#f0f5f8"/>
+<text x="25" y="306" font-size="16" font-weight="400" text-anchor="start">24340779</text>
+<text x="25" y="344" font-size="16" font-weight="400" text-anchor="start">24478420</text>
+<rect x="16" y="358" width="1048" height="37" fill="#f0f5f8"/>
+<text x="25" y="382" font-size="16" font-weight="400" text-anchor="start">24477538</text>
+<text x="25" y="420" font-size="16" font-weight="400" text-anchor="start">24194735</text>
+<rect x="16" y="434" width="1048" height="37" fill="#f0f5f8"/>
+<text x="25" y="458" font-size="16" font-weight="400" text-anchor="start">24194348</text>
+<text x="25" y="496" font-size="16" font-weight="400" text-anchor="start">23872348</text>
+<rect x="16" y="510" width="1048" height="37" fill="#f0f5f8"/>
+<text x="25" y="534" font-size="16" font-weight="400" text-anchor="start">24194973</text>
+<text x="337" y="114" font-size="17" font-weight="700" text-anchor="middle">P1 + representatividade do P2</text>
+<path d="M337 123 V557" stroke="#628098" stroke-width="1.5"/>
+<rect x="212.0" y="139" width="125.0" height="18" fill="#00796f"/>
+<text x="206.0" y="154" font-size="15" font-weight="400" text-anchor="end">−0,1427</text>
+<rect x="250.958" y="177" width="86.042" height="18" fill="#00796f"/>
+<text x="244.958" y="192" font-size="15" font-weight="400" text-anchor="end">−0,0982</text>
+<rect x="294.762" y="215" width="42.238" height="18" fill="#00796f"/>
+<text x="288.762" y="230" font-size="15" font-weight="400" text-anchor="end">−0,0482</text>
+<rect x="297.821" y="253" width="39.179" height="18" fill="#00796f"/>
+<text x="291.821" y="268" font-size="15" font-weight="400" text-anchor="end">−0,0447</text>
+<rect x="304.875" y="291" width="32.125" height="18" fill="#00796f"/>
+<text x="298.875" y="306" font-size="15" font-weight="400" text-anchor="end">−0,0367</text>
+<rect x="310.254" y="329" width="26.746" height="18" fill="#00796f"/>
+<text x="304.254" y="344" font-size="15" font-weight="400" text-anchor="end">−0,0305</text>
+<rect x="313.1" y="367" width="23.9" height="18" fill="#00796f"/>
+<text x="307.1" y="382" font-size="15" font-weight="400" text-anchor="end">−0,0273</text>
+<rect x="323.084" y="405" width="13.916" height="18" fill="#00796f"/>
+<text x="317.084" y="420" font-size="15" font-weight="400" text-anchor="end">−0,0159</text>
+<rect x="334.563" y="443" width="2.437" height="18" fill="#00796f"/>
+<text x="328.563" y="458" font-size="15" font-weight="400" text-anchor="end">−0,0028</text>
+<rect x="334.826" y="481" width="2.174" height="18" fill="#00796f"/>
+<text x="328.826" y="496" font-size="15" font-weight="400" text-anchor="end">−0,0025</text>
+<rect x="337" y="519" width="33.706" height="18" fill="#b34722"/>
+<text x="376.706" y="534" font-size="15" font-weight="400" text-anchor="start">+0,0385</text>
+<text x="337" y="590" font-size="16" font-weight="700" text-anchor="middle">Mediana −0,0305</text>
+<text x="797" y="114" font-size="17" font-weight="700" text-anchor="middle">Média do treino</text>
+<path d="M797 123 V557" stroke="#628098" stroke-width="1.5"/>
+<rect x="779.919" y="139" width="17.081" height="18" fill="#00796f"/>
+<text x="773.919" y="154" font-size="15" font-weight="400" text-anchor="end">−0,0195</text>
+<rect x="699.085" y="177" width="97.915" height="18" fill="#00796f"/>
+<text x="693.085" y="192" font-size="15" font-weight="400" text-anchor="end">−0,1118</text>
+<rect x="791.844" y="215" width="5.156" height="18" fill="#00796f"/>
+<text x="785.844" y="230" font-size="15" font-weight="400" text-anchor="end">−0,0059</text>
+<rect x="797" y="253" width="50.277" height="18" fill="#b34722"/>
+<text x="853.277" y="268" font-size="15" font-weight="400" text-anchor="start">+0,0574</text>
+<rect x="779.517" y="291" width="17.483" height="18" fill="#00796f"/>
+<text x="773.517" y="306" font-size="15" font-weight="400" text-anchor="end">−0,0200</text>
+<rect x="797" y="329" width="113.416" height="18" fill="#b34722"/>
+<text x="916.4159999999999" y="344" font-size="15" font-weight="400" text-anchor="start">+0,1295</text>
+<rect x="771.796" y="367" width="25.204" height="18" fill="#00796f"/>
+<text x="765.796" y="382" font-size="15" font-weight="400" text-anchor="end">−0,0288</text>
+<rect x="764.188" y="405" width="32.812" height="18" fill="#00796f"/>
+<text x="758.188" y="420" font-size="15" font-weight="400" text-anchor="end">−0,0375</text>
+<rect x="797" y="443" width="17.914" height="18" fill="#b34722"/>
+<text x="820.914" y="458" font-size="15" font-weight="400" text-anchor="start">+0,0205</text>
+<rect x="797" y="481" width="8.68" height="18" fill="#b34722"/>
+<text x="811.68" y="496" font-size="15" font-weight="400" text-anchor="start">+0,0099</text>
+<rect x="797" y="519" width="5.563" height="18" fill="#b34722"/>
+<text x="808.563" y="534" font-size="15" font-weight="400" text-anchor="start">+0,0064</text>
+<text x="797" y="590" font-size="16" font-weight="700" text-anchor="middle">Mediana −0,0059</text>
+<text x="25" y="624" font-size="14" font-weight="400" text-anchor="start">Pantanal 2020  ·  11 de 16 eventos com pelo menos 24 concentrações definidas  ·  Mesmo peso por incêndio</text>
+</g></svg>

@@ -68,14 +68,16 @@ A single observation has no temporal transitions.
 The [12-event pilot](RESULTADOS_PILOTO.md) found 158 comparable directions
 in 163 P2 intervals. Only three fires supported the temporal block comparison.
 The mean improvement changed sign when one fire was left out.
-The [proposed confirmation](PROTOCOLO_VALIDACAO_E5.md) excludes all 20
-events seen during development and the pilot. The [16 selected events](amostra_confirmacao_e5.json) are fixed in four
-batches. Run `python -m scripts.confirmar_e5 --diagnostico` to check
-the list offline and reproduce it when the original catalogue is available.
-No new acquisition was started during preparation.
+The [internal confirmation](RESULTADOS_E5.md) covered 16 new fires.
+Eleven had enough valid observations. Adding centroid motion and shape
+change reduced error in 10 of 11 relative to event metrics plus P2 area
+share. The median change in mean absolute error was −0.03054. Compared
+with the training mean, the extended model improved in 6 of 11 and
+the average errors were nearly identical. [Event table](confirmacao/eventos_e5.csv)
+and [figure](confirmacao/comparacao_e5.svg).
 
-The indicators describe observed burned-area geometry. External sensor
-validation and independent confirmation are pending. Review the full
+The indicators describe contemporaneous geometry. Forecasting and
+external sensor validation remain outside the scope of this test. Review the full
 operating instructions, scientific decisions and validation protocol.
 [Portuguese README](../README.md) · [Methodology](METODOLOGIA.md) ·
 [Operational guide](REFERENCIA_OPERACIONAL.md) · [Validation protocol](PROTOCOLO_VALIDACAO_E5.md)

@@ -4,7 +4,7 @@ Este documento registra as decisões acordadas da pesquisa, independentemente da
 
 ## Estado operacional (21/12/2026)
 
-O [checklist técnico](HOMOLOGACAO_TECNICA.md) reúne a evidência atual. O [piloto](CATALOGO_E_PILOTO.md) preserva uma amostra separada.
+O [checklist técnico](HOMOLOGACAO_TECNICA.md) reúne a evidência atual. O [piloto](CATALOGO_E_PILOTO.md) e a [confirmação interna](RESULTADOS_E5.md) usam amostras separadas.
 
 Fluxo atual: `--patches` → P1 conectado/P2 retrospectivo em
 `patches-retro-1` → derivados `indicadores-retro-3` → Atlas.
@@ -151,11 +151,11 @@ Avaliar inicialmente o conjunto de indicadores originais TR/IGT documentados nas
 
 **Resultados admissíveis:** a metodologia pode revelar-se pouco útil ou inadequada para áreas queimadas; pode ser parcialmente aplicável; ou pode permitir consolidar um conjunto de indicadores, requisitos de dados, condições de validade e regras de interpretação capaz de sustentar afirmações verificáveis sobre a evolução geométrica observada. Não pressupor resultado positivo, nem confundir caracterização geométrica com inferência sobre dinâmica física do fogo (D-009).
 
-**Pendência.** Confirmar em eventos inéditos as limitações observadas em E4 e justificar qualquer seleção final de indicadores.
+**Evidência de E5.** A [comparação por blocos](RESULTADOS_E5.md) sustenta o uso complementar de movimento e forma para reconstrução. A comparação com a média de treino limita a recomendação. Manter a medida direta da concentração.
 
 ## D-011 — Critérios de avaliação científica dos indicadores
 
-**Estado:** cinco critérios operacionalizados em E4. Confirmação em novos eventos pendente.
+**Estado:** cinco critérios operacionalizados em E4. Confirmação interna da comparação principal concluída em E5.
 
 Avaliar os indicadores TR/IGT segundo:
 1. Interpretabilidade: significado geométrico claro, unidades e limites de interpretação.
@@ -166,7 +166,7 @@ Avaliar os indicadores TR/IGT segundo:
 
 **Justificativa:** a seleção final deve decorrer da avaliação científica, não da aparência dos gráficos nem da expectativa de resultado positivo (D-010). Registrar resultados negativos, limitações e situações de aplicabilidade parcial.
 
-**Pendência.** Definir as evidências mínimas da avaliação confirmatória antes de acessar os desfechos. Usar os [procedimentos de E4](AVALIACAO_TR_IGT_E4.md) apenas dentro do escopo exploratório já verificado.
+**Critério registrado em E5.** O [protocolo](PROTOCOLO_VALIDACAO_E5.md) fixou a mediana das diferenças de EAM e a estabilidade do sinal ao retirar cada evento. O [resultado](RESULTADOS_E5.md) se aplica à comparação especificada. As análises auxiliares de sensibilidade permanecem exploratórias.
 
 ## D-012 — Segmentação temporal de referência pelo P1 e BIC
 
@@ -202,7 +202,7 @@ Não adotar limiar fixo arbitrário nem usar a resolução nominal de 500 m como
 
 ## D-015 — Avaliação por geometrias sintéticas e eventos reais
 
-**Estado:** testes sintéticos e exploração em oito casos concluídos. Confirmação fora do conjunto de desenvolvimento pendente.
+**Estado:** testes sintéticos e exploração em oito casos concluídos. Comparação confirmatória realizada em séries longas fora do desenvolvimento e do piloto.
 
 Combinar duas frentes complementares para avaliar os cinco critérios da D-011:
 
@@ -217,7 +217,7 @@ Os casos sintéticos devem respeitar, quando pertinentes, a natureza acumulativa
 
 ## D-016 — Validação em eventos distintos após estabilização do pipeline
 
-**Estado:** 12 candidatos do [piloto operacional](CATALOGO_E_PILOTO.md) selecionados em três rodadas. [Piloto concluído](RESULTADOS_PILOTO.md) com 12 aquisições verificadas na origem. A comparação por blocos pôde ser realizada em três eventos. Confirmação em amostra independente pendente.
+**Estado:** 12 candidatos do [piloto operacional](CATALOGO_E_PILOTO.md) selecionados em três rodadas. [Piloto concluído](RESULTADOS_PILOTO.md) com 12 aquisições verificadas na origem. A comparação por blocos pôde ser realizada em três eventos. [Confirmação interna](RESULTADOS_E5.md) concluída em 16 outros IDs. Onze tinham cobertura para a comparação e dez melhoraram frente à referência primária.
 
 Selecionar eventos GlobFire com diferentes dimensões, durações, formas, fragmentação e frequência de fusões. Distinguir casos de desenvolvimento (diagnóstico, calibração e aperfeiçoamento) de casos de validação (aplicação da metodologia consolidada, sem ajuste oportunista aos resultados). Documentar critérios de seleção antes da avaliação confirmatória. Os eventos 24340828 e 24194371 já utilizados para desenvolvimento não devem ser tratados como validação independente.
 
@@ -225,7 +225,7 @@ Selecionar eventos GlobFire com diferentes dimensões, durações, formas, fragm
 
 Inicialmente, a avaliação pode ser interna ao GlobFire, explicitando as limitações do MODIS e dos perímetros derivados. A validação externa com outros sensores permanece como etapa posterior, sem afirmar precisão física ou validade universal.
 
-**Pendências:** definir tamanho e composição da amostra, critérios de inclusão, protocolo confirmatório, tratamento de falhas e dados ausentes, e requisitos operacionais para ampliação progressiva.
+**Registro de E5.** A [amostra](amostra_confirmacao_e5.json) e os [critérios](PROTOCOLO_VALIDACAO_E5.md) ficaram fixos. Os cinco casos sem 24 concentrações permaneceram na cobertura. Outras perguntas exigem estudos próprios.
 
 ## Próximas decisões
 
@@ -234,4 +234,4 @@ Discutir individualmente, sem antecipar consenso:
 - Critérios quantitativos de aceitação dos reparos em novos dados (D-014).
 - Detalhamento quantitativo do protocolo de avaliação D-011/D-015.
 - Reavaliação independente da estabilidade de D-012 antes de propor fases oficiais.
-- Protocolo de seleção e validação de eventos D-016, após estabilização do pipeline.
+- Extensão de D-016 a novos anos, biomas e sensores sob protocolos próprios.

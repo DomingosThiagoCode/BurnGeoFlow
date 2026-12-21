@@ -4,9 +4,9 @@
 
 [English quick start](docs/QUICKSTART_EN.md) · [Homologação técnica](docs/HOMOLOGACAO_TECNICA.md) · [Piloto com novos eventos](docs/CATALOGO_E_PILOTO.md)
 
-**21/12/2026 · 12/12 itens técnicos verificados offline.** Oito eventos de desenvolvimento passaram nos testes aplicáveis. A homologação do catálogo com o Earth Engine foi concluída. O [piloto com 12 novos incêndios](docs/RESULTADOS_PILOTO.md) foi concluído nas três rodadas. A comparação das direções foi possível em 158 de 163 pares P2. Apenas três eventos permitiram comparar os modelos por blocos, com resultados diferentes entre eles. O [protocolo de confirmação](docs/PROTOCOLO_VALIDACAO_E5.md) separa os casos já observados de uma futura amostra.
+**21/12/2026 · [12/12 itens técnicos verificados](docs/HOMOLOGACAO_TECNICA.md).** O estudo separou oito incêndios de desenvolvimento, [12 do piloto](docs/RESULTADOS_PILOTO.md) e [16 da confirmação interna](docs/RESULTADOS_E5.md). Em dez dos onze casos comparáveis, movimento e forma melhoraram a reconstrução da concentração direcional frente a P1 com representatividade de P2. Frente à média do histórico de cada evento, o erro médio ficou praticamente igual. A análise é retrospectiva e descreve geometria observada.
 
-O [guia da confirmação interna](docs/PROTOCOLO_VALIDACAO_E5.md#como-preparar-e-executar-a-confirmação) inclui diagnóstico offline, congelamento anterior à aquisição e processamento em quatro lotes. Os [16 IDs](docs/amostra_confirmacao_e5.json) já estão definidos. O primeiro lote foi iniciado. Em caso de bloqueio de escrita no Windows depois da aquisição, veja a [retomada fora da pasta sincronizada](docs/RETOMADA_E5_LOCAL.md).
+[Resultados por incêndio](docs/confirmacao/eventos_e5.csv) · [Comparação gráfica](docs/confirmacao/comparacao_e5.svg) · [Protocolo congelado](docs/PROTOCOLO_VALIDACAO_E5.md) · [Retomada no Windows](docs/RETOMADA_E5_LOCAL.md)
 
 Para conferir as três rodadas salvas, use o [consolidador offline](docs/RESULTADOS_PILOTO.md#conferência-de-relatórios-recebidos). O atalho `HOMOLOGAR_GEE.cmd` serve para iniciar o piloto em uma nova instalação e pode usar a quota do projeto. Veja [limites e retomada](docs/CATALOGO_E_PILOTO.md#rodada-assistida-em-21122026).
 
@@ -252,7 +252,7 @@ O visualizador anterior `visualizador.py` (Streamlit) permanece disponível para
 
 - [Decisões científicas D-001 a D-016](docs/METODOLOGIA.md)
 - [Roteiro de pesquisa e dependências](docs/ROTEIRO.md)
-- [Protocolo proposto para validação em novos eventos](docs/PROTOCOLO_VALIDACAO_E5.md)
+- [Protocolo registrado da confirmação interna](docs/PROTOCOLO_VALIDACAO_E5.md)
 - [Estado operacional, merges e pendências](docs/ESTADO_EXECUCAO.md)
 - [Landing e proveniência dos 57 quadros](docs/LANDING_SCROLLYTELLING.md)
 - [Reprocessamento v2 com checkpoints](docs/PLANO_REPROCESSAMENTO_V2.md)
