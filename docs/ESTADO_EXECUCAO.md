@@ -1,5 +1,9 @@
 # Estado de execução
 
+## 20/12/2026 · catálogo e piloto
+
+#69 integrada em 38dac53f014a, #47 encerrada. #31 e #48 têm [evidências de recorte, cache e seleção](CATALOGO_E_PILOTO.md). Faltam consultas autenticadas de UF, Brasil e AOI e dados diários dos novos IDs. Não usar os oito casos como validação independente. #46 e #4 continuam em andamento.
+
 ## 20/12/2026 · cadeia completa e avaliação E4
 
 A #68 está na main em 2f71820a545b. #2, #34, #44, #45 e #50 foram encerradas. [Cadeia completa e RSS](HOMOLOGACAO_RETOMADA.md) verificados nos oito casos. [E4](AVALIACAO_TR_IGT_E4.md) avaliou 268 pares direcionais e quatro séries com blocos suficientes. Continuação em #31 (catálogo), #46 (fonte original e segmentação), #48 (novos eventos) e #4 (distribuição). A manutenção das issues concluídas é um item administrativo distinto de validar a metodologia em dados independentes.

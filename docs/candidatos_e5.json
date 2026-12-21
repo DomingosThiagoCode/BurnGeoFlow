@@ -1,0 +1,124 @@
+{
+  "versao": "pantanal-2020-piloto-1",
+  "base": "JRC/GWIS/GlobFire/v2/DailyPerimeters",
+  "aoi": "b43181807cd87f68419b3334dff09258b4d417b78d467a4ea3666b1d751cdcf8",
+  "consulta_utc": "2026-12-20T16:27:22.663224+00:00",
+  "eventos_sha256": "06e625762ee23f8960c3094d3141da0f2afffa63daef5fdf4337a16b60bc6ac4",
+  "n_catalogo": 2468,
+  "vetados": [
+    24194371,
+    24194951,
+    24340828,
+    24478568,
+    24612885,
+    24613294,
+    24777162,
+    24777166
+  ],
+  "elegiveis": {
+    "1": 1548,
+    "2-7": 709,
+    "8-30": 194,
+    "31+": 9
+  },
+  "candidatos": [
+    {
+      "rodada": 1,
+      "estrato": "1",
+      "id": 23964116,
+      "ano": 2020,
+      "datas_aoi": 1,
+      "registros_aoi": 1
+    },
+    {
+      "rodada": 1,
+      "estrato": "2-7",
+      "id": 24477718,
+      "ano": 2020,
+      "datas_aoi": 3,
+      "registros_aoi": 3
+    },
+    {
+      "rodada": 1,
+      "estrato": "8-30",
+      "id": 24477569,
+      "ano": 2020,
+      "datas_aoi": 12,
+      "registros_aoi": 67
+    },
+    {
+      "rodada": 1,
+      "estrato": "31+",
+      "id": 23963872,
+      "ano": 2020,
+      "datas_aoi": 35,
+      "registros_aoi": 215
+    },
+    {
+      "rodada": 2,
+      "estrato": "1",
+      "id": 24341960,
+      "ano": 2020,
+      "datas_aoi": 1,
+      "registros_aoi": 1
+    },
+    {
+      "rodada": 2,
+      "estrato": "2-7",
+      "id": 23872332,
+      "ano": 2020,
+      "datas_aoi": 2,
+      "registros_aoi": 2
+    },
+    {
+      "rodada": 2,
+      "estrato": "8-30",
+      "id": 24341273,
+      "ano": 2020,
+      "datas_aoi": 21,
+      "registros_aoi": 148
+    },
+    {
+      "rodada": 2,
+      "estrato": "31+",
+      "id": 24477909,
+      "ano": 2020,
+      "datas_aoi": 38,
+      "registros_aoi": 585
+    },
+    {
+      "rodada": 3,
+      "estrato": "1",
+      "id": 24478264,
+      "ano": 2020,
+      "datas_aoi": 1,
+      "registros_aoi": 1
+    },
+    {
+      "rodada": 3,
+      "estrato": "2-7",
+      "id": 23963822,
+      "ano": 2020,
+      "datas_aoi": 7,
+      "registros_aoi": 21
+    },
+    {
+      "rodada": 3,
+      "estrato": "8-30",
+      "id": 24478472,
+      "ano": 2020,
+      "datas_aoi": 14,
+      "registros_aoi": 34
+    },
+    {
+      "rodada": 3,
+      "estrato": "31+",
+      "id": 24106573,
+      "ano": 2020,
+      "datas_aoi": 40,
+      "registros_aoi": 169
+    }
+  ],
+  "execucoes_iniciadas": 0,
+  "validacao_confirmatoria": false
+}
