@@ -51,11 +51,11 @@ Polígonos que compartilham uma borda ou um vértice pertencem ao mesmo patch. P
 
 **Consequências:** agrupar os polígonos sem adicionar área artificial, sem buffer para unir componentes separados e sem alterar os dados brutos. Um patch lógico pode ser representado por MultiPolygon quando seus interiores são separados e suas fronteiras se tocam em pontos. Recalcular contagem, áreas, ranking, métricas, linhagens e P2 retrospectivo (D-001) sobre o P1 resultante. Verificar a compatibilidade dos indicadores TR/IGT com essa representação. Preservar o cenário sem agrupamento pontual para comparação de sensibilidade, quando viável.
 
-**Validação pendente:** casos sintéticos de toque pontual, borda compartilhada, cadeias de contatos e separação; casos reais 24194371 e 24340828. Tolerâncias de precisão, reparos e sobreposições reais permanecem em discussão (issue #44). Não confundir agrupamento por contato com correção de sobreposições.
+**Validação técnica realizada:** casos sintéticos de toque pontual, borda compartilhada, cadeias de contatos e separação; casos reais 24194371 e 24340828. O caso de sobreposição #44 foi diagnosticado e resolvido. O estudo de sensibilidade continua independente da correção. Não confundir agrupamento por contato com correção de sobreposições.
 
 ## D-003 — Ausência de continuidade espacial no rastreamento retrospectivo
 
-**Estado:** Decisão aprovada; implementada e testada, incluindo 24194371 (128 datas P1, 125 P2). Homologação autenticada permanece pendente.
+**Estado:** Decisão aprovada; implementada e testada, incluindo 24194371 (128 datas P1, 125 P2). Aquisições do operador conferidas pela reprodução das páginas gravadas (#68).
 
 Não criar saltos espaciais por proximidade para prolongar artificialmente o P2. Quando o componente rastreado não possuir ancestral espacial na observação anterior, após verificar a consistência geométrica e temporal dos dados, encerrar o rastreamento retrospectivo. O P2 começa na primeira data da linhagem reconstruída e pode ter menos observações que P1.
 
@@ -111,7 +111,7 @@ Para selecionar um ancestral do P2, exigir área de interseção positiva entre 
 
 **Justificativa:** distinguir a conectividade espacial intradata (D-002), que inclui contatos pontuais, da continuidade temporal de uma região queimada acumulada, para a qual se espera a preservação de área anteriormente queimada. Investigar inconsistências topológicas ou numéricas antes de interpretar ausência de sobreposição como surgimento de um novo componente. Na ausência de ancestral elegível após diagnóstico, aplicar D-003, sem fallback por distância.
 
-**Validação pendente:** casos de interseção positiva, contato pontual, contato por borda, ausência de contato e pequenas interseções sujeitas à precisão geométrica. Tolerâncias numéricas ainda devem ser justificadas; não confundir área positiva com comprovação de causalidade física.
+**Testes e auditoria:** casos de interseção positiva, contato pontual, contato por borda, ausência de contato e pequenas interseções sujeitas à precisão geométrica. Tolerâncias numéricas ainda devem ser justificadas; não confundir área positiva com comprovação de causalidade física.
 
 ## D-008 — Preservação da geometria científica e simplificação visual
 
@@ -125,7 +125,7 @@ Para selecionar um ancestral do P2, exigir área de interseção positiva entre 
 
 **Justificativa:** a geometria é o próprio objeto da análise. O ganho de velocidade não justifica alterações geométricas não avaliadas. A representação cartográfica pode ser mais leve sem comprometer a referência científica, desde que não induza interpretações erradas.
 
-**Pendências:** tolerâncias numéricas, critérios quantitativos de reparo e investigação do issue #44 continuam em aberto; não aumentar tolerâncias indiscriminadamente para ocultar inconsistências. Validar a separação entre os produtos científicos e visuais.
+**Pendências:** revisar efeitos de reparos nos novos casos da amostra independente; não aumentar tolerâncias indiscriminadamente para ocultar inconsistências. Validar a separação entre os produtos científicos e visuais.
 
 ## D-009 — Objeto de estudo: evolução geométrica da área queimada acumulada
 
@@ -141,7 +141,7 @@ Deslocamentos de centroides e extremos representam mudanças de posição de ele
 
 ## D-010 — Avaliação exploratória da aplicabilidade dos indicadores TR/IGT
 
-**Estado:** decisão conceitual aprovada; avaliação científica pendente.
+**Estado:** decisão conceitual aprovada. [Avaliação exploratória executada](AVALIACAO_TR_IGT_E4.md) em oito eventos. Generalização pendente.
 
 Avaliar inicialmente o conjunto de indicadores originais TR/IGT documentados nas respectivas metodologias, sem seleção prévia baseada apenas em intuição. Verificar definições, hipóteses, unidades e compatibilidade com a geometria do P2; registrar indicadores inaplicáveis ou indefinidos em vez de inventar resultados. Aplicar a eventos com características distintas e investigar utilidade, redundância, sensibilidade e limitações.
 
@@ -153,7 +153,7 @@ Avaliar inicialmente o conjunto de indicadores originais TR/IGT documentados nas
 
 ## D-011 — Critérios de avaliação científica dos indicadores
 
-**Estado:** cinco critérios conceituais aprovados; operacionalização e validação pendentes.
+**Estado:** cinco critérios operacionalizados em E4. Confirmação em novos eventos pendente.
 
 Avaliar os indicadores TR/IGT segundo:
 1. Interpretabilidade: significado geométrico claro, unidades e limites de interpretação.
@@ -168,13 +168,13 @@ Avaliar os indicadores TR/IGT segundo:
 
 ## D-012 — Segmentação temporal de referência pelo P1 e BIC
 
-**Estado:** Decisão aprovada; comparação BIC exploratória implementada em módulo separado. Escolha da família, dependência temporal e restrições ainda não homologadas.
+**Estado:** Decisão aprovada; comparação BIC exploratória implementada em módulo separado. [Dependência temporal, critérios e sensibilidade](CONFRONTO_IGT_E_BIC.md) avaliados. Os resultados não sustentam promover uma segmentação única.
 
 Utilizar inicialmente a série temporal da área queimada acumulada total do P1 para construir modelos candidatos de segmentação temporal. Selecionar entre modelos comparáveis pelo menor BIC (k ln(n) − 2 ln(verossimilhança máxima)), equilibrando ajuste e complexidade. Investigar posteriormente o comportamento dos indicadores TR/IGT do P2 nas fases identificadas, evitando usar esses mesmos indicadores para definir as fases de referência e depois alegar capacidade de distingui-las.
 
 **Justificativa:** o P1 caracteriza o evento completo; a segmentação constitui referência construída sem utilizar diretamente os indicadores TR/IGT, não uma validação externa ou independência estatística garantida. O BIC seleciona modelos candidatos, não identifica causas físicas nem garante a existência de múltiplas fases.
 
-**Pendências:** especificar família de modelos, verossimilhança, tratamento de datas irregulares e autocorrelação, contagem de parâmetros incluindo pontos de mudança quando aplicável, duração mínima dos segmentos e comparação com modelo sem mudanças. Verificar sensibilidade e não forçar segmentação quando os dados não a sustentarem. Interpretar fases como padrões da evolução observada da área queimada, não fases físicas da combustão.
+**Regra exploratória:** comparar modelos lineares contínuos e com interceptos independentes contra a tendência sem quebras nos mesmos dias. Usar a grade de duração e correlação descrita no confronto. Não fixar fases quando as datas forem sensíveis ou quando faltar cobertura. Interpretar fases como padrões da evolução observada da área queimada, não fases físicas da combustão.
 
 ## D-013 — Tolerância numérica não equivale a tolerância espacial
 
@@ -231,5 +231,5 @@ Discutir individualmente, sem antecipar consenso:
 - Calibração das tolerâncias e sensibilidade a quase empates (D-013).
 - Investigação do issue #44 e critérios quantitativos de aceitação dos reparos (D-014).
 - Detalhamento quantitativo do protocolo de avaliação D-011/D-015.
-- Especificação estatística da segmentação D-012.
+- Reavaliação independente da estabilidade de D-012 antes de propor fases oficiais.
 - Protocolo de seleção e validação de eventos D-016, após estabilização do pipeline.

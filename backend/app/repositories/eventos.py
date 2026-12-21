@@ -357,7 +357,13 @@ class RepositorioEventos:
             doc, erro = self._indicadores(arquivos, incendio)
             n_revisao = sum(bool(r.get("requer_revisao")) for r in meta.get("reparos_origem", []))
             n_proj = sum(r.get("diferenca_reparo_m2",0)>1 for r in doc["metricas_patch"]) if doc else 0
-            nota = (f" {n_revisao} reparos na origem e {n_proj} em LAEA superaram o limiar de revisão de 1 m²; resultados exploratórios." if n_revisao or n_proj else "")
+            n_reparos = sum(bool(r.get("reparo_projecao")) for r in doc["metricas_patch"]) if doc else 0
+            nota = (f" {n_revisao} reparos na origem e {n_proj} em LAEA superaram o limiar de revisão de 1 m²." if n_revisao or n_proj else "")
+            if n_reparos:
+                nota += (f" Houve {n_reparos} reparos após reprojeção. Mesmo com área estável, "
+                         "perímetro, forma e direções podem ser sensíveis ao reparo.")
+            if meta.get("linhagem_ambigua"):
+                nota += " P2 com empate integral. Consulte os candidatos no manifesto."
             return {
                 "id_incendio": incendio, "datas": datas,
                 "periodo_inicio": datas[0], "periodo_fim": datas[-1],

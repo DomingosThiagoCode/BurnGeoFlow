@@ -29,6 +29,20 @@ def publicar(base, id_, grupos):
 
 
 class TestAtlasPatches(unittest.TestCase):
+    def test_reparo_com_area_estavel_tambem_exige_revisao(self):
+        with TemporaryDirectory() as tmp:
+            base=Path(tmp)
+            pasta=publicar(base,118,[[box(-56,-17,-55.99,-16.99)]])
+            arq=pasta/VERSAO/"indicadores.json"
+            doc=json.loads(arq.read_bytes())
+            doc["metricas_patch"][0].update(reparo_projecao=True,diferenca_reparo_m2=0.0)
+            arq.write_text(json.dumps(doc),encoding="utf8")
+            with TestClient(criar_app(dados_dir=base)) as client:
+                r=client.get("/api/events/118/overview")
+                self.assertEqual(r.status_code,200,r.text)
+                self.assertEqual(r.json()["status_cientifico"],"indicadores_calculados_revisao")
+                self.assertIn("Mesmo com área estável",r.json()["observacao"])
+
     def test_diagnostico_atual_sem_ler_ou_recalcular_legado(self):
         with TemporaryDirectory() as tmp:
             base=Path(tmp)

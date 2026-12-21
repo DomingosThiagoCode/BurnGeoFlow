@@ -84,8 +84,7 @@ As tolerâncias operacionais de coincidência de pontos e a concentração míni
 de 1% para exibir um azimute de ganho no legado precisam de justificativa e
 análise de sensibilidade antes da adoção em v2. A referência de IGT tem autoria
 distinta da publicação de TR de 2025. Os anais identificam a publicação de 2022
-nas pp. 299–304. A confrontação integral de sua Seção 2 e Figura 3 com as
-extensões do código segue pendente.
+nas pp. 299–304. A [confrontação da Seção 2 e Figura 3](CONFRONTO_IGT_E_BIC.md) documenta a ambiguidade textual, as convenções e os testes de direção.
 [Barbosa e Raquel A. A. C. Oliveira, 2022](https://urlib.net/ibi/8JMKD3MGPDW34P/487MBQ5).
 
 ### Segmentação temporal de referência (D-012)

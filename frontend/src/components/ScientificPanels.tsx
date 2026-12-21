@@ -344,6 +344,12 @@ export function ScientificPanels({ aba, serie, transicoes, dia, selecionarData, 
     };
     const transicoesPeriodo=transicoes.filter(periodo);
     const segmentosPeriodo=segmentos.filter(periodo);
+    const atual=transicoesPeriodo.find(r=>r.data_atual===dia);
+    const intervaloP2=atual && numero(atual,"p2_incremento_geometrico_km2")!==null;
+    const direcaoAtual=(campo:string)=>{
+      const valor=atual ? numero(atual,campo) : null;
+      return valor===null ? "indefinido" : formatarNumero(valor,2)+"°";
+    };
     const tr=transicoesPeriodo.map(r=>({
       angulo: numero(r,"tr_azimute_centroide_graus"),
       peso: numero(r,"tr_deslocamento_centroide_km"),
@@ -390,6 +396,17 @@ export function ScientificPanels({ aba, serie, transicoes, dia, selecionarData, 
             transicoesPeriodo.length+" transições observadas no recorte"}
         </span>
       </div>
+      {atual && intervaloP2 && "igt_concentracao_direcional" in atual && <section className="panel" aria-label="Direções do intervalo selecionado">
+        <h3 className="analysis-subtitle">{atual.data_anterior} a {dia}</h3>
+        <p>TR do centroide <strong>{direcaoAtual("tr_azimute_centroide_graus")}</strong>
+          {" · "}IGT ponderado <strong>{direcaoAtual("igt_azimute_ponderado_graus")}</strong>
+          {" · "}Centroide do ganho <strong>{direcaoAtual("igt_azimute_centroide_area_nova_graus")}</strong></p>
+        <p>{numero(atual,"p2_incremento_geometrico_km2")===0
+          ? "Sem ganho geométrico neste intervalo. A direção IGT é indefinida."
+          : <>Concentração das partes no intervalo (0–1) <strong>{formatarNumero(numero(atual,"igt_concentracao_direcional"),3)}</strong>.
+            {" "}Quanto mais próximas do cancelamento, mais sensível é a direção resultante.
+            A rosácea abaixo resume todo o período escolhido.</>}</p>
+      </section>}
       <div className="rose-grid">
         <RosaDirecional key={"tr:"+inicioFiltro+":"+fimFiltro}
           titulo="TR · Centroide" dados={tr} unidade="km" ponto="centroide"
