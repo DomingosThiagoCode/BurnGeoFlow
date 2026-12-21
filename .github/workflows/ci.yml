@@ -139,3 +139,15 @@ jobs:
             artifacts/story/*.png
           retention-days: 14
           if-no-files-found: ignore
+
+  atalho-windows:
+    if: github.event_name == 'pull_request'
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verificar instalador compacto e ZIP em ambiente limpo sem GEE
+        run: python scripts/verificar_instalador_windows.py

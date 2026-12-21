@@ -1,6 +1,7 @@
-"""BurnGeoFlow 7.1: orquestrador do processamento local.
+"""BurnGeoFlow processa perímetros acumulados locais ou adquiridos pelo GEE.
 
-A aquisição automática pelo GEE será integrada na Etapa 7.2.
+Use --patches para P1 conectado, P2 retrospectivo e indicadores do Atlas.
+Sem --patches, executa o fluxo histórico.
 """
 from __future__ import annotations
 

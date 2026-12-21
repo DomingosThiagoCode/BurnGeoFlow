@@ -39,12 +39,20 @@ reinstall Python requirements and rebuild the frontend.
 
 ## Local inputs and Earth Engine
 
-Inspect an event in the processing panel before starting a job. When valid
-local P1/P2 inputs are available for the reference event, select **Local**
-or run `python executar_pipeline.py --id 24340828 --origem local`. Inspect
-and preserve legacy outputs before recalculating if you need them for
-comparison. Run `python executar_pipeline.py --help` for configurable
-input and output paths.
+Use **Processamento** in the atlas or the current `--patches` command.
+The first command reads a local accumulated P1 file. The second reads
+an existing raw cache for the event. Both work offline.
+
+```sh
+python executar_pipeline.py --patches --id 24340828 --origem local --p1 path/to/P1_componentes_24340828.geojson
+python executar_pipeline.py --patches --id 24340828 --origem brutos
+```
+
+Each successful run creates a new ZIP under `execucoes/ID/patches/KEY`.
+The ZIP contains P1, P2, the series, provenance and retrospective indicators.
+If the analysis stops after geometry export, check the error before using
+the ZIP. Resume with the same input to reuse compatible checkpoints.
+Running without `--patches` invokes the historical workflow.
 
 For a new event that requires remote acquisition, copy `.env.example` to
 `.env`, set `EE_PROJECT_ID` to your Earth Engine-enabled Google Cloud
@@ -54,10 +62,11 @@ before retrying an interrupted job.
 
 ## Scientific scope
 
-The default pipeline still uses legacy P1 and progressive P2. Connected
-P1 and retrospective P2 are available as versioned experimental products.
+The atlas uses connected P1 and reconstructs P2 backwards from the largest
+final component through positive area overlap. P2 may start later than P1.
+A single observation has no temporal transitions.
 The indicators describe observed burned-area geometry. External sensor
 validation and independent confirmation are pending. Review the full
 operating instructions, scientific decisions and validation protocol.
 [Portuguese README](../README.md) · [Methodology](METODOLOGIA.md) ·
-[Operational guide](REFERENCIA_OPERACIONAL.md) · [Draft validation protocol](PROTOCOLO_VALIDACAO_E5.md)
+[Operational guide](REFERENCIA_OPERACIONAL.md) · [Validation protocol](PROTOCOLO_VALIDACAO_E5.md)

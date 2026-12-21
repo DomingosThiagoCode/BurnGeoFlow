@@ -67,7 +67,7 @@ def baixar():
                 alvo = saida / (z.stem + "_" + z.parent.name + ".zip")
             copy2(z, alvo)
             print("Arquivo pronto:", alvo)
-            if sys.platform == "win32":
+            if sys.platform == "win32" and os.environ.get("BURNGEOFLOW_SEM_EXPLORER") != "1":
                 os.startfile(str(saida))
         else:
             print(
