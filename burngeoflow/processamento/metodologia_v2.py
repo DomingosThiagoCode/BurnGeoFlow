@@ -46,12 +46,10 @@ def _salvar_json(path: Path, obj: dict) -> None:
 
 
 def _carregar(p1_path: Path) -> tuple[int, dict[str, list], dict]:
-    colecao = json.loads(p1_path.read_text(encoding="utf-8"))
-    if colecao.get("type") != "FeatureCollection":
-        raise ErroMetodologia("P1 de origem não é FeatureCollection.")
+    from burngeoflow.processamento.leitura import feicoes
     grupos = defaultdict(list)
     ids = set()
-    for i, feat in enumerate(colecao.get("features", [])):
+    for i, feat in enumerate(feicoes(p1_path)):
         props = feat.get("properties") or {}
         data = props.get("data")
         try:
@@ -213,7 +211,8 @@ def _grafo_temporal(componentes: dict) -> list[dict]:
 
 
 def _retroceder(
-    componentes: dict, desempate_critico: bool = True, *, medir=None, centro=None
+    componentes: dict, desempate_critico: bool = True, *, medir=None, centro=None,
+    desempate_canonico: bool = False
 ) -> tuple[list[dict], list[dict]]:
     datas = sorted(componentes)
     atual = componentes[datas[-1]][0]
@@ -250,6 +249,20 @@ def _retroceder(
                 criterio = "menor_distancia_centroides"
             else:
                 criterio = "empate_integral" if desempate_critico else "menor_rank"
+                if desempate_canonico:
+                    # Apenas igualdade exata nos três escores. A ordem canônica
+                    # independe do rank GEE, da orientação e do ponto inicial.
+                    finais = [c for c in empatados if
+                              c["area_m2"] == primeiro["area_m2"] and
+                              c["distancia_centroides_m"] == primeiro["distancia_centroides_m"]]
+                    for c in finais:
+                        wkb = shapely.to_wkb(shapely.normalize(c["item"]["geometria"]),
+                                             byte_order=1, output_dimension=2)
+                        c["chave_geometria"] = sha256(wkb).hexdigest()
+                    if len({c["chave_geometria"] for c in finais}) != len(finais):
+                        raise ErroMetodologia(f"{dia}: candidatos P1 indistinguíveis, verificar duplicação.")
+                    primeiro = min(finais, key=lambda c: c["chave_geometria"])
+                    criterio = "sha256_wkb_normalizado_v1"
             desempates.append({
                 "data": dia,
                 "data_posterior": data_posterior,
@@ -263,6 +276,8 @@ def _retroceder(
                         "intersecao_m2": candidato["intersecao_m2"],
                         "area_total_m2": candidato["area_m2"],
                         "distancia_centroides_m": candidato["distancia_centroides_m"],
+                        **({"chave_geometria": candidato["chave_geometria"]}
+                           if "chave_geometria" in candidato else {}),
                     }
                     for candidato in empatados
                 ],
@@ -277,7 +292,9 @@ def _retroceder(
                 )
         escolhido = primeiro
         atual = escolhido["item"]
-        selecionados.append((dia, escolhido["rank"], atual, "maior_intersecao_retro"))
+        metodo = ("empate_residual_canonico" if "chave_geometria" in escolhido
+                  else "maior_intersecao_retro")
+        selecionados.append((dia, escolhido["rank"], atual, metodo))
     selecionados.reverse()
     saida = []
     for dia, idx, componente, metodo in selecionados:

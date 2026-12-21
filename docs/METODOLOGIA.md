@@ -22,7 +22,7 @@ As decisões conceituais abaixo não foram alteradas.
 
 ## D-001 — Seleção retrospectiva do P2
 
-**Estado:** Decisão aprovada; implementada em patches-retro-1 e verificada offline nos oito IDs. Homologação GEE e desempate quantitativo pendentes.
+**Estado:** Decisão aprovada; implementada em patches-retro-1 e verificada offline nos oito IDs. Comparação com aquisições GEE gravadas e desempate exato descritos em D-004.
 
 1. Ordenar as datas observadas do P1.
 2. Na última data, escolher o maior componente por área (rank 1 na ordenação do P1).
@@ -65,13 +65,13 @@ Não criar saltos espaciais por proximidade para prolongar artificialmente o P2.
 
 ## D-004 — Desempate entre ancestrais do P2
 
-**Estado:** Decisão aprovada; critérios implementados e testados. Não foram observados empates máximos exatos nos oito IDs; critério residual e tolerância ainda sujeitos a decisão científica.
+**Estado:** Decisão aprovada; critérios implementados e testados. Não foram observados empates máximos exatos nos oito IDs; desempate residual operacional implementado e sinalizado. A sensibilidade a quase empates permanece em D-013.
 
 A seleção retrospectiva usa a maior área de interseção como critério principal (D-001). Em caso de empate entre candidatos elegíveis, priorizar a maior área total do componente anterior. Persistindo o empate, priorizar a menor distância entre os centroides do candidato e do componente posterior rastreado.
 
 **Justificativa:** manter uma regra simples para casos potencialmente raros, sem introduzir uma otimização global ou análise adicional do histórico de crescimento apenas para desempatar.
 
-**Rastreabilidade:** registrar candidatos empatados, áreas de interseção e totais, distâncias e critério aplicado. A tolerância numérica para identificar empates e o critério residual para igualdade em todos os critérios ainda devem ser especificados na implementação e documentados. A regra não autoriza saltos sem continuidade espacial (D-003).
+**Rastreabilidade:** registrar candidatos empatados, áreas de interseção e totais, distâncias e critério aplicado. A igualdade é exata nos valores calculados. Se os três critérios empatarem, a exportação retrospectiva seleciona o menor SHA-256 em ordem lexicográfica do WKB 2D normalizado pelo GEOS em little endian. O manifesto preserva candidatos, chaves, método sha256_wkb_normalizado_v1 e linhagem_ambigua. A convenção assegura repetibilidade para as mesmas coordenadas e ambiente, sem preferência física ou dependência do rank de entrada. Candidatos com chaves idênticas bloqueiam o cálculo para investigação de duplicação. A rotina experimental estrita ainda permite bloquear o empate integral. A regra não autoriza saltos sem continuidade espacial (D-003).
 
 ## D-005 — Separar expansão observada e incorporação por fusão no P2
 
@@ -182,7 +182,7 @@ Utilizar inicialmente a série temporal da área queimada acumulada total do P1 
 
 Distinguir erros numéricos comprovadamente introduzidos por operações computacionais (reprojeção, precisão finita, interseção e união) de separações e diferenças espaciais presentes nos dados de origem. Admitir correção controlada e rastreável dos primeiros, sem conectar polígonos originalmente separados por mera proximidade e sem criar área queimada artificialmente (D-002, D-008).
 
-Não adotar limiar fixo arbitrário nem usar a resolução nominal de 500 m como tolerância topológica. Investigar a magnitude e a origem dos erros em casos sintéticos e reais, comparar geometrias antes e depois das operações e justificar tolerâncias de distância e área separadamente, incluindo o tratamento de empates da D-004. Registrar valores, unidades, método, efeitos sobre conectividade e indicadores, e testes de sensibilidade. Um empate residual deve ser resolvido de forma reprodutível, com critério explícito ainda a especificar.
+Não adotar limiar fixo arbitrário nem usar a resolução nominal de 500 m como tolerância topológica. Investigar a magnitude e a origem dos erros em casos sintéticos e reais, comparar geometrias antes e depois das operações e justificar tolerâncias de distância e área separadamente, incluindo o tratamento de empates da D-004. Registrar valores, unidades, método, efeitos sobre conectividade e indicadores, e testes de sensibilidade. Para o empate exato vale a convenção rastreável da D-004. Nenhuma faixa de quase empate foi introduzida.
 
 **Limite:** discrepâncias cuja origem não possa ser demonstrada devem ser sinalizadas para investigação; tolerâncias não podem mascarar inconsistências reais ou substituir a auditoria do P1 (issue #44).
 
@@ -228,7 +228,7 @@ Inicialmente, a avaliação pode ser interna ao GlobFire, explicitando as limita
 ## Próximas decisões
 
 Discutir individualmente, sem antecipar consenso:
-- Calibração das tolerâncias e especificação do desempate residual (D-013).
+- Calibração das tolerâncias e sensibilidade a quase empates (D-013).
 - Investigação do issue #44 e critérios quantitativos de aceitação dos reparos (D-014).
 - Detalhamento quantitativo do protocolo de avaliação D-011/D-015.
 - Especificação estatística da segmentação D-012.

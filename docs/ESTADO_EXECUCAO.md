@@ -1,5 +1,9 @@
 # Estado de execução
 
+## 20/12/2026 · retomada, proveniência e ancestralidade
+
+#66 e #67 integradas. #50 encerrada com a apresentação separada do atlas. A revisão do núcleo preserva as entradas e distingue checkpoints de uma publicação completa. [Resultados e comandos de reprodução](HOMOLOGACAO_RETOMADA.md) para #2, #34, #44 e #45. Não repetir aquisição dos casos de desenvolvimento. A conferência das respostas do GEE arquivadas não testa uma nova autenticação, os recortes da #31 ou a generalização da #48. Os estados históricos abaixo não representam o backlog atual.
+
 ## 20/12/2026 · verificação matemática (revisão proposta após #65)
 
 A PR #65 foi integrada em `f7bedb06f7c6086a97029a614eb37595021750ae`;

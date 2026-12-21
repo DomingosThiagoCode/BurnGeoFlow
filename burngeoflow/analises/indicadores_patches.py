@@ -25,6 +25,8 @@ from burngeoflow.analises.incrementos import calcular_incremento
 from burngeoflow.analises.tr_igt import (azimute_centroide_incremento, comparar_linhas,
                                             direcoes_reducao)
 from burngeoflow.processamento.medida import area
+from burngeoflow.processamento.leitura import feicoes
+from burngeoflow.analises.retomada import Retomada
 
 VERSAO = "indicadores-retro-3"
 _LOCK = RLock()
@@ -64,7 +66,9 @@ def razoes_tr(linha, segmentos):
     )
 
 
-def calcular(p1, p2, serie):
+def calcular(p1, p2, serie, estado=None):
+    if estado:
+        estado.registrar("leitura_p1")
     patches = carregar_p1(p1)
     evento = patches[0].incendio
     grupos = defaultdict(list)
@@ -78,7 +82,9 @@ def calcular(p1, p2, serie):
         raise ValueError("Calendário P1 divergente da série")
     ranks = {}
     geometrias = {}
-    for f in json.loads(p2.read_text(encoding="utf8"))["features"]:
+    if estado:
+        estado.registrar("leitura_p2", patches=len(patches))
+    for f in feicoes(p2):
         props = f["properties"]
         d, r = props["data"], int(props["rank_global"])
         g = shape(f["geometry"])
@@ -86,22 +92,35 @@ def calcular(p1, p2, serie):
             raise ValueError("P2 não coincide com o componente P1 publicado")
         if int(linhas[d]["rank_p2"]) != r:
             raise ValueError("Rank P2 diverge da série")
-        ranks[d], geometrias[d] = r, g
+        # Evita uma segunda cópia GEOS apenas se as sequências de vértices coincidem.
+        ranks[d], geometrias[d] = r, originais[d,r] if g.equals_exact(originais[d,r],0) else g
     ds = sorted(ranks)
     if not ds or ds != dias[-len(ds):] or ranks[ds[-1]] != 1:
         raise ValueError("Calendário P2 retrospectivo inválido")
     if ds != [d for d in dias if linhas[d]["p2_km2"] not in ("", None)]:
         raise ValueError("Datas P2 divergentes da série")
 
+    if estado:
+        if estado.verificar_fontes:
+            estado.verificar_fontes()
+        estado.registrar("projecao_laea", datas=len(dias))
     projecao, reparados = projetar_patches(patches, permitir_partes_sem_area=True)
     crs = pyproj.CRS.from_proj4(projecao["definicao_laea_proj4"])
     inv = pyproj.Transformer.from_crs(crs, "EPSG:4326", always_xy=True)
     geod = pyproj.Geod(ellps="WGS84")
     indice = {(p.data, p.rank): p for p in patches}
-    pontos, segmentos, indicadores, _, trajetorias, _ = analisar(
-        {d: grupos[d] for d in ds}, geometrias, ranks, projecao,
-        conferir_rastreamento=False,
-    )
+    if estado:
+        estado.registrar("trajetorias", posicoes=len(ds))
+    salvo = estado.obter("trajetorias") if estado else None
+    if salvo is None:
+        pontos, segmentos, indicadores, _, trajetorias, _ = analisar(
+            {d: grupos[d] for d in ds}, geometrias, ranks, projecao,
+            conferir_rastreamento=False,
+        )
+        if estado:
+            estado.salvar("trajetorias", [pontos, segmentos, indicadores, trajetorias])
+    else:
+        pontos, segmentos, indicadores, trajetorias = salvo
     seg_por_data = defaultdict(list)
     for seg in segmentos:
         seg_por_data[seg["data_atual"]].append(seg)
@@ -110,7 +129,7 @@ def calcular(p1, p2, serie):
     transicoes, incrementos, reducoes, metricas_patch, vinculos = [], [], [], [], []
     ant = None
     tr_por_data = {r["data_atual"]: r for r in indicadores}
-    for d in dias:
+    for numero,d in enumerate(dias):
         grupo = sorted(grupos[d], key=lambda p: p.rank)
         row = linhas[d]
         total = float(row["total_km2"])
@@ -141,9 +160,24 @@ def calcular(p1, p2, serie):
                        p2_indice_forma=indice_forma_vetorial(p.area_m2,p.perimetro_m),
                        representatividade_p2_pct=100*float(row["p2_km2"])/total)
         atual = [originais[d,p.rank] for p in grupo]
-        uniao = s.union_all(atual)
         if ant:
             d0, g0, u0 = ant
+            if estado:
+                estado.registrar("intervalo", anterior=d0, data=d, indice=numero, total=len(dias)-1)
+            salvo = estado.obter(d) if estado else None
+            if salvo is not None:
+                t, atualizacoes, links, ganhos, perdas = salvo
+                transicoes.append(t)
+                row.update(atualizacoes)
+                vinculos.extend(links)
+                incrementos.extend(ganhos)
+                reducoes.extend(perdas)
+                ant = d, atual, None
+                continue
+            if u0 is None:
+                u0 = s.union_all(g0)
+            uniao = s.union_all(atual)
+            inicio_v, inicio_i, inicio_r = len(vinculos), len(incrementos), len(reducoes)
             dt = (date.fromisoformat(d)-date.fromisoformat(d0)).days
             nova = uniao.difference(u0)
             perdida = u0.difference(uniao)
@@ -153,7 +187,10 @@ def calcular(p1, p2, serie):
             filhos, pais = defaultdict(set), defaultdict(set)
             for i, j in zip(*pares):
                 i,j = int(i),int(j)
-                inter = float(area(atual[i].intersection(g0[j])))
+                try:
+                    inter = float(area(atual[i].intersection(g0[j])))
+                except Exception as exc:
+                    raise ValueError(f"Interseção {d0} rank {j+1} -> {d} rank {i+1}: {exc}") from exc
                 if inter > 0:
                     pais[i].add(j)
                     filhos[j].add(i)
@@ -192,6 +229,10 @@ def calcular(p1, p2, serie):
                          p2_perda_wgs84_km2=float(row["perda_p2_km2"]),
                          nova_area_fora_p2_km2=float(area(nova.difference(geometrias[d]))))
             transicoes.append(t)
+            if estado:
+                estado.salvar(d,[t,row,vinculos[inicio_v:],incrementos[inicio_i:],reducoes[inicio_r:]])
+        else:
+            uniao = None
         ant = d, atual, uniao
 
     return dict(versao=VERSAO, id_incendio=evento, projecao=projecao,
@@ -217,7 +258,7 @@ def _csv(caminho, rows):
             w.writerows(rows)
 
 
-def obter(pasta: Path, evento: int, meta: dict, serie: list):
+def obter(pasta: Path, evento: int, meta: dict, serie: list, *, retomada=None):
     """Cache versionado, vinculado aos hashes dos produtos já verificados."""
     assinatura = {k: meta[k] for k in ("sha256_p1", "sha256_p2")}
     serie_bytes = (pasta/"serie.csv").read_bytes()
@@ -238,6 +279,7 @@ def obter(pasta: Path, evento: int, meta: dict, serie: list):
             if h.hexdigest() != assinatura[chave]:
                 raise ValueError(f"Fonte alterada durante geração de indicadores: {chave}")
     with _LOCK:
+        conferir_fontes()
         arq = destino/"indicadores.json"
         if arq.is_file():
             doc = json.loads(arq.read_text(encoding="utf8"))
@@ -245,18 +287,24 @@ def obter(pasta: Path, evento: int, meta: dict, serie: list):
                     and doc.get("id_incendio") == evento):
                 return doc
             raise ValueError("Indicadores incompatíveis com os produtos publicados")
-        conferir_fontes()
         # A série usada corresponde aos mesmos bytes assinados, não a uma
         # lista que outro chamador possa ter modificado após ler o arquivo.
         canonica = list(csv.DictReader(StringIO(serie_bytes.decode("utf8"), newline="")))
-        doc = calcular(p1, p2, canonica)
-        doc["assinatura"] = assinatura
-        with TemporaryDirectory(dir=pasta) as tmp:
-            base = Path(tmp)
-            (base/"indicadores.json").write_text(json.dumps(doc,ensure_ascii=False,allow_nan=False),encoding="utf8")
-            for nome in ("serie","transicoes","pontos","segmentos","indicadores","incrementos","reducoes","metricas_patch","vinculos"):
-                _csv(base/f"{nome}.csv",doc[nome])
-            (base/"trajetorias.geojson").write_text(json.dumps(doc["trajetorias"],allow_nan=False),encoding="utf8")
-            conferir_fontes()
-            base.rename(destino)
+        estado = Retomada(retomada or pasta/".retomada",assinatura,evento,VERSAO,conferir_fontes)
+        try:
+            doc = calcular(p1, p2, canonica, estado)
+            estado.registrar("publicacao")
+            doc["assinatura"] = assinatura
+            with TemporaryDirectory(dir=pasta) as tmp:
+                base = Path(tmp)
+                (base/"indicadores.json").write_text(json.dumps(doc,ensure_ascii=False,allow_nan=False),encoding="utf8")
+                for nome in ("serie","transicoes","pontos","segmentos","indicadores","incrementos","reducoes","metricas_patch","vinculos"):
+                    _csv(base/f"{nome}.csv",doc[nome])
+                (base/"trajetorias.geojson").write_text(json.dumps(doc["trajetorias"],allow_nan=False),encoding="utf8")
+                conferir_fontes()
+                base.rename(destino)
+            estado.registrar("concluido")
+        except Exception as exc:
+            estado.falha(exc)
+            raise
         return doc

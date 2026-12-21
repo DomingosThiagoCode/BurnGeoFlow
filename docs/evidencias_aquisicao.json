@@ -1,0 +1,138 @@
+[
+  {
+    "id_incendio": 24777162,
+    "paginas": 1,
+    "lote": false,
+    "datas": 1,
+    "componentes_p1": 1,
+    "modificacoes": {
+      "colecoes": 0,
+      "sem_area": 0
+    },
+    "sha256_bruto": "cb026553a23179c9ca15e27c9c432a766905b5b9523825b27fa71e9aea4863e2",
+    "sha256_p1": "bad27c5a2d4ceea6de6c9d1b838b46943172b9aa24f05fe1ab229cc2639bf8bb",
+    "sha256_bruto_original": "54f75869b4bf272908ee46e5c5872143b5139912e6071f68f095937904c28414",
+    "sha256_p1_original": "04e559bdf1f123d52fc97586ae42e26dd842455154dfc85c8cad5c83294ba1a0",
+    "equivalente_apos_normalizar_fim_de_linha": true,
+    "nova_consulta_gee": false
+  },
+  {
+    "id_incendio": 24612885,
+    "paginas": 2,
+    "lote": false,
+    "datas": 8,
+    "componentes_p1": 60,
+    "modificacoes": {
+      "colecoes": 0,
+      "sem_area": 0
+    },
+    "sha256_bruto": "0640ea44f67ddd888aa21ef0b6dc0a157bc780f45d00d2998b5b3c0a17878409",
+    "sha256_p1": "fe0e52c1c4f23be84fa13e1afbb3b62780375d05a46441d106076e69c00eb449",
+    "sha256_bruto_original": "54adfc3a04151298e5f446ebc034c2a5f213101407e5443c6e10860ecd095027",
+    "sha256_p1_original": "f9e0c04b9ac838cd7961298d995ec550ebc01cca7379cb1e9c7343a6b36bb605",
+    "equivalente_apos_normalizar_fim_de_linha": true,
+    "nova_consulta_gee": false
+  },
+  {
+    "id_incendio": 24340828,
+    "paginas": 20,
+    "lote": true,
+    "datas": 57,
+    "componentes_p1": 978,
+    "modificacoes": {
+      "colecoes": 51,
+      "sem_area": 0
+    },
+    "sha256_bruto": "1bbcb1836146e2c2b38e4cd778d651b6e7b8847e9c7db2d38c5ec9c759363b08",
+    "sha256_p1": "79f1149736a39655d2dc36131f307056da38efd4e9d3b6a6e1ac26737153084b",
+    "sha256_bruto_original": "bed85a0509c405dea0a9b6c2218ea5a1c1623706ebdb4f5c329ebc82f17a8014",
+    "sha256_p1_original": "7890882a52651679bfbaa7bc713dec647dbdeb49bb302705cd0c3bbe1ce1573d",
+    "equivalente_apos_normalizar_fim_de_linha": true,
+    "nova_consulta_gee": false
+  },
+  {
+    "id_incendio": 24194951,
+    "paginas": 39,
+    "lote": true,
+    "datas": 35,
+    "componentes_p1": 1937,
+    "modificacoes": {
+      "colecoes": 24,
+      "sem_area": 0
+    },
+    "sha256_bruto": "a779415d56ae4c7ba8881ffa3a9651471ad36f4021f3553a8ae72b17c4a1071d",
+    "sha256_p1": "7ff3905b3fecbb681f34c15edf6048e986dd0b072923ee2611345d64e4c53452",
+    "sha256_bruto_original": "a245ab964b79d8f66e182615f895784c101c6260b97d9a511ea106f0a058a8a2",
+    "sha256_p1_original": "8fba3b0b2345238cd7d263e44ad9c04ae76014d03af058da9cf6f9b23f2341e5",
+    "equivalente_apos_normalizar_fim_de_linha": true,
+    "nova_consulta_gee": false
+  },
+  {
+    "id_incendio": 24478568,
+    "paginas": 16,
+    "lote": true,
+    "datas": 38,
+    "componentes_p1": 788,
+    "modificacoes": {
+      "colecoes": 0,
+      "sem_area": 0
+    },
+    "sha256_bruto": "da6ae21b45ea19b98b0e6f9446f03429f73c09dd9175ad0f787647174990e3a2",
+    "sha256_p1": "0f1275f466ca7668e434a9eb4dfacd88b1f2eb263316fa191b0da48c2e628f38",
+    "sha256_bruto_original": "9a1433f44c82be89f6b2938eee03669a2aed870bc6fc8110fdd66a92c44c92e9",
+    "sha256_p1_original": "d86031af6652c7f0a350bb0b3eda5a13bc0b74f140c2b5a4ca90a5737ee84b86",
+    "equivalente_apos_normalizar_fim_de_linha": true,
+    "nova_consulta_gee": false
+  },
+  {
+    "id_incendio": 24613294,
+    "paginas": 4,
+    "lote": false,
+    "datas": 16,
+    "componentes_p1": 188,
+    "modificacoes": {
+      "colecoes": 9,
+      "sem_area": 0
+    },
+    "sha256_bruto": "53fba28032da88e75360b74cef610a4a1ac9fd0033144f8c669d656bfa7e7d7d",
+    "sha256_p1": "8637dd338a04fb24b2574b48e440d0d06cfc0f046f3752a75975c18cc234779a",
+    "sha256_bruto_original": "e61c0c12b6232a1aa1ef849f3997ba3f32526c6a3d95b7033c89470717756661",
+    "sha256_p1_original": "75341cdc1074d9e6e1ad2acf22e1b10808077b3a17c80fa6495520076cac9646",
+    "equivalente_apos_normalizar_fim_de_linha": true,
+    "nova_consulta_gee": false
+  },
+  {
+    "id_incendio": 24777166,
+    "paginas": 1,
+    "lote": false,
+    "datas": 1,
+    "componentes_p1": 1,
+    "modificacoes": {
+      "colecoes": 0,
+      "sem_area": 0
+    },
+    "sha256_bruto": "4fc026c1bf40ef1436c5884116c2b86dfec165912656fcfa20d7792836212a39",
+    "sha256_p1": "62db7299b4a5a32f15f6df988b09c272709aa3c48975505fab48a8030903096e",
+    "sha256_bruto_original": "3e8d7dfe4305243c2632834bc6c94e9e5a81e72eb5a04efc30c262d404ec37ca",
+    "sha256_p1_original": "902b2f2e0454a3efc72e435f79a53d46ab9b84c900ac2c164695b3887969bea7",
+    "equivalente_apos_normalizar_fim_de_linha": true,
+    "nova_consulta_gee": false
+  },
+  {
+    "id_incendio": 24194371,
+    "paginas": 616,
+    "lote": true,
+    "datas": 128,
+    "componentes_p1": 30795,
+    "modificacoes": {
+      "colecoes": 343,
+      "sem_area": 0
+    },
+    "sha256_bruto": "a1ed7e206d30952779a3fbc70754aa8a22c784d68f2da0b42123c22a4a36e01f",
+    "sha256_p1": "68574ef24423cd0cf6fd201a3c2c385680054faf19cb9cf796653b906fce5848",
+    "sha256_bruto_original": "1bed9302f2e23ee1fffd01dca67c57add09489366844dfddd2406ab675be679e",
+    "sha256_p1_original": "e70adfbae001c94cc6818bacab78615522ac65d15e05c2b59e0bbd90e10e6a42",
+    "equivalente_apos_normalizar_fim_de_linha": true,
+    "nova_consulta_gee": false
+  }
+]
