@@ -1,0 +1,94 @@
+# Verificação geográfica e preparação da amostra E5
+
+## Catálogo
+
+Na malha [BR_UF_2024.zip](https://geoftp.ibge.gov.br/organizacao_do_territorio/malhas_territoriais/malhas_municipais/municipio_2024/Brasil/BR_UF_2024.zip)
+baixada do IBGE em 20/12/2026, SHA-256
+`be61a1e11bf86b265098b5a0b02eb836237421ad73354b1f0892fb6be4598866`,
+tanto MS como a união Brasil geraram limites válidos. A geometria do
+país tem 1.003 partes e 15.288.539 bytes em GeoJSON compacto. Sozinha
+já excede os [10 MB por solicitação](https://developers.google.com/earth-engine/guides/usage#request-payload-size)
+do Earth Engine.
+
+Acima de 3.000.000 bytes, o catálogo divide o maior eixo da caixa de
+cada recorte até caber nessa margem operacional. Sem simplificação ou
+substituição do limite por retângulo. A malha grande usa segmentos
+planos em EPSG:4326 e chave própria de cache, versão 2. O particionamento
+limita-se a 32 recortes por coleção e 12 níveis. Cada consulta retorna
+metadados por feição. Dentro de cada coleção o mesmo `system:index`
+conta uma vez, mesmo em duas partes. Índices diferentes no mesmo dia
+continuam distintos. Uma resposta inconsistente interrompe a publicação.
+Áreas menores mantêm a interpretação anterior e o cache v1.
+
+| Área | GeoJSON compacto em bytes | Partes consultáveis | Maior expressão EE em bytes |
+|---|---:|---:|---:|
+| Mato Grosso do Sul | 490.324 | 1 | 892.659 |
+| Brasil | 15.288.539 | 14 | 3.366.537 |
+
+A diferença simétrica entre a união dos recortes brasileiros e a geometria
+de entrada foi 3,27 × 10⁻¹⁷ grau². É um diagnóstico numérico no plano
+de recorte. A verificação utilizou a serialização do cliente Python EE
+com catálogo de algoritmos local e resposta simulada, em 01/09/2020.
+O servidor pode impor outros limites. A homologação remota de UF, país
+e desenho manual exige projeto autenticado e continua em #31.
+
+Na consulta **real** do Pantanal preservada em 20/12/2026, o cache local
+reproduziu 2.468 IDs e 41.652 registros em 2020. O 24194371 tem 18.152
+registros dentro da AOI e 18.175 no evento completo. Não confundir uma
+seleção espacial com o recorte do evento usado para calcular indicadores.
+
+```bash
+python -m scripts.homologar_catalogo execucoes/catalogo_globfire --aoi execucoes/catalogo_globfire/limites/Pantanal_ibge2019_direto.json --inicio 2020-01-01 --fim 2020-12-31
+python -m scripts.homologar_catalogo execucoes/catalogo_globfire --regiao UF:MS --consultar
+python -m scripts.homologar_catalogo execucoes/catalogo_globfire --regiao Brasil --consultar
+python -m scripts.homologar_catalogo execucoes/catalogo_globfire --aoi desenho.geojson --consultar
+```
+
+Os três últimos comandos refazem consultas de metadados de um dia
+(01/09/2020) e verificam a releitura sem rede. O primeiro opera apenas
+em cache. Um desenho é Polygon ou MultiPolygon em WGS84, avulso ou
+dentro de uma Feature. Os novos caches guardam também SHA da lista.
+Os antigos continuam sujeitos à validação de estrutura e calendário.
+
+## Piloto definido sem inspecionar desfechos
+
+O [manifesto de candidatos](candidatos_e5.json) registra a amostra
+operacional, sem início de aquisição. O universo contém 2.460 IDs após
+exclusão dos oito eventos de desenvolvimento. O número de datas
+observadas na AOI separa uma data, 2–7, 8–30 e 31 ou mais. Esses cortes
+distinguem a ausência de pares e três comprimentos de série. Não são
+limiares físicos. Por estrato selecionamos três candidatos para três
+rodadas pequenas, com um ID por estrato em cada uma, ordenados pelo
+SHA-256 de `pantanal-2020-piloto-1/ANO/ID`. O desenho balanceia a
+cobertura de durações. Não estima prevalência regional.
+
+| Rodada | 1 | 2–7 | 8–30 | 31+ |
+|---|---|---|---|---|
+| 1 | 23964116 | 24477718 | 24477569 | 23963872 |
+| 2 | 24341960 | 23872332 | 24341273 | 24477909 |
+| 3 | 24478264 | 23963822 | 24478472 | 24106573 |
+
+```bash
+python -m scripts.planejar_validacao execucoes/catalogo_globfire/46379f108467336db1e732b02038076b33a1f47cc0c053f8ba101786fd25409b.json
+```
+
+Antes de acessar resultados, conferir outras exposições de desenvolvimento
+com `--excluir` e versionar qualquer mudança da lista. Em cada rodada,
+no máximo quatro eventos, sequenciais, sem repetição automática. Em falha
+de integridade, quota ou autenticação, suspender aquisições, conservar
+logs e hashes e manter o caso no denominador. Não substituir falhas.
+Registrar tempo, memória, consultas, disponibilidade, contagem efetiva de
+datas do evento inteiro, área final, forma, componentes, fusões e
+representatividade conforme [protocolo](PROTOCOLO_VALIDACAO_E5.md).
+Datas no recorte podem diferir das datas do evento inteiro. Registrar a
+diferença sem reatribuir o estrato após ver os resultados. Para uma data,
+apenas verificações espaciais. Para as demais, apenas pares P2 observados.
+As comparações de E4 são exploratórias. O piloto não estipula poder
+estatístico nem aprova uma seleção científica definitiva.
+
+**Execuções novas até este registro: zero.** O arquivo público anual
+[GWIS de 2020](https://gwis.jrc.ec.europa.eu/apps/country.profile/downloads)
+inspecionado traz uma camada com geometria, início, fim e área, com IDs
+entre 16.783.145 e 17.645.818. Ele não contém os IDs do manifesto nem
+os perímetros diários necessários. Não o reutilizar como se fosse a
+mesma coleção.

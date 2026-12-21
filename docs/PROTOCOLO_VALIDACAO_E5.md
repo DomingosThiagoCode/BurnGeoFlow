@@ -59,3 +59,10 @@ e alegações sobre propagação física requerem estudo separado.
 Permanecem para aprovação após E4 o tamanho da amostra, os estratos e
 limites de custo, os procedimentos quantitativos e os critérios de
 aceitação. O congelamento e o relatório de resultados seguem pendentes.
+
+### Atualização em 20/12/2026
+
+O [piloto operacional](CATALOGO_E_PILOTO.md) já tem universo verificado,
+12 candidatos, três rodadas e limites de execução. Os candidatos foram
+definidos só com metadados. O estudo confirmatório e o processamento
+dos novos eventos continuam pendentes.

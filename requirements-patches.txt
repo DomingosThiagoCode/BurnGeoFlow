@@ -3,3 +3,5 @@ numpy>=1.24,<3
 pyproj>=3.6,<4
 earthengine-api>=1.4,<2
 python-dotenv>=1,<2
+ijson>=3.3,<4
+psutil>=6,<8
