@@ -2,7 +2,7 @@
 
 21/12/2026 · `patches-retro-1` e `indicadores-retro-3` · **12 de 12 itens técnicos conferidos no lote disponível**.
 
-A unidade de verificação é a execução local sobre dados adquiridos e preservados. O lote contém oito incêndios, incluindo os dois casos de uma data. Usamos os oito nas verificações aplicáveis e reservamos outros IDs para o piloto. A validação em dados independentes e a distribuição científica continuam em aberto.
+A unidade de verificação é a execução local sobre dados adquiridos e preservados. O lote de desenvolvimento contém oito incêndios, incluindo os dois casos de uma data. Usamos os oito nas verificações aplicáveis e reservamos outros IDs para o piloto. A validação em dados independentes e a distribuição científica continuam em aberto.
 
 | Item do checklist | Resultado e evidência |
 |---|---|
@@ -17,17 +17,16 @@ A unidade de verificação é a execução local sobre dados adquiridos e preser
 | 9. Painel | [Teste em Chromium](../scripts/smoke_browser.py) cobre catálogo, fila e Atlas com respostas de API simuladas. Os [testes da API](../backend/tests/test_atlas_patches.py) verificam o fluxo retrospectivo. A [apresentação](LANDING_SCROLLYTELLING.md) usa os 57 quadros do 24340828. |
 | 10. Independência do legado | [A CLI de patches](../tests/test_exportar_patches.py) calcula P2 e os indicadores sem o rastreamento histórico. A [instalação compacta](../scripts/verificar_instalador_windows.py) funciona sem a árvore do visualizador legado. |
 | 11. Documentação | [Método](METODOLOGIA.md), [proveniência](PROVENIENCIA.md), [instalação](../README.md), [avaliação exploratória](AVALIACAO_TR_IGT_E4.md) e [piloto](CATALOGO_E_PILOTO.md) separam as etapas e seus limites. |
-| 12. Issues resolvidas | Encerramentos conferidos no GitHub após integração. Sete das dez issues abertas na revisão foram concluídas. As outras três exigem evidências adicionais. |
+| 12. Issues resolvidas | Encerramentos conferidos no GitHub após integração. Oito das dez issues abertas na revisão foram concluídas, incluindo o catálogo autenticado. Duas exigem evidências adicionais. |
 
 ## Resultado da revisão do GitHub
 
-Foram encerradas [#2](https://github.com/DomingosThiagoCode/BurnGeoFlow/issues/2), [#34](https://github.com/DomingosThiagoCode/BurnGeoFlow/issues/34), [#44](https://github.com/DomingosThiagoCode/BurnGeoFlow/issues/44), [#45](https://github.com/DomingosThiagoCode/BurnGeoFlow/issues/45), [#46](https://github.com/DomingosThiagoCode/BurnGeoFlow/issues/46), [#47](https://github.com/DomingosThiagoCode/BurnGeoFlow/issues/47) e [#50](https://github.com/DomingosThiagoCode/BurnGeoFlow/issues/50). A [execução do CI da revisão científica](https://github.com/DomingosThiagoCode/BurnGeoFlow/actions/runs/50786373696) concluiu regressão, API, frontend e instalação limpa no Windows.
+Após a [rodada autenticada](RESULTADOS_PILOTO.md), também foi encerrada a [#31](https://github.com/DomingosThiagoCode/BurnGeoFlow/issues/31). Anteriormente foram encerradas [#2](https://github.com/DomingosThiagoCode/BurnGeoFlow/issues/2), [#34](https://github.com/DomingosThiagoCode/BurnGeoFlow/issues/34), [#44](https://github.com/DomingosThiagoCode/BurnGeoFlow/issues/44), [#45](https://github.com/DomingosThiagoCode/BurnGeoFlow/issues/45), [#46](https://github.com/DomingosThiagoCode/BurnGeoFlow/issues/46), [#47](https://github.com/DomingosThiagoCode/BurnGeoFlow/issues/47) e [#50](https://github.com/DomingosThiagoCode/BurnGeoFlow/issues/50). A [execução do CI da revisão científica](https://github.com/DomingosThiagoCode/BurnGeoFlow/actions/runs/50786373696) concluiu regressão, API, frontend e instalação limpa no Windows.
 
 | Pendência | Evidência necessária |
 |---|---|
-| [#31](https://github.com/DomingosThiagoCode/BurnGeoFlow/issues/31) | Consultas autenticadas ao GEE para MS, Brasil e polígono desenhado e conferência do cache. O catálogo histórico do Pantanal já foi relido offline. |
-| [#48](https://github.com/DomingosThiagoCode/BurnGeoFlow/issues/48) | Executar o [piloto](CATALOGO_E_PILOTO.md) e avaliar eventos inéditos segundo protocolo confirmatório congelado. Nenhum dos oito casos de desenvolvimento conta como validação independente. |
-| [#4](https://github.com/DomingosThiagoCode/BurnGeoFlow/issues/4) | Verificar a operação autenticada, concluir a avaliação científica em outros eventos e confirmar direitos e licença antes da distribuição. |
+| [#48](https://github.com/DomingosThiagoCode/BurnGeoFlow/issues/48) | Concluir as rodadas 2 e 3 do [piloto](CATALOGO_E_PILOTO.md) e avaliar eventos inéditos segundo protocolo confirmatório congelado. Nenhum dos oito casos de desenvolvimento conta como validação independente. |
+| [#4](https://github.com/DomingosThiagoCode/BurnGeoFlow/issues/4) | Concluir a avaliação científica em outros eventos e confirmar direitos e licença antes da distribuição. |
 
 ## Limites da interpretação
 

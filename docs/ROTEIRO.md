@@ -1,7 +1,7 @@
 # Roteiro do BurnGeoFlow
 
 ## Diretriz
-A fonte de verdade científica é [METODOLOGIA.md](METODOLOGIA.md), decisões D-001 a D-016. Este roteiro organiza execução e dependências; não substitui decisões científicas. Em 21/12/2026 a implementação e a regressão local atingiram [12/12 no checklist técnico](HOMOLOGACAO_TECNICA.md). A avaliação exploratória [E4](AVALIACAO_TR_IGT_E4.md) e o [confronto de hipóteses](CONFRONTO_IGT_E_BIC.md) foram executados. A [primeira rodada](CATALOGO_E_PILOTO.md) requer acesso autenticado. Permanecem #31, #48 e #4. A lista de etapas descreve dependências e critérios, incluindo os já atendidos.
+A fonte de verdade científica é [METODOLOGIA.md](METODOLOGIA.md), decisões D-001 a D-016. Este roteiro organiza execução e dependências; não substitui decisões científicas. Em 21/12/2026 a implementação e a regressão local atingiram [12/12 no checklist técnico](HOMOLOGACAO_TECNICA.md). A avaliação exploratória [E4](AVALIACAO_TR_IGT_E4.md) e o [confronto de hipóteses](CONFRONTO_IGT_E_BIC.md) foram executados. A [primeira rodada](RESULTADOS_PILOTO.md) verificou o catálogo autenticado e quatro eventos. A #31 foi encerrada. Permanecem #48 e #4. A lista de etapas descreve dependências e critérios, incluindo os já atendidos.
 
 ## Prioridades
 - P0: bloqueadores científicos e de aquisição.
@@ -43,7 +43,7 @@ Preservar produtos antigos com sua versão; reprocessar localmente a partir de i
 
 As entregas #43, #40, #42 e #41 foram integradas. A situação atual consta no [estado de execução](ESTADO_EXECUCAO.md).
 - [#43](https://github.com/DomingosThiagoCode/BurnGeoFlow/issues/43): módulos do atlas, menu hover à esquerda, gerenciamento flutuante à direita.
-- [#31](https://github.com/DomingosThiagoCode/BurnGeoFlow/issues/31): completar e validar catálogo leve.
+- [#31](https://github.com/DomingosThiagoCode/BurnGeoFlow/issues/31): catálogo verificado com MS, Brasil, desenho e releitura offline.
 - [#40](https://github.com/DomingosThiagoCode/BurnGeoFlow/issues/40): paginação, coordenada com #43; revisar branch preliminar existente.
 - [#42](https://github.com/DomingosThiagoCode/BurnGeoFlow/issues/42): rosáceas interativas após confirmação das convenções científicas em #46.
 - [#41](https://github.com/DomingosThiagoCode/BurnGeoFlow/issues/41): README incremental para operação e metodologia, revisão final de funcionalidades depois da interface.
