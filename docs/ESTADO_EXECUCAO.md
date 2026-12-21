@@ -1,5 +1,9 @@
 # Estado de execução
 
+## 20/12/2026 · cadeia completa e avaliação E4
+
+A #68 está na main em 2f71820a545b. #2, #34, #44, #45 e #50 foram encerradas. [Cadeia completa e RSS](HOMOLOGACAO_RETOMADA.md) verificados nos oito casos. [E4](AVALIACAO_TR_IGT_E4.md) avaliou 268 pares direcionais e quatro séries com blocos suficientes. Continuação em #31 (catálogo), #46 (fonte original e segmentação), #48 (novos eventos) e #4 (distribuição). A manutenção das issues concluídas é um item administrativo distinto de validar a metodologia em dados independentes.
+
 ## 20/12/2026 · retomada, proveniência e ancestralidade
 
 #66 e #67 integradas. #50 encerrada com a apresentação separada do atlas. A revisão do núcleo preserva as entradas e distingue checkpoints de uma publicação completa. [Resultados e comandos de reprodução](HOMOLOGACAO_RETOMADA.md) para #2, #34, #44 e #45. Não repetir aquisição dos casos de desenvolvimento. A conferência das respostas do GEE arquivadas não testa uma nova autenticação, os recortes da #31 ou a generalização da #48. Os estados históricos abaixo não representam o backlog atual.
