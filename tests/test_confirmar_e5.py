@@ -191,3 +191,83 @@ class Confirmacao(unittest.TestCase):
         e.piloto.gravar(self.rel, {**d, "sha256_relatorio": e.digest(d)})
         with self.assertRaisesRegex(ValueError, "síntese"):
             e.conferir(self.rel, self.candidatos)
+
+    def test_bloqueios_na_publicacao_e_no_estado_entre_dois_lotes(self):
+        from scripts import confirmar_e5_local as local
+
+        self.rodar(congelar=True)
+        for eid in self.ids[:3]:
+            self.preparar_geometrias(eid)
+        terceiro = self.ids[2]
+        pasta = self.base / str(terceiro) / "patches"
+        temporario = TemporaryDirectory()
+        self.addCleanup(temporario.cleanup)
+        raiz_local = Path(temporario.name) / "base com espaços"
+        rename, replace = Path.rename, Path.replace
+
+        def bloquear_publicacao(path, alvo):
+            if path.parent == pasta and path.name.startswith("tmp") and len(alvo.name) == 32:
+                raise PermissionError("Acesso negado na publicação")
+            return rename(path, alvo)
+
+        def bloquear_estado(path, alvo):
+            if (pasta in alvo.parents and alvo.name == "estado.json"
+                    and json.loads(path.read_bytes()).get("indice") == 11):
+                raise PermissionError("Acesso negado no checkpoint")
+            return replace(path, alvo)
+
+        with patch.object(Path, "rename", bloquear_publicacao), self.assertRaises(RuntimeError):
+            self.rodar(lote=1)
+        with patch.object(Path, "replace", bloquear_estado), self.assertRaises(RuntimeError):
+            self.rodar(lote=1, retomar=True)
+        parcial = list(pasta.glob(f"*/BurnGeoFlow_{terceiro}.zip"))
+        self.assertEqual(len(parcial), 1)
+        self.assertFalse((parcial[0].parent / "indicadores-retro-3/indicadores.json").exists())
+        antes = e.ler(self.rel)
+        self.assertEqual(antes["interrupcao"]["id"], terceiro)
+        self.assertEqual(len(antes["resultados"]), 2)
+        self.assertEqual(len(antes["historico"]), 1)
+        adquirir = gee.adquirir
+
+        def simular(eid, destino, **opcoes):
+            self.assertEqual(eid, self.ids[3])
+            self.assertEqual(destino, raiz_local / str(eid) / "patches/aquisicao_p1")
+            with patch.object(gee, "adquirir", adquirir), patch.object(self, "base", raiz_local):
+                self.preparar_geometrias(eid)
+            return destino / f"P1_componentes_{eid}.geojson", None, {}
+
+        with patch.object(e, "amostra", return_value=self.candidatos), \
+             patch.object(gee, "inicializar", side_effect=AssertionError("GEE real")), \
+             patch.object(gee, "adquirir", side_effect=simular) as remoto:
+            with self.assertRaises(ValueError):
+                local.executar(self.base, raiz_local, 1, consultar=True)
+            with self.assertRaises(ValueError):
+                local.executar(self.base, raiz_local, 2, True, True)
+            self.assertFalse(raiz_local.exists())
+            p1 = pasta / "aquisicao_p1" / f"P1_componentes_{terceiro}.geojson"
+            original = p1.read_bytes()
+            p1.write_bytes(b"alterado")
+            with self.assertRaisesRegex(ValueError, "SHA divergente"):
+                local.executar(self.base, raiz_local, 1, True, True)
+            p1.write_bytes(original)
+            self.assertFalse(raiz_local.exists())
+            remoto.assert_not_called()
+            d = local.executar(self.base, raiz_local, 1, True, True)
+            self.assertEqual(d["resultados"][:2], antes["resultados"])
+            self.assertEqual(d["manifesto"], antes["manifesto"])
+            self.assertEqual(d["resultados"][2]["modo"], "local")
+            self.assertEqual(d["resultados"][3]["modo"], "gee")
+            self.assertEqual(d["resumo"]["lotes_concluidos"], 1)
+            self.assertEqual(len(d["historico"]), 2)
+            self.assertEqual(e.ler(self.rel), antes)
+            self.assertTrue(parcial[0].exists())
+            self.assertFalse((raiz_local / parcial[0].relative_to(self.base)).exists())
+            self.assertEqual(local.executar(self.base, raiz_local, 1, True, True), d)
+            remoto.assert_called_once()
+            with patch.object(gee, "adquirir", adquirir), patch.object(self, "base", raiz_local):
+                for eid in self.ids[4:8]:
+                    self.preparar_geometrias(eid)
+            d = local.executar(self.base, raiz_local, 2)
+            self.assertEqual(d["resumo"]["lotes_concluidos"], 2)
+            self.assertEqual(e.ler(self.rel), antes)
+            remoto.assert_called_once()

@@ -1,5 +1,11 @@
 # Estado de execução
 
+## 21/12/2026 · primeiro lote da confirmação em andamento
+
+[PR #77](https://github.com/DomingosThiagoCode/BurnGeoFlow/pull/77) integrado em `df78b7191620` com [CI da main aprovado](https://github.com/DomingosThiagoCode/BurnGeoFlow/actions/runs/50844576287). A execução na origem avançou pelos dois primeiros IDs e salvou o P1 de 23767802. O Windows negou acesso ao renomear a publicação e, na tentativa seguinte, ao atualizar o estado da retomada. Um ZIP de geometrias ficou sem indicadores. O log não estabelece qual programa ou permissão causou a falha.
+
+A [retomada em base local](RETOMADA_E5_LOCAL.md) preserva a amostra, o manifesto, os resultados conferidos e as aquisições. Os arquivos do código e do protocolo que integram as assinaturas continuam na versão congelada. O ensaio sintético reproduz as duas negativas de acesso, verifica a retomada do lote 1 e a continuação do lote 2. A confirmação real e a revisão do relatório acumulado permanecem pendentes na #48. A #4 continua dependente da confirmação e dos termos de distribuição. Os registros abaixo refletem etapas anteriores.
+
 ## 21/12/2026 · preparação da confirmação interna
 
 [PR #76](https://github.com/DomingosThiagoCode/BurnGeoFlow/pull/76) integrado em `9fed909c0bca` com [CI da main aprovado](https://github.com/DomingosThiagoCode/BurnGeoFlow/actions/runs/50842462859). Piloto encerrado nos 12 casos. A #48 segue aberta. O [procedimento de confirmação](PROTOCOLO_VALIDACAO_E5.md#como-preparar-e-executar-a-confirmação) foi ensaiado com quatro lotes sintéticos e respostas GEE simuladas. No catálogo original o diagnóstico contou 16 séries longas entre os 2.448 IDs restantes. A preparação dos quatro lotes e da comparação por evento foi autorizada, sem iniciar aquisições. A [lista e a ordem dos 16 casos](amostra_confirmacao_e5.json) estão fixadas antes da observação dos desfechos. Nenhum dos 16 foi adquirido nesta etapa.
