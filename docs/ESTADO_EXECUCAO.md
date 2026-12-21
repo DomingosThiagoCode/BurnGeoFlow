@@ -1,5 +1,27 @@
 # Estado de execução
 
+## 20/12/2026 · verificação matemática (revisão proposta após #65)
+
+A PR #65 foi integrada em `f7bedb06f7c6086a97029a614eb37595021750ae`;
+#3 encerrado após verificação. A versão atual é `patches-retro-1` +
+`indicadores-retro-3`. A nova auditoria independente da álgebra e
+reprojeção conferiu 141.457 campos de oito incêndios, zero divergências,
+incluindo 8.906 patches e 273 transições TR/IGT. Novos testes verificam
+detecção de adulteração e recuperação de falha de escrita do cache.
+Ver [validação matemática](VALIDACAO_MATEMATICA_INDICADORES_2026-12-20.md).
+Não se alteraram parâmetros nem dados. **Checklist técnico offline:
+11/12, condicionado à integração desta revisão.** O item de issues
+permanece aberto; as pendências científicas e externas não equivalem a
+falhas numéricas. Não é E5 nem homologação física.
+
+Os registros das seções históricas abaixo descrevem versões anteriores,
+não instruções vigentes. A lista atual de issues abertas é #2, #4, #31,
+#34, #44, #45, #46, #47, #48 e #50. Não reabrir #3 nem reexecutar o
+pipeline histórico para conferir estes oito incêndios. As próximas
+prioridades são evidência autenticada GEE, decisões quantitativas de
+reparo/desempate, seleção de indicadores/BIC e avaliação E4, retomada
+granular/desempenho e só então campanha E5 independente.
+
 ## 20/12/2026 · consolidação operacional (revisão proposta)
 
 PR #64 integrada em `dd6e819fc895`. Esta revisão migra a narrativa
