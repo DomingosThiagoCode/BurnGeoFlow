@@ -25,7 +25,7 @@ Após a [rodada autenticada](RESULTADOS_PILOTO.md), também foi encerrada a [#31
 
 | Pendência | Evidência necessária |
 |---|---|
-| [#48](https://github.com/DomingosThiagoCode/BurnGeoFlow/issues/48) | Concluir a terceira rodada do [piloto](CATALOGO_E_PILOTO.md) e avaliar eventos inéditos segundo protocolo confirmatório congelado. Nenhum dos oito casos de desenvolvimento conta como validação independente. |
+| [#48](https://github.com/DomingosThiagoCode/BurnGeoFlow/issues/48) | O [piloto de 12 casos](RESULTADOS_PILOTO.md) terminou. Avaliar eventos inéditos segundo protocolo confirmatório definido antes da análise. Excluir os oito casos de desenvolvimento e os 12 do piloto. |
 | [#4](https://github.com/DomingosThiagoCode/BurnGeoFlow/issues/4) | Concluir a avaliação científica em outros eventos e confirmar direitos e licença antes da distribuição. |
 
 ## Limites da interpretação

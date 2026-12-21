@@ -251,3 +251,20 @@ class Piloto(unittest.TestCase):
         a["concentracao"]["n"] = 24
         with self.assertRaisesRegex(ValueError, "Partição"):
             consolidacao.comparar_blocos(a)
+
+    def test_efeitos_por_incendio_com_pesos_iguais_e_serie_ausente(self):
+        def linha(eid, n, erro):
+            return dict(id=eid, comparacao_blocos=dict(
+                n_teste=n, mae=dict(media=0.2, p1=0.1, p1_representatividade=0.25, com_tr=erro)))
+        sem = dict(id=4, comparacao_blocos=None)
+        casos = [linha(1, 100, 0.05), linha(2, 16, 0.30), linha(3, 22, 0.25), sem]
+        r = consolidacao.efeito_por_evento(casos)
+        self.assertAlmostEqual(r["media"], -0.05)
+        self.assertEqual(r["mediana"], 0)
+        self.assertEqual(r["sem_blocos"], [4])
+        self.assertEqual((r["menor_erro"], r["maior_erro"], r["empates"]), (1, 1, 1))
+        self.assertAlmostEqual(r["retirando_um_evento"][0]["media"], 0.025)
+        self.assertIsNone(consolidacao.efeito_por_evento([sem])["media"])
+        self.assertEqual(consolidacao.efeito_por_evento(casos[:1])["retirando_um_evento"], [])
+        with self.assertRaisesRegex(ValueError, "duplicado"):
+            consolidacao.efeito_por_evento(casos + [sem])

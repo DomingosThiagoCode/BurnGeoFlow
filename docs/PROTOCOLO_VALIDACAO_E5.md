@@ -7,7 +7,21 @@ processar a amostra confirmatória. [Roteiro](ROTEIRO.md) · [D-010 a D-016](MET
 
 ## Situação em 21/12/2026
 
-[Duas rodadas do piloto](RESULTADOS_PILOTO.md) concluídas com 8 dos 12 candidatos. O [manifesto de seleção](candidatos_e5.json) continua imutável. A revisão dos resultados manteve critérios, estratos e ordem da rodada final. A análise tem caráter exploratório e preserva no denominador os casos curtos e as ausências de direção. A decisão sobre o protocolo confirmatório permanece separada do piloto.
+[Três rodadas do piloto](RESULTADOS_PILOTO.md) concluídas com os 12 candidatos do [manifesto original](candidatos_e5.json). O desenho dos estratos foi preservado. Os resultados do piloto são exploratórios. As regras abaixo são uma proposta para avaliar uma pergunta específica em dados ainda não examinados.
+
+## Proposta de confirmação interna para séries longas
+
+**Pergunta primária.** Ao reconstruir a concentração das direções de ganho, adicionar a taxa de deslocamento do centroide e a mudança do índice de forma reduz o erro absoluto médio em relação aos indicadores de P1 mais a representatividade do P2?
+
+**Universo.** Usar o mesmo catálogo do Pantanal de 2020. Excluir os oito IDs de desenvolvimento e todos os 12 do piloto, inclusive os casos sem pares. Restam 2.448 IDs. O protocolo por blocos exige no mínimo 24 concentrações definidas, portanto no mínimo 25 posições. Há 16 eventos restantes com 25 ou mais datas no recorte, dez entre 25 e 30 e seis com 31 ou mais. A proposta abrange os 16, sem seleção de acordo com as respostas. Eles têm 5.556 registros no recorte. Múltiplos registros podem referir-se à mesma data. A duração no recorte não garante 24 concentrações válidas no P2. O alvo é esse subconjunto do catálogo, sem extrapolação para incêndios curtos ou outros anos. Essa escolha privilegia a comparação por blocos em relação a uma segunda amostra equilibrada de durações. A cobertura espacial e os casos curtos já foram descritos no piloto.
+
+**Inclusão, falhas e custos.** Dividir em quatro lotes fixos de até quatro casos. Congelar candidatos, código e regra antes de consultar resultados dos novos eventos. Uma falha operacional suspende a aquisição, preserva o estado e exige revisão antes de retomar. Não substituir ou reordenar IDs. Manter os 16 no denominador da cobertura e reportar em separado ausências por falha, falta de ancestral ou ganho vazio. Uma concentração definida pode ter direção média indefinida. O critério do teste é a disponibilidade da concentração. Para as descrições espaciais registrar área final, forma final, máximo de componentes, convergências, duração efetiva, reparos e menor representatividade. Esses atributos são descritivos e não reclassificam a amostra.
+
+**Cálculo fixado na proposta.** Repetir o [procedimento de E4](AVALIACAO_TR_IGT_E4.md) sem ajustar a penalidade ou escolher regressores segundo o resultado. Usar regressão ridge com penalidade unitária, sem penalizar o intercepto, padronização apenas no treino e quatro blocos cronológicos. Avaliar os dois últimos com o histórico anterior e excluir a última observação de treino a cada divisão. Os preditores e a concentração referem-se ao mesmo intervalo. P2 depende do último dia. A pergunta é de reconstrução contemporânea e não de previsão.
+
+**Desfecho.** Para cada ID elegível calcular EAM ampliado menos EAM de P1 com representatividade. O EAM é a média dos resíduos absolutos das observações de teste do ID. O efeito primário é a mediana dessas diferenças, com um voto por incêndio. Valores negativos indicam menor erro. A mediana reduz a influência desproporcional de um único caso observada no piloto. Mostrar os resultados individuais, a média, o número de melhoras, empates e pioras e a faixa das medianas ao retirar um ID por vez. A faixa é um diagnóstico de influência, sem interpretação de intervalo de confiança. Comparações com P1 isolado e média de treino são secundárias e não substituem a referência primária.
+
+**Interpretação.** Registrar vantagem descritiva consistente somente se a mediana for negativa e continuar negativa em todas as exclusões individuais. Aplicar a regra simétrica para piora. Se faltar comparação após uma exclusão, houver empate da mediana ou o sinal variar, classificar o resultado como inconclusivo. Mostrar a cobertura, incluindo não elegíveis. Não emitir conclusão definitiva com lotes pendentes ou falhas sem investigação. O critério é de direção e estabilidade do efeito, sem limiar arbitrário de importância física ou inferência populacional. Datas, concentração, área incorporada, expansão, diferenças angulares e cenários BIC continuam auxiliares. Toda alteração após observar respostas exige uma nova versão e outros casos.
 
 ## Seleção e congelamento
 
@@ -60,13 +74,11 @@ de um indicador, com incerteza e limites de reprodutibilidade. Esta fase
 avalia aplicabilidade interna ao GlobFire. Aferição com outros sensores
 e alegações sobre propagação física requerem estudo separado.
 
-Permanecem para aprovação após E4 o tamanho da amostra, os estratos e
-limites de custo, os procedimentos quantitativos e os critérios de
-aceitação. O congelamento e o relatório de resultados seguem pendentes.
+A confirmação depende de decisão anterior à aquisição sobre o escopo e as regras propostas e de execução em casos distintos. O piloto não será reclassificado retrospectivamente.
 
-### Atualização em 20/12/2026
+### Registro histórico de 20/12/2026
 
 O [piloto operacional](CATALOGO_E_PILOTO.md) já tem universo verificado,
 12 candidatos, três rodadas e limites de execução. Os candidatos foram
-definidos só com metadados. O estudo confirmatório e o processamento
-dos novos eventos continuam pendentes.
+definidos só com metadados. Naquela data o estudo confirmatório e o processamento
+dos novos eventos ainda estavam pendentes.

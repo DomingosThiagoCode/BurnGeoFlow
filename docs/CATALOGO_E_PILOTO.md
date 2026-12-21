@@ -86,7 +86,7 @@ apenas verificações espaciais. Para as demais, apenas pares P2 observados.
 As comparações de E4 são exploratórias. O piloto não estipula poder
 estatístico nem aprova uma seleção científica definitiva.
 
-O sorteio antecedeu as aquisições. [Oito eventos foram conferidos nas rodadas 1 e 2](RESULTADOS_PILOTO.md). O arquivo público anual
+O sorteio antecedeu as aquisições. [Os 12 eventos foram conferidos em três rodadas](RESULTADOS_PILOTO.md). O arquivo público anual
 [GWIS de 2020](https://gwis.jrc.ec.europa.eu/apps/country.profile/downloads)
 inspecionado traz uma camada com geometria, início, fim e área, com IDs
 entre 16.783.145 e 17.645.818. Ele não contém os IDs do manifesto nem
@@ -95,7 +95,7 @@ mesma coleção.
 
 ## Continuação do piloto
 
-As [rodadas 1 e 2](RESULTADOS_PILOTO.md) foram concluídas. Para a terceira rodada, use o PowerShell na mesma raiz e preserve o ambiente, o plano, os ZIPs, as pastas de aquisição e os dois relatórios anteriores.
+O [piloto](RESULTADOS_PILOTO.md) foi concluído. Quem já dispõe dos três relatórios deve usar a [consolidação offline](RESULTADOS_PILOTO.md#conferência-de-relatórios-recebidos). As instruções seguintes servem para reproduzir o procedimento em instalações incompletas. Para a terceira rodada, use o PowerShell na mesma raiz e preserve o ambiente, o plano, os ZIPs, as pastas de aquisição e os dois relatórios anteriores.
 
 ```powershell
 .\.venv-patches\Scripts\python.exe -m scripts.homologar_piloto --consultar --rodada 3
