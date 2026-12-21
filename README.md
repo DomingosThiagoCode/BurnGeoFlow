@@ -4,7 +4,7 @@
 
 [English quick start](docs/QUICKSTART_EN.md) · [Homologação técnica](docs/HOMOLOGACAO_TECNICA.md) · [Piloto com novos eventos](docs/CATALOGO_E_PILOTO.md)
 
-**21/12/2026 · 12/12 itens técnicos verificados offline.** Oito eventos de desenvolvimento passaram nos testes aplicáveis. A [primeira rodada do piloto](docs/RESULTADOS_PILOTO.md) conferiu os quatro primeiros de 12 novos incêndios e concluiu a homologação do catálogo com o Earth Engine. Com o Earth Engine já autenticado e o projeto configurado, `HOMOLOGAR_GEE.cmd` verifica o catálogo e executa a primeira rodada de quatro IDs. Consulte os [limites e a retomada](docs/CATALOGO_E_PILOTO.md#rodada-assistida-em-21122026) antes de usar a quota do projeto.
+**21/12/2026 · 12/12 itens técnicos verificados offline.** Oito eventos de desenvolvimento passaram nos testes aplicáveis. A homologação do catálogo com o Earth Engine foi concluída. As [duas rodadas do piloto](docs/RESULTADOS_PILOTO.md) conferiram oito dos 12 novos incêndios. Para continuar uma instalação com ambas as rodadas, consulte a [rodada 3](docs/CATALOGO_E_PILOTO.md#continuação-do-piloto). Com o Earth Engine já autenticado e o projeto configurado, `HOMOLOGAR_GEE.cmd` verifica o catálogo e executa a primeira rodada de quatro IDs. Consulte os [limites e a retomada](docs/CATALOGO_E_PILOTO.md#rodada-assistida-em-21122026) antes de usar a quota do projeto.
 
 O BurnGeoFlow reúne três partes distintas:
 

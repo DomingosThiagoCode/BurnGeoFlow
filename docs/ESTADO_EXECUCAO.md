@@ -1,5 +1,11 @@
 # Estado de execução
 
+## 21/12/2026 · segunda rodada autenticada
+
+#74 integrada em `cea6609ac923` com [CI da main aprovado](https://github.com/DomingosThiagoCode/BurnGeoFlow/actions/runs/50804639405). As duas rodadas do [piloto](RESULTADOS_PILOTO.md) têm 8/12 eventos conferidos, 20.643 comparações sem divergência, 104 pares direcionais em 105 pares P2 e dois eventos sem par temporal. No 24341273 ocorreram três reparos após projeção. Apenas dois eventos permitiram comparar os modelos por blocos. O erro diminuiu em um caso e aumentou no outro. O método permanece inalterado.
+
+Próxima ação em #48, [rodada 3](CATALOGO_E_PILOTO.md#continuação-do-piloto) na mesma instalação e consolidação dos três relatórios. Não combinar os oito casos de desenvolvimento com a amostra do piloto. #4 continua aguardando a avaliação científica e a confirmação de direitos e licença. Os registros abaixo são históricos.
+
 ## 21/12/2026 · primeira rodada autenticada
 
 #73 integrada em `34ce0f306712`, [CI da main aprovado](https://github.com/DomingosThiagoCode/BurnGeoFlow/actions/runs/50787887581). [Evidência do operador e análise da rodada](RESULTADOS_PILOTO.md). A #31 foi encerrada após conferir as três consultas e releituras. Restam #48 e #4. O piloto tem quatro eventos conferidos, 8.355 comparações sem divergência, 46 pares direcionais e uma ausência por ganho vazio. Os relatórios ficam fora do Git. A conferência dos ZIPs foi executada na origem. O registro do catálogo autenticado também atende à pendência operacional de GEE da #4. Faltam validação científica e confirmação da licença.

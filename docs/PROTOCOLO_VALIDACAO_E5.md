@@ -7,7 +7,7 @@ processar a amostra confirmatória. [Roteiro](ROTEIRO.md) · [D-010 a D-016](MET
 
 ## Situação em 21/12/2026
 
-[Primeira rodada do piloto](RESULTADOS_PILOTO.md) concluída com 4 dos 12 candidatos. O [manifesto de seleção](candidatos_e5.json) continua imutável. A revisão dos resultados manteve critérios, estratos e ordem das próximas rodadas. A análise tem caráter exploratório e preserva no denominador os casos curtos e as ausências de direção. A decisão sobre o protocolo confirmatório permanece separada do piloto.
+[Duas rodadas do piloto](RESULTADOS_PILOTO.md) concluídas com 8 dos 12 candidatos. O [manifesto de seleção](candidatos_e5.json) continua imutável. A revisão dos resultados manteve critérios, estratos e ordem da rodada final. A análise tem caráter exploratório e preserva no denominador os casos curtos e as ausências de direção. A decisão sobre o protocolo confirmatório permanece separada do piloto.
 
 ## Seleção e congelamento
 

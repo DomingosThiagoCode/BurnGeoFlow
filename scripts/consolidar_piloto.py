@@ -12,6 +12,7 @@ import math
 from pathlib import Path
 import re
 
+from scripts.planejar_validacao import ESTRATOS
 from scripts.homologar_piloto import (
     DESENHO, DIGEST, RAIZ, REGIOES, assinatura, carregar,
 )
@@ -65,6 +66,36 @@ def catalogo(regioes):
     return all(r["origem"] == "GEE" for r in regioes.values())
 
 
+def comparar_blocos(avaliacao):
+    """Confere os tamanhos de treino e teste do protocolo de E4, sem refazer a regressão."""
+    n = avaliacao["concentracao"]["n"]
+    dados = avaliacao["concentracao_por_blocos"]
+    if not 0 <= n <= avaliacao["pares_p2"] - avaliacao["sem_ganho"]:
+        raise ValueError("Número inválido de concentrações")
+    if n < 24:
+        if dados is not None:
+            raise ValueError("Blocos para série insuficiente")
+        return None
+    # Os primeiros blocos recebem o resto da divisão. Uma posição separa treino e teste.
+    tamanhos = [n // 4 + int(j < n % 4) for j in range(4)]
+    blocos = []
+    for j in (2, 3):
+        inicio = sum(tamanhos[:j])
+        blocos.append([inicio - 1, inicio, tamanhos[j]])
+    if not dados or dados["blocos"] != blocos or dados["n"] != sum(tamanhos[2:]):
+        raise ValueError("Partição temporal incompatível")
+    mae = dados["mae"]
+    if set(mae) != {"media", "p1", "p1_representatividade", "com_tr"} or any(
+        not math.isfinite(v) or v < 0 for v in mae.values()
+    ):
+        raise ValueError("Erros de reconstrução inválidos")
+    return dict(
+        n_teste=dados["n"], mae=mae,
+        delta_tr_forma_vs_p1=mae["com_tr"] - mae["p1"],
+        delta_tr_forma_vs_representatividade=mae["com_tr"] - mae["p1_representatividade"],
+    )
+
+
 def conferir_evento(item, candidato):
     eid = candidato["id"]
     a, b, c = item["avaliacao"], item["segmentacao"], item["conferencia"]
@@ -95,15 +126,42 @@ def conferir_evento(item, candidato):
     if pico is not None and not 0 <= pico <= math.nextafter(1.0, math.inf):
         raise ValueError(f"Concentração fora do intervalo em {eid}")
     return dict(
-        id=eid, estrato=candidato["estrato"], datas_p1=n, datas_p2=m,
+        id=eid, rodada=candidato["rodada"], estrato=candidato["estrato"], datas_p1=n, datas_p2=m,
+        lacunas_dias=(fim - inicio).days + 1 - n, diferenca_datas_aoi=item["diferenca_datas_aoi"],
+        area_final_km2=item["area_final_km2"], max_patches=item["max_patches"],
+        forma_final=item["forma_final"], reparos_projecao=item["reparos_projecao"],
+        menor_representatividade_pct=item["menor_representatividade_pct"],
+        comparacao_blocos=comparar_blocos(a),
         verificacoes=item["verificacoes"], pares_p2=a["pares_p2"],
         pares_direcionais=a["tr_igt"]["n"], sem_ganho=a["sem_ganho"],
         componentes=item["registros_componentes"], paginas=c["paginas"],
         convergencias=item["grafo"].get("eventos_convergencia", 0),
+        pares_direcionais_com_convergencia=a["convergencia_p1"]["n"],
+        pares_direcionais_sem_convergencia=a["sem_convergencia_p1"]["n"],
         alerta_arredondamento=pico is not None and pico > 1,
         discordancia_maxima_graus=a["tr_igt"]["maximo"], bic=b["estado"],
         segundos=item["segundos"], pico_rss_amostrado_bytes=item["pico_rss_amostrado_bytes"],
     )
+
+
+def resumir(linhas):
+    """Soma contagens, mantendo separadas as unidades evento, par e componente."""
+    totais = {k: sum(i[k] for i in linhas) for k in (
+        "datas_p1", "datas_p2", "verificacoes", "pares_p2", "pares_direcionais",
+        "sem_ganho", "componentes", "paginas", "convergencias", "segundos",
+        "reparos_projecao", "lacunas_dias", "pares_direcionais_com_convergencia",
+        "pares_direcionais_sem_convergencia",
+    )}
+    blocos = [i["comparacao_blocos"] for i in linhas if i["comparacao_blocos"] is not None]
+    totais.update(
+        conferidos=len(linhas),
+        eventos_com_par_p2=sum(i["pares_p2"] > 0 for i in linhas),
+        eventos_com_direcao=sum(i["pares_direcionais"] > 0 for i in linhas),
+        eventos_com_blocos=len(blocos),
+        eventos_com_menor_mae_tr_vs_p1=sum(b["delta_tr_forma_vs_p1"] < 0 for b in blocos),
+        eventos_com_maior_mae_tr_vs_p1=sum(b["delta_tr_forma_vs_p1"] > 0 for b in blocos),
+    )
+    return totais
 
 
 def consolidar(arquivos):
@@ -142,15 +200,20 @@ def consolidar(arquivos):
             pares_direcionais=sum(i["pares_direcionais"] for i in atuais),
         ):
             raise ValueError(f"Cobertura divergente na rodada {numero}")
-    totais = {k: sum(i[k] for i in linhas) for k in (
-        "datas_p1", "datas_p2", "verificacoes", "pares_p2", "pares_direcionais",
-        "sem_ganho", "componentes", "paginas", "convergencias", "segundos",
-    )}
+    totais = resumir(linhas)
+    estratos = {}
+    for nome in ESTRATOS:
+        grupo = [r for r in linhas if r["estrato"] == nome]
+        estratos[nome] = dict(
+            planejados=sum(r["estrato"] == nome for r in plano), **resumir(grupo)
+        )
     return dict(
         plano_sha256=DIGEST, relatorios_sha256=fontes, catalogo_gee_registrado=remoto,
         planejados=len(plano), conferidos=len(linhas), pendentes_na_rodada=pendentes,
         sem_relatorio=[i["id"] for i in plano if i["rodada"] > len(arquivos)],
-        ultima_rodada_concluida=d["concluida"], totais=totais,
+        ultima_rodada_concluida=d["concluida"], totais=totais, por_estrato=estratos,
+        por_rodada={str(n): resumir([r for r in linhas if r["rodada"] == n])
+                    for n in range(1, len(arquivos)+1)},
         segmentacao=dict(Counter(i["bic"] for i in linhas)), eventos=linhas,
         validacao_externa=False,
     )

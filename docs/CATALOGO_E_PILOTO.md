@@ -86,7 +86,7 @@ apenas verificações espaciais. Para as demais, apenas pares P2 observados.
 As comparações de E4 são exploratórias. O piloto não estipula poder
 estatístico nem aprova uma seleção científica definitiva.
 
-O sorteio antecedeu as aquisições. [Quatro eventos foram conferidos na rodada 1](RESULTADOS_PILOTO.md). O arquivo público anual
+O sorteio antecedeu as aquisições. [Oito eventos foram conferidos nas rodadas 1 e 2](RESULTADOS_PILOTO.md). O arquivo público anual
 [GWIS de 2020](https://gwis.jrc.ec.europa.eu/apps/country.profile/downloads)
 inspecionado traz uma camada com geometria, início, fim e área, com IDs
 entre 16.783.145 e 17.645.818. Ele não contém os IDs do manifesto nem
@@ -95,13 +95,13 @@ mesma coleção.
 
 ## Continuação do piloto
 
-A [rodada 1](RESULTADOS_PILOTO.md) foi concluída. Para a segunda rodada, use o PowerShell na mesma raiz e preserve o ambiente, o plano, os ZIPs, as pastas de aquisição e o relatório anterior.
+As [rodadas 1 e 2](RESULTADOS_PILOTO.md) foram concluídas. Para a terceira rodada, use o PowerShell na mesma raiz e preserve o ambiente, o plano, os ZIPs, as pastas de aquisição e os dois relatórios anteriores.
 
 ```powershell
-.\.venv-patches\Scripts\python.exe -m scripts.homologar_piloto --consultar --rodada 2
+.\.venv-patches\Scripts\python.exe -m scripts.homologar_piloto --consultar --rodada 3
 ```
 
-O comando verifica a primeira rodada e processa até quatro novos IDs. O relatório fica em `execucoes/homologacao_piloto/rodada-2.json`. Depois de conferir o resultado, a rodada 3 usa o mesmo comando com `--rodada 3`. Não repita o atalho da rodada 1 para avançar.
+O comando confere os relatórios e as publicações das duas rodadas anteriores. Processa 24478264, 23963822, 24478472 e 24106573 em sequência. O relatório fica em `execucoes/homologacao_piloto/rodada-3.json`. Para instalações que concluíram apenas a primeira rodada, use primeiro `--rodada 2` e confira o relatório antes de prosseguir. O atalho da rodada 1 não avança a sequência.
 
 ## Rodada assistida em 21/12/2026
 

@@ -217,3 +217,37 @@ class Piloto(unittest.TestCase):
         self.destino.write_text('{"rodada": 1, "rodada": 2}')
         with self.assertRaisesRegex(ValueError, "duplicada"):
             consolidacao.ler(self.destino)
+
+    def test_cobertura_mantem_estrato_e_casos_sem_pares(self):
+        self.gerar_relatorio()
+        d = consolidacao.consolidar([self.destino])
+        simples = d["por_estrato"]["1"]
+        self.assertEqual((simples["planejados"], simples["conferidos"]), (3, 1))
+        self.assertEqual(simples["eventos_com_par_p2"], 0)
+        self.assertEqual(d["por_rodada"]["1"], d["totais"])
+        self.assertEqual(d["totais"]["eventos_com_par_p2"], 3)
+        self.assertEqual(d["totais"]["eventos_com_blocos"], 0)
+        self.assertTrue(all(i["comparacao_blocos"] is None for i in d["eventos"]))
+        # O terceiro caso sintético tem 3 datas reais e foi sorteado para 8–30.
+        self.assertEqual(d["por_estrato"]["8-30"]["datas_p1"], 3)
+        self.assertEqual(d["eventos"][2]["diferenca_datas_aoi"], -9)
+
+    def test_comparacao_por_blocos_e_sinal_do_erro(self):
+        a = dict(concentracao=dict(n=33), pares_p2=34, sem_ganho=1,
+                 concentracao_por_blocos=dict(
+                     n=16, blocos=[[16, 17, 8], [24, 25, 8]],
+                     mae=dict(media=0.3, p1=0.2, p1_representatividade=0.15, com_tr=0.18)))
+        c = consolidacao.comparar_blocos(a)
+        self.assertAlmostEqual(c["delta_tr_forma_vs_p1"], -0.02)
+        self.assertAlmostEqual(c["delta_tr_forma_vs_representatividade"], 0.03)
+        a["concentracao_por_blocos"]["blocos"][0][0] += 1
+        with self.assertRaisesRegex(ValueError, "Partição"):
+            consolidacao.comparar_blocos(a)
+        a["concentracao"]["n"] = 23
+        with self.assertRaisesRegex(ValueError, "insuficiente"):
+            consolidacao.comparar_blocos(a)
+        a["concentracao_por_blocos"] = None
+        self.assertIsNone(consolidacao.comparar_blocos(a))
+        a["concentracao"]["n"] = 24
+        with self.assertRaisesRegex(ValueError, "Partição"):
+            consolidacao.comparar_blocos(a)
