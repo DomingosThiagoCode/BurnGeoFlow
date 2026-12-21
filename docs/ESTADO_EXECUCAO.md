@@ -1,5 +1,11 @@
 # Estado de execução
 
+## 21/12/2026 · situação operacional
+
+[Checklist técnico offline concluído](HOMOLOGACAO_TECNICA.md), 12/12 no lote fornecido. Integrações na main de #67 (`72f099164bf9`), #68 (`2f71820a545b`), #69 (`38dac53f014a`), #70 (`da7582991760`), #71 (`28f414fbe6de`) e #72 (`f083fc6a7067`). A última corrigiu o foco do menu e passou nas quatro verificações do [CI](https://github.com/DomingosThiagoCode/BurnGeoFlow/actions/runs/50786373696). Encerradas #2, #34, #44, #45, #46, #47 e #50. Os registros abaixo desta seção são históricos.
+
+A próxima ação em ambiente com OAuth do Earth Engine e projeto configurado é executar [a primeira rodada do piloto](CATALOGO_E_PILOTO.md) com `HOMOLOGAR_GEE.cmd` e conferir `execucoes/homologacao_piloto/rodada-1.json`. #31 exige consultas reais aos três recortes e cache conferido. #48 exige eventos novos e avaliação confirmatória. Até este registro não houve aquisição dos candidatos. #4 depende de validação autenticada, avaliação científica e confirmação de direitos para licenciar o projeto. Não publicar credenciais, perímetros, páginas, ZIPs ou logs privados. Os oito incêndios anteriores ficam excluídos das rodadas.
+
 ## 20/12/2026 · confronto científico e instalação
 
 #70 em da7582991760 e #71 em 28f414fbe6de. O atalho Windows foi testado em ambiente limpo no CI. Em Linux, ambiente compacto vazio, pip check, cinco testes e ZIP do 24340828 concluídos. O [confronto IGT e BIC](CONFRONTO_IGT_E_BIC.md) registra a Figura 3, 96 cenários e a sensibilidade a reparos. A avaliação não sustentou adotar fases oficiais. O Atlas explicita a concentração por data e a revisão de reparos. O piloto em novos eventos aguarda fonte compatível e autenticação.
@@ -31,7 +37,7 @@ permanece aberto; as pendências científicas e externas não equivalem a
 falhas numéricas. Não é E5 nem homologação física.
 
 Os registros das seções históricas abaixo descrevem versões anteriores,
-não instruções vigentes. A lista atual de issues abertas é #2, #4, #31,
+não instruções vigentes. Na data deste registro, as issues abertas eram #2, #4, #31,
 #34, #44, #45, #46, #47, #48 e #50. Não reabrir #3 nem reexecutar o
 pipeline histórico para conferir estes oito incêndios. As próximas
 prioridades são evidência autenticada GEE, decisões quantitativas de

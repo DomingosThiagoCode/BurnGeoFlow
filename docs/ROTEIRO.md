@@ -1,7 +1,7 @@
 # Roteiro do BurnGeoFlow
 
 ## Diretriz
-A fonte de verdade científica é [METODOLOGIA.md](METODOLOGIA.md), decisões D-001 a D-016. Este roteiro organiza execução e dependências; não substitui decisões científicas. Estado: definições conceituais aprovadas, detalhamentos quantitativos e implementação ainda pendentes. Nenhum issue é fechado por mera documentação.
+A fonte de verdade científica é [METODOLOGIA.md](METODOLOGIA.md), decisões D-001 a D-016. Este roteiro organiza execução e dependências; não substitui decisões científicas. Em 21/12/2026 a implementação e a regressão local atingiram [12/12 no checklist técnico](HOMOLOGACAO_TECNICA.md). A avaliação exploratória [E4](AVALIACAO_TR_IGT_E4.md) e o [confronto de hipóteses](CONFRONTO_IGT_E_BIC.md) foram executados. A [primeira rodada](CATALOGO_E_PILOTO.md) requer acesso autenticado. Permanecem #31, #48 e #4. A lista de etapas descreve dependências e critérios, incluindo os já atendidos.
 
 ## Prioridades
 - P0: bloqueadores científicos e de aquisição.
@@ -21,7 +21,7 @@ Prioridades são ordem de trabalho, não severidade absoluta; testes e documenta
 | E5 | Validação e generalização | #48 | Protocolo congelado; novos eventos de validação distintos dos de desenvolvimento; evidências e limites reportados. |
 | E6 | Consolidação científica e distribuição | #48, #4, #41 | Conclusões sustentadas pelos testes; pacote metodológico quando aplicável, documentação e eventual artigo/release. |
 
-## Ordem de execução imediata (E2/E3)
+## Ordem de execução de E2/E3 já cumprida
 
 1. [#44](https://github.com/DomingosThiagoCode/BurnGeoFlow/issues/44): reproduzir a inconsistência de 10/09/2020 rank 97 no P1 antigo e identificar sua causa. Em paralelo, [#2](https://github.com/DomingosThiagoCode/BurnGeoFlow/issues/2): revisar aquisição GEE/local, proveniência e insumos. Não mascarar erros com tolerâncias.
 2. [#3](https://github.com/DomingosThiagoCode/BurnGeoFlow/issues/3): implementar agrupamento transitivo por borda/vértice no P1, preservar bruto, recalcular métricas/rank; confirmar consistência topológica e linhagens no P1 revisado em conjunto com #44.
@@ -34,14 +34,14 @@ Prioridades são ordem de trabalho, não severidade absoluta; testes e documenta
 
 | ID | Registros fonte | Datas | Histórico |
 |---|---:|---:|---|
-| 24340828 | 947 | 57 | Pipeline anterior concluído; nova metodologia ainda não validada. |
-| 24194371 | 18.175 | 128 | P1 anterior com 30.795 feições; regularização e paisagem concluíram; linhagens falhou (#44); P2 progressivo inadequado ao objetivo. |
+| 24340828 | 947 | 57 | Reprocessado dos brutos. Foram conferidas 57 posições P2 e 56 pares. |
+| 24194371 | 18.175 | 128 | 30.795 feições de entrada. Falha da #44 diagnosticada. Foram conferidas 125 posições retrospectivas e 124 pares. |
 
 Preservar produtos antigos com sua versão; reprocessar localmente a partir de insumos válidos quando possível e validar GEE autenticado quando necessário. Registrar tempo, pico de memória, logs, proveniência, invariantes de área, seleção P2 e dependências. Não presumir que os números antigos de P1/P2 se mantenham após mudança de conectividade. Os dois casos não são validação independente. Não iniciar campanha de milhares de IDs antes de E3 e protocolo E5.
 
-## Fila de produto (P2)
+## Histórico de produto e distribuição
 
-Após núcleo estável e regressão básica E3, sem bloquear a investigação científica:
+As entregas #43, #40, #42 e #41 foram integradas. A situação atual consta no [estado de execução](ESTADO_EXECUCAO.md).
 - [#43](https://github.com/DomingosThiagoCode/BurnGeoFlow/issues/43): módulos do atlas, menu hover à esquerda, gerenciamento flutuante à direita.
 - [#31](https://github.com/DomingosThiagoCode/BurnGeoFlow/issues/31): completar e validar catálogo leve.
 - [#40](https://github.com/DomingosThiagoCode/BurnGeoFlow/issues/40): paginação, coordenada com #43; revisar branch preliminar existente.
