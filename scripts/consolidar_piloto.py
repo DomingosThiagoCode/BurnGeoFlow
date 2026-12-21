@@ -10,6 +10,7 @@ from hashlib import sha256
 import json
 import math
 from pathlib import Path
+from statistics import fmean, median
 import re
 
 from scripts.planejar_validacao import ESTRATOS
@@ -164,6 +165,39 @@ def resumir(linhas):
     return totais
 
 
+def efeito_por_evento(linhas, referencia="p1_representatividade"):
+    """Delta negativo favorece o modelo ampliado. Cada ID recebe o mesmo peso."""
+    if referencia not in ("media", "p1", "p1_representatividade"):
+        raise ValueError("Referência de comparação desconhecida")
+    efeitos, ausentes = [], []
+    vistos = set()
+    for linha in linhas:
+        eid = linha["id"]
+        if eid in vistos:
+            raise ValueError("Incêndio duplicado")
+        vistos.add(eid)
+        bloco = linha["comparacao_blocos"]
+        if bloco is None:
+            ausentes.append(eid)
+            continue
+        mae = bloco["mae"]
+        efeitos.append((eid, mae["com_tr"] - mae[referencia]))
+    valores = [v for _, v in efeitos]
+    influencia = []
+    if len(efeitos) > 1:
+        for j, (eid, _) in enumerate(efeitos):
+            outros = valores[:j] + valores[j+1:]
+            influencia.append(dict(id_retirado=eid, media=fmean(outros), mediana=median(outros)))
+    return dict(
+        referencia=referencia, eventos_avaliados=len(efeitos), sem_blocos=ausentes,
+        menor_erro=sum(v < 0 for v in valores), maior_erro=sum(v > 0 for v in valores),
+        empates=sum(v == 0 for v in valores),
+        media=fmean(valores) if valores else None, mediana=median(valores) if valores else None,
+        diferencas=[dict(id=eid, delta=v) for eid, v in efeitos],
+        retirando_um_evento=influencia,
+    )
+
+
 def consolidar(arquivos):
     plano = carregar()
     if not 1 <= len(arquivos) <= 3:
@@ -214,6 +248,8 @@ def consolidar(arquivos):
         ultima_rodada_concluida=d["concluida"], totais=totais, por_estrato=estratos,
         por_rodada={str(n): resumir([r for r in linhas if r["rodada"] == n])
                     for n in range(1, len(arquivos)+1)},
+        efeito_por_evento={ref: efeito_por_evento(linhas, ref)
+                           for ref in ("media", "p1", "p1_representatividade")},
         segmentacao=dict(Counter(i["bic"] for i in linhas)), eventos=linhas,
         validacao_externa=False,
     )

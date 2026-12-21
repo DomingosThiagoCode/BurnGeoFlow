@@ -1,5 +1,11 @@
 # Estado de execução
 
+## 21/12/2026 · piloto concluído
+
+#75 integrada em `2577358a3601`, [CI da main aprovado](https://github.com/DomingosThiagoCode/BurnGeoFlow/actions/runs/50811237092). [Relatório dos 12 incêndios](RESULTADOS_PILOTO.md) com as três rodadas completas, 30.073 verificações de campos sem divergências, 175 posições P2, 158 direções comparáveis em 163 pares e três casos de data única. A rodada 3 teve 9.430 verificações e quatro intervalos sem ganho. O resultado dos modelos por blocos é sensível à retirada de um dos três casos elegíveis. Não tratar a média como demonstração de benefício universal.
+
+#48 continua aberta para o [teste confirmatório interno](PROTOCOLO_VALIDACAO_E5.md). Os oito casos de desenvolvimento e 12 do piloto devem ficar separados dos novos eventos. Não há quarta rodada do piloto. Não reexecutar o GEE para obter os resultados já auditados. A #4 depende da avaliação científica e da confirmação dos direitos e licença pelos titulares. Os registros abaixo são históricos.
+
 ## 21/12/2026 · segunda rodada autenticada
 
 #74 integrada em `cea6609ac923` com [CI da main aprovado](https://github.com/DomingosThiagoCode/BurnGeoFlow/actions/runs/50804639405). As duas rodadas do [piloto](RESULTADOS_PILOTO.md) têm 8/12 eventos conferidos, 20.643 comparações sem divergência, 104 pares direcionais em 105 pares P2 e dois eventos sem par temporal. No 24341273 ocorreram três reparos após projeção. Apenas dois eventos permitiram comparar os modelos por blocos. O erro diminuiu em um caso e aumentou no outro. O método permanece inalterado.

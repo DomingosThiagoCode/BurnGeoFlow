@@ -1,8 +1,76 @@
 # Piloto do Pantanal em 2020
 
+## Síntese das três rodadas · 21/12/2026
+
+**Os 12 incêndios selecionados foram processados e conferidos na origem.** A comparação de direções foi possível em 158 dos 163 pares P2 (96,9%). Em cinco intervalos não houve ganho geométrico. Apenas três incêndios tinham séries suficientes para comparar a informação acrescentada pelo movimento e pela forma. O efeito variou entre os casos e a vantagem média dependeu de um único incêndio. A conclusão do piloto é de **aplicabilidade parcial**.
+
+### Pergunta e desenho do estudo
+
+O movimento do centroide e a mudança de forma ajudam a descrever a concentração das direções de ganho da área queimada além do que se obtém com as métricas do evento completo e a representatividade do P2?
+
+Usamos o catálogo do Pantanal de 2020 do JRC/GWIS GlobFire v2. Dos 2.468 IDs, oito já haviam sido usados em desenvolvimento. Entre os 2.460 restantes, o [plano anterior às aquisições](candidatos_e5.json) fixou três IDs por faixa de duração. A [seleção](CATALOGO_E_PILOTO.md) usou apenas metadados. Nenhum caso foi substituído. A unidade da comparação entre modelos é o incêndio. A amostra dá atenção semelhante a séries curtas e longas e não representa a proporção de cada duração no Pantanal.
+
+P1 reúne os componentes conectados da área acumulada. P2 segue retrospectivamente uma linhagem do maior componente final. TR descreve a trajetória de pontos representativos. IGT descreve as diferenças geométricas entre observações. Neste teste, comparamos a direção do deslocamento do centroide com a média circular das direções das partes de ganho, ponderada por área. A concentração mede o alinhamento dessas direções. A [metodologia](METODOLOGIA.md) documenta os calendários, as medidas de área, as ausências e os limites físicos da interpretação.
+
+### Cobertura e integridade
+
+| Datas no recorte | IDs | Observações P1 / P2 | Componentes por data, somados | Pares com direção / pares P2 | Convergências P1 | Campos conferidos |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 | 3 | 3 / 3 | 3 | Inaplicável | 0 | 159 |
+| 2–7 | 3 | 12 / 12 | 14 | 9 / 9 | 1 | 1.518 |
+| 8–30 | 3 | 47 / 47 | 104 | 42 / 44 | 17 | 7.643 |
+| 31 ou mais | 3 | 113 / 113 | 309 | 107 / 110 | 44 | 20.753 |
+| **Total** | **12** | **175 / 175** | **430** | **158 / 163** | **62** | **30.073** |
+
+As áreas finais de P1 variaram de 0,214 a 1.127,070 km². Houve até 19 componentes simultâneos. O índice de forma final do P2 variou de 1,154 a 7,969 e sua menor representatividade observada foi 33,33%. Contamos 62 componentes com múltiplos antecessores no grafo completo. Dos pares com comparação direcional, 61 coincidiram com alguma convergência em P1 e 97 não. Um intervalo pode conter várias convergências. Essas contagens não identificam sozinhas quais fusões envolveram P2.
+
+Os três relatórios registram oito aquisições interativas e quatro em lote. Foram 1.247 registros da fonte, 1.214 feições P1 acumuladas em 32 páginas, 13 coleções normalizadas na origem e 12 reparos após a projeção LAEA. Nenhuma feição foi excluída na origem por falta de área. Houve 20 dias sem observação somados entre os eventos, sem interpolação. Os tempos somados por evento foram 1.089,16 s. A soma das durações das três rodadas, incluindo o catálogo inicial, foi de 1.400,74 s, com pico de RSS amostrado de 144,53 MiB nas etapas por evento.
+
+As verificações na máquina de origem confrontaram aquisição, geometrias, grafo, ZIP e fórmulas. Os relatórios registram **zero divergências nas 30.073 verificações de campos**. Nesta revisão reproduzimos a seleção com o catálogo original e conferimos integridade, assinaturas de 28 arquivos de código, identidade, períodos, contagens e coerência dos resultados das três rodadas. Os perímetros e ZIPs dos 12 incêndios permaneceram na origem. Os resumos não permitem inspecionar individualmente todos os reparos ou recalcular cada interseção. Os campos conferidos não constituem observações estatísticas independentes.
+
+### Quanto o movimento e a forma acrescentaram
+
+O teste de [blocos temporais](AVALIACAO_TR_IGT_E4.md) reconstrói a concentração direcional com variáveis contemporâneas. Exige 24 concentrações definidas por evento. Os nove casos sem extensão suficiente permanecem na cobertura espacial. Em cada evento elegível usamos os mesmos blocos para todos os modelos. Valores menores do erro absoluto médio (EAM) indicam melhor reconstrução. A referência inclui P1 e a representatividade de P2. O modelo ampliado acrescenta o deslocamento do centroide por dia e a mudança do índice de forma.
+
+| ID | Observações de teste | Média de treino | P1 | Referência | Ampliado | EAM ampliado menos referência |
+|---|---:|---:|---:|---:|---:|---:|
+| 23963872 | 16 | 0,2675 | 0,3375 | 0,3353 | 0,2007 | −0,1346 |
+| 24477909 | 18 | 0,1603 | 0,1394 | 0,1393 | 0,1491 | +0,0098 |
+| 24106573 | 18 | 0,0940 | 0,1269 | 0,1269 | 0,1241 | −0,0028 |
+
+Dando o mesmo peso a cada incêndio, a diferença média foi −0,04253 e a mediana foi −0,00279. Como diagnóstico exploratório de influência, repetimos a média retirando um evento por vez. Sem o 23963872, a diferença foi +0,00349. Sem o 24477909, foi −0,06869. Sem o 24106573, foi −0,06240. A mudança de sinal mostra a fragilidade da média. No 24106573 a própria média de treino superou todos os modelos de regressão. Não há evidência suficiente para recomendar o modelo ampliado como regra geral. As 52 observações de teste vêm de três incêndios e não substituem 52 séries independentes.
+
+### Quais conclusões os dados sustentam
+
+- **Forma, conectividade e representatividade.** Os 12 casos permitem descrição espacial. Para os três incêndios de uma data, taxas, fusões temporais e direções permanecem inaplicáveis.
+- **Direções.** A diferença máxima entre a TR do centroide e a direção até o centroide do ganho total foi inferior a 0,00023°. A diferença em relação à média das direções das partes atingiu 83,68°. A [explicação geométrica](#informação-geométrica-e-sensibilidade) mostra por que o peso da distância muda entre essas construções. Um deslocamento de centroide não mede velocidade de frente de fogo.
+- **Sensibilidade.** Dar pesos iguais às partes alterou a direção em até 166,46°. Excluir partes menores que 1% do ganho no teste de sensibilidade alterou até 6,96°. Cortes de concentração de 1%, 5%, 10%, 25% e 50% deixariam 158, 158, 155, 151 e 136 direções, respectivamente. Nenhuma parte, limiar ou regra de cálculo foi alterada em resposta ao piloto.
+- **Segmentação.** Em 144 cenários de BIC foram registrados 7.536 ajustes candidatos, incluindo repetições entre cenários. Nove incêndios não cobriram toda a comparação e três apresentaram datas sensíveis aos modelos. Nenhuma segmentação oficial foi adotada.
+
+O piloto concluiu a verificação operacional em casos diferentes dos de desenvolvimento. Para testar de forma confirmatória a vantagem do modelo em séries longas, o [protocolo](PROTOCOLO_VALIDACAO_E5.md) separa os 20 IDs já observados da próxima amostra. Sensores externos, validação de campo e extrapolação para outros anos e biomas permanecem fora do alcance deste estudo.
+
+## Rodada 3 · 21/12/2026
+
+| ID | Período | Datas P1 e P2 | Área final P1 em km² | Componentes por data, somados | Pares com direção / pares P2 | Campos conferidos |
+|---|---|---:|---:|---:|---:|---:|
+| 24478264 | 20/09 | 1 | 0,21416 | 1 | Inaplicável | 53 |
+| 23963822 | 05–14/04 | 7 | 10,91105 | 9 | 6 / 6 | 995 |
+| 24478472 | 21/09–09/10 | 14 | 30,38407 | 22 | 11 / 13 | 2.022 |
+| 24106573 | 23/06–06/08 | 40 | 116,39584 | 74 | 37 / 39 | 6.360 |
+| **Total** | | **62** | | **106** | **54 / 58** | **9.430** |
+
+A rodada durou 346,66 s. O pico de memória RSS amostrado foi de 93,37 MiB. O último ID usou lote e os demais usaram aquisição interativa. Foram 225 registros da fonte, 304 feições P1 acumuladas e oito páginas. O grafo teve 17 convergências. O 23963822 registrou três reparos após projeção e o 24106573, seis. Os quatro intervalos sem ganho foram dois no 24478472 e dois no 24106573. O 24478264 teve uma única posição.
+
+O 23963822 teve a maior diferença entre TR e IGT do piloto, 83,68° em 13/04. Não houve convergência P1 nesse intervalo. A mediana do evento foi 5,94°. No 24478472 o máximo foi 61,58° e a mediana, 0,75°. No 24106573 o máximo foi 10,82° e a mediana, 1,00°. Esse último caso foi o único da rodada com teste por blocos. Sua segmentação no cenário A com correlação zero indicou 23/07 e 30/07. Com correlação diária 0,5 indicou somente 24/07.
+
+| Referência | SHA-256 |
+|---|---|
+| Relatório canônico da rodada 3 | `20b6e36c7475cbb9ff208fe4e703ecda69b007f299597377e1255777719b16d0` |
+| Arquivo da rodada 3 em bytes | `903bd7e394ab577b0a487963c98a67dab86a210f12e1c28cad17cf48ae344184` |
+
 ## Rodada 2 · 21/12/2026
 
-**Oito dos 12 incêndios do piloto foram conferidos.** Na segunda rodada, os quatro eventos passaram pelas verificações aplicáveis na máquina de origem. O relatório registra 12.288 comparações de campos sem divergências, 62 observações P1 e 62 posições P2. Todos os 58 pares P2 permitiram comparar direções. A cobertura nas duas rodadas foi de 104 pares direcionais em 105 pares P2. Dois incêndios de data única entram na avaliação espacial e não geram pares.
+**Ao final da segunda rodada, oito dos 12 incêndios haviam sido conferidos.** Na segunda rodada, os quatro eventos passaram pelas verificações aplicáveis na máquina de origem. O relatório registra 12.288 comparações de campos sem divergências, 62 observações P1 e 62 posições P2. Todos os 58 pares P2 permitiram comparar direções. A cobertura nas duas rodadas foi de 104 pares direcionais em 105 pares P2. Dois incêndios de data única entram na avaliação espacial e não geram pares.
 
 ### Comparação entre as duas rodadas
 
@@ -68,7 +136,7 @@ Reproduzimos a seleção a partir do catálogo anual do Pantanal. Os quatro IDs,
 | Relatório canônico da rodada 2 | `718b47e089cd787c200a464e4c1640871adfbc80b166e13c76fb0f2efbbbda2e` |
 | Arquivo da rodada 2 em bytes | `c9331ba3f6fec72b65ac450f3c6bf19f8871be20ff52270648afd7830b4b013b` |
 
-A [rodada 3](CATALOGO_E_PILOTO.md#continuação-do-piloto) mantém o plano original. Sua conclusão completa o piloto operacional. A avaliação confirmatória em amostra separada permanece uma etapa da [#48](https://github.com/DomingosThiagoCode/BurnGeoFlow/issues/48).
+A [rodada 3](CATALOGO_E_PILOTO.md#continuação-do-piloto) manteve o plano original. A avaliação confirmatória em amostra separada permanece uma etapa da [#48](https://github.com/DomingosThiagoCode/BurnGeoFlow/issues/48).
 
 
 ## Rodada 1 · 21/12/2026
@@ -141,10 +209,10 @@ Os quatro incêndios já observados integram o piloto e devem ficar fora de uma 
 
 ## Conferência de relatórios recebidos
 
-Na raiz do projeto atualizado, com o ambiente de patches ativo, use o comando abaixo. Para incluir a terceira rodada, acrescente o caminho do terceiro relatório ao final. O resumo separa rodadas, estratos e eventos. Diferenças de erro negativas indicam menor erro do modelo ampliado.
+Na raiz do projeto atualizado, com o ambiente de patches ativo, use o comando abaixo. O resumo separa rodadas, estratos e eventos. Diferenças de erro negativas indicam menor erro do modelo ampliado.
 
 ```bash
-python -m scripts.consolidar_piloto execucoes/homologacao_piloto/rodada-1.json execucoes/homologacao_piloto/rodada-2.json
+python -m scripts.consolidar_piloto execucoes/homologacao_piloto/rodada-1.json execucoes/homologacao_piloto/rodada-2.json execucoes/homologacao_piloto/rodada-3.json
 ```
 
 A ferramenta lê somente relatórios e arquivos de código locais. Mantém as ausências e as rodadas faltantes explícitas. Exige o mesmo código do piloto, permitindo diferenças entre LF e CRLF ao conferir a cópia de análise. Uma rodada parcial interrompe a sequência. A ferramenta não usa credenciais, não altera o controle de execução e não autentica a procedência de um arquivo recebido.
